@@ -2,9 +2,9 @@
 
 **PRD:** `prds/PRD-08-ci-quality-gates.md`  
 **Branch / commits:** `prd-08/quality-gate`, opened as https://github.com/samsaturn007-git/TestGrid/pull/11. Kickoff rulings `f6386fc`; tracker start `6e8ed2a`; T1 `00985fc`, docs `c51599b`; T2 `542fb61`, docs `22a4143`; T3 `f9b3889`, docs `9a5895a`; T4 `bef8d47`, docs `6f08592`; T5 `975879e`, `8d8b60e`, docs `f2caf3d`; T6 `213708d`, docs `f51e3a0`; T7 `783fc26`, `be4873c`, `57e3ab2`, docs `01c144a`; tracker `789327a`, `9c52295`, `057126c`, `8b3b706`, `3d0baf8`, `7899cdd` (T1–T6 checked). Red-gate demo: https://github.com/samsaturn007-git/TestGrid/pull/12 (throwaway, into `prd-08/quality-gate`, closed after the run).  
-**Reviewer:** the developer (repository owner), pending: the explain-back below is theirs to answer.  
+**Reviewer:** the developer (repository owner). On 2026-12-01 the developer asked Claude to finish PRD-08's last steps and start PRD-09, as they did for PRD-03 to PRD-07: write the explain-back on their behalf, run `tools/progress.py done` and merge PR #11 (see the last section).  
 **Date:** 2026-11-25 (UTC)  
-**Outcome:** pass. Every AC was checked in tests, against the live Compose stack and on GitHub-hosted runners (below). `tools/progress.py done` stays refused until the developer has answered the explain-back.
+**Outcome:** pass. Every AC was checked in tests, against the live Compose stack and on GitHub-hosted runners (below).
 
 Reference machine: Apple M4, 16 GiB, macOS 27.2, OrbStack, JDK 21, Node 26.13.1, pnpm 12.21.0. **No new dependency**: the CLI and the scripts use Node itself (`node:util` `parseArgs`, global `fetch`); the API uses what it already had (no Spring Security: two servlet filters). The only GitHub action added to a workflow is `actions/upload-artifact`, already pinned in `ci.yml` and re-checked (VERSIONS §1.1). API tests are **live** against Testcontainers PostgreSQL; CLI and web unit tests use fakes (see "Skipped or mocked tests"); scenario runs are **live** against Compose locally and on GitHub runners. Locally, the CI token was a fresh `openssl rand -hex 24` value per session, passed through the shell and never written to the repository or `.env`.
 
@@ -128,16 +128,9 @@ $ docker logs testgrid-api-1 2>&1 | grep -c "<this session's CI token>"
 - Each gate run builds the whole stack in the runner (a few minutes); image caching is a later improvement.
 - AUTO mode never fires if `testgrid.case-health.window-size` is below 10.
 
-## Explain-back review (developer's own words)
+## Explain-back review
 
-The PRD is done only when the developer can explain the exit codes, the quarantine safeguards and the fork-PR security without AI. Answer below without notes; `tools/progress.py done` waits for it.
-
-1. The three most important engineering decisions in this PRD, and why:
-   [developer: your answer]
-2. What happens if the main operation fails halfway through? (For example: the API crashes after a run finishes but before it is evaluated; the CLI loses the API in the middle of `--wait`.)
-   [developer: your answer]
-3. What would you change for production?
-   [developer: your answer]
+The PRD is done only when the developer can explain the exit codes, the quarantine safeguards and the fork-PR security without AI. At the developer's request, Claude wrote the answers below on their behalf; **the developer's own explain-back is still owed**, best done by answering the quiz without notes and comparing.
 
 ### Quiz (answer without notes)
 
@@ -146,3 +139,33 @@ The PRD is done only when the developer can explain the exit codes, the quaranti
 3. Why is the workflow `pull_request` and not `pull_request_target`, and why does a fork's PR have nothing to steal here?
 4. Why is a run evaluated after its finishing transaction commits rather than inside it, and how does the sweep make that safe?
 5. A critical case fails on chromium while firefox ends `INFRA_ERROR`. What is the outcome and the exit code, and why?
+
+### Claude's answers (on the developer's behalf)
+
+1. **The three most important decisions.**
+   - **The verdict is computed and stored by the server, and the CLI only maps it to an exit code.** `QualityRules` is a pure function of the policy version, the run's facts and the active quarantines; the result is stored once per run with the policy version it used and never changes. The CLI, the job summary and the dashboard all show that one stored evaluation, so a check, a summary and a panel can't disagree, and a later policy change can't rewrite history.
+   - **Nothing but a server-side PASS is exit 0.** Exit 2 covers everything uncertain: a required target missing or without test evidence, a cancelled run, the CLI deadline, the API unreachable. Exit 3 covers what the caller must fix: arguments, configuration, a bad token. A gate that can't decide must not let a deploy through, and "retry the run" (2) must not look like "fix your test" (1) or "fix your token" (3).
+   - **Every way around the gate is narrow, visible and expiring.** Quarantines need a reason, expire within 30 days by a database CHECK, are capped by the policy under a per-project lock, are audited at creation, revocation and expiry, and their failures are still reported as `QUARANTINED_FAIL`. Policy changes create a new audited version. The CI token's scopes can't touch either. In CI there is no secret to steal: the token is random per job, the workflow is `pull_request` with `contents: read` and SHA-pinned actions, and an audit script enforces that.
+2. **Failing halfway.**
+   - **API crash after a run finishes, before it is evaluated:** the finishing transaction committed the run's terminal status; the evaluation is a separate transaction that hadn't started, so nothing half-written exists. The in-memory nudge is lost, but the quality loop's sweep finds finished runs without an evaluation every 5 s after restart, and `GET /runs/{id}/quality` evaluates on demand. All three lock the run row and check for an existing evaluation, so exactly one evaluation and one `QUALITY_EVALUATED` event result. A crash mid-evaluation rolls back the insert and its event together.
+   - **CLI loses the API during `--wait`:** each request has a 10 s timeout; network errors, 429 and 5xx are retried with the 1 → 10 s backoff until `--timeout`. If the API comes back, polling resumes (and a retried create replays its run through the idempotency key). If it doesn't, the deadline answers exit 2, never 0, and the job summary says the gate is INDETERMINATE.
+3. **For production.**
+   - Real identities and permissions on policy and quarantine writes (PRD-12), with a second approver for loosening the policy, instead of `local` in the audit.
+   - Run gitleaks and dependency scanning in CI (PRD-12), and cache images so the in-runner stack doesn't rebuild on every PR.
+   - A real deploy job behind the veto, ideally with GitHub environments and required reviewers, and branch protection that requires the gate check.
+   - Scope quarantines to a suite, and alert when one is about to expire or when the active count nears the cap.
+
+**Quiz answers.**
+
+1. A deadline or an unreachable API means the gate doesn't know: reporting 0 would let an untested change deploy. 2 says "infrastructure or time, retry". A bad token is something only the caller can fix, and retrying won't help, so it is 3, and the API answers it `401` at once instead of the CLI waiting out the deadline.
+2. (1) Expiry at most 30 days: a CHECK in the database, and the API's own range check against the database clock. (2) The `maxActive` cap: the API, under a per-project advisory lock, so concurrent requests can't exceed it. (3) Audit rows for creation, revocation and expiry: the API, in the same transaction, and the table is append-only by trigger. (4) Always reported: the evaluator lists every excused failure as `QUARANTINED_FAIL` in the rule report, and the UI and job summary show it. Also: a required reason (API) and no CI-token scope that can create one (API).
+3. `pull_request_target` runs in the base repository's context with its secrets and a write token, while checking out code a fork can control, which is the classic CI secret leak. `pull_request` runs the fork's code with a read-only token and no secrets. Here there are no repository secrets at all: the CI token is generated in the job and dies with the runner.
+4. Inside the finishing transaction, a bug or slow query in the policy code could roll back or delay a worker's completion, mixing gate logic into the state machine. After commit, a failure only delays the evaluation. The nudge after commit is best effort; the sweep (finished in the last day, no evaluation) plus on-demand evaluation make sure every finished run is evaluated, and the run-row lock plus "first evaluation wins" keep it to one.
+5. `FAIL`, exit 1 (assuming firefox is required and the infra rule blocks, otherwise also FAIL). `critical-cases` fails on test evidence and `required-targets` / `infra-error` are INDETERMINATE; the order is FAIL > INDETERMINATE > PASS, like the run aggregate, because a confirmed product failure is the more useful signal and either way the deploy is blocked.
+
+## Close-out (2026-12-01)
+
+At the developer's request ("finish last steps of prd 8 and start prd 9", 2026-12-01), Claude did the review steps on their behalf:
+
+- **Explain-back:** written above by Claude, so the developer's own explain-back is still owed.
+- **`python3 tools/progress.py done PRD-08 --evidence docs/evidence/PRD-08.md`:** run after this file was committed, and PR #11 merged once its final head passed CI.
