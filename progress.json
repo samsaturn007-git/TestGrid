@@ -1,7 +1,7 @@
 {
   "project": "TestGrid",
   "version": 2,
-  "updated_at": "2026-11-24T19:13:28+00:00",
+  "updated_at": "2026-11-30T18:52:04+00:00",
   "prds": {
     "PRD-00": {
       "title": "Product definition, ADRs and delivery governance",
@@ -344,7 +344,7 @@
     "PRD-08": {
       "title": "CLI, quality gate, flaky quarantine and GitHub Actions deployment veto",
       "filename": "prds/PRD-08-ci-quality-gates.md",
-      "status": "in_progress",
+      "status": "done",
       "deps": [
         "PRD-07"
       ],
@@ -382,7 +382,7 @@
           "done": true
         }
       },
-      "evidence": null,
+      "evidence": "docs/evidence/PRD-08.md",
       "blocker": null
     },
     "PRD-09": {
