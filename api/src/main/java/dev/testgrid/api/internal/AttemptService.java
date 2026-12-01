@@ -207,6 +207,8 @@ public class AttemptService {
         properties.heartbeatIntervalSeconds(),
         new WorkerApi.Suite(target.suiteKey(), target.revision()),
         target.engine(),
+        target.executor(),
+        target.profileKey(),
         attempts.caseKeys(target.suiteId()),
         fixture,
         target.timeoutMs());

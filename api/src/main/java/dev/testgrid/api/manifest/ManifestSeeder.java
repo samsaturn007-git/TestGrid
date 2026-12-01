@@ -43,6 +43,8 @@ public class ManifestSeeder implements ApplicationRunner {
   @Override
   public void run(ApplicationArguments args) {
     List<LoadedSuite> suites = loader.load(properties.rootPath());
+    // PRD-09: a bad capability profile stops startup too, before anything is seeded.
+    loader.loadProfiles(properties.rootPath());
     seed(LocalProject.ID, suites);
   }
 

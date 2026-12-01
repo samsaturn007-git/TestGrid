@@ -4,6 +4,7 @@ import dev.testgrid.api.domain.AttemptStatus;
 import dev.testgrid.api.domain.Engine;
 import dev.testgrid.api.domain.ErrorClass;
 import dev.testgrid.api.domain.EventType;
+import dev.testgrid.api.domain.Executor;
 import dev.testgrid.api.domain.FixtureMode;
 import dev.testgrid.api.domain.RunAggregate;
 import dev.testgrid.api.domain.RunStatus;
@@ -39,6 +40,8 @@ public class AttemptRepository {
       UUID targetId,
       UUID runId,
       Engine engine,
+      Executor executor,
+      String profileKey,
       TargetStatus status,
       int attemptCount,
       int dispatchGeneration,
@@ -53,7 +56,8 @@ public class AttemptRepository {
 
   static final String LOCK_FOR_CLAIM =
       """
-      SELECT t.id AS target_id, t.run_id, t.engine, t.status, t.attempt_count,
+      SELECT t.id AS target_id, t.run_id, t.engine, t.executor, t.profile_key, t.status,
+             t.attempt_count,
              t.dispatch_generation, t.dispatched_at IS NOT NULL AS dispatched,
              r.cancel_requested_at IS NOT NULL AS cancel_requested,
              r.fixture_mode, r.fixture_seed,
@@ -77,6 +81,8 @@ public class AttemptRepository {
                 rs.getObject("target_id", UUID.class),
                 rs.getObject("run_id", UUID.class),
                 Engine.fromWireName(rs.getString("engine")),
+                Executor.valueOf(rs.getString("executor")),
+                rs.getString("profile_key"),
                 TargetStatus.valueOf(rs.getString("status")),
                 rs.getInt("attempt_count"),
                 rs.getInt("dispatch_generation"),

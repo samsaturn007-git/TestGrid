@@ -17,6 +17,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import tools.jackson.core.JacksonException;
@@ -60,17 +61,7 @@ public class ManifestLoader {
     Path root = realRoot(workerRoot);
     Path file = root.resolve(MANIFEST_PATH);
     JsonNode tree = parse(file);
-
-    List<Error> errors = schema.validate(tree);
-    if (!errors.isEmpty()) {
-      String details =
-          errors.stream()
-              .limit(MAX_REPORTED_ERRORS)
-              .map(e -> "  " + e.getInstanceLocation() + ": " + e.getMessage())
-              .collect(Collectors.joining("\n"));
-      throw new InvalidManifestException(
-          file + " does not match the manifest schema (" + errors.size() + " errors):\n" + details);
-    }
+    validate(file, tree);
 
     SuiteManifest manifest = mapper.treeToValue(tree, SuiteManifest.class);
     checkUniqueSuiteKeys(file, manifest);
@@ -85,6 +76,64 @@ public class ManifestLoader {
     }
     return List.copyOf(loaded);
   }
+
+  /**
+   * The capability profiles (PRD-09 FR-3, CONFLICT_REGISTER N40), checked beyond the schema: unique
+   * keys, a browser that drives the declared engine, and a version only for the branded browsers
+   * that take one (docs/integrations/browserstack.md §3).
+   */
+  public List<SuiteManifest.Profile> loadProfiles(Path workerRoot) {
+    Path file = realRoot(workerRoot).resolve(MANIFEST_PATH);
+    JsonNode tree = parse(file);
+    validate(file, tree);
+    List<SuiteManifest.Profile> profiles =
+        mapper.treeToValue(tree, SuiteManifest.class).profilesOrEmpty();
+    Set<String> seen = new HashSet<>();
+    for (SuiteManifest.Profile p : profiles) {
+      String where = file + " profile " + p.profileKey();
+      if (!seen.add(p.profileKey())) {
+        throw new InvalidManifestException(where + ": duplicate profileKey");
+      }
+      String engine = ENGINE_OF_BROWSER.get(p.browserName());
+      if (!p.engine().equals(engine)) {
+        throw new InvalidManifestException(
+            where
+                + ": browserName "
+                + p.browserName()
+                + " drives "
+                + engine
+                + ", not "
+                + p.engine());
+      }
+      boolean branded = p.browserName().equals("chrome") || p.browserName().equals("edge");
+      if (!branded && p.browserVersion() != null) {
+        throw new InvalidManifestException(
+            where + ": browserVersion applies only to chrome and edge, not " + p.browserName());
+      }
+    }
+    return List.copyOf(profiles);
+  }
+
+  private void validate(Path file, JsonNode tree) {
+    List<Error> errors = schema.validate(tree);
+    if (!errors.isEmpty()) {
+      String details =
+          errors.stream()
+              .limit(MAX_REPORTED_ERRORS)
+              .map(e -> "  " + e.getInstanceLocation() + ": " + e.getMessage())
+              .collect(Collectors.joining("\n"));
+      throw new InvalidManifestException(
+          file + " does not match the manifest schema (" + errors.size() + " errors):\n" + details);
+    }
+  }
+
+  private static final Map<String, String> ENGINE_OF_BROWSER =
+      Map.of(
+          "chrome", "chromium",
+          "edge", "chromium",
+          "playwright-chromium", "chromium",
+          "playwright-firefox", "firefox",
+          "playwright-webkit", "webkit");
 
   /**
    * Revision = first 12 hex chars of sha256 over: the prefix line, the canonical JSON of the

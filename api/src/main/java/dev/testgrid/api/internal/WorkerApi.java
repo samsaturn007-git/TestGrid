@@ -73,6 +73,8 @@ public final class WorkerApi {
       int heartbeatIntervalSeconds,
       Suite suite,
       Engine engine,
+      Executor executor,
+      String profileKey,
       List<String> caseKeys,
       Fixture fixture,
       int timeoutMs) {

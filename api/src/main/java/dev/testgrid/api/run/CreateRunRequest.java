@@ -31,10 +31,25 @@ public record CreateRunRequest(
 
   static final String KEY = "^[a-z0-9]+(-[a-z0-9]+)*$";
   static final String MSG_KEY = "must be a lowercase key such as checkout-smoke";
+  static final String PROFILE_KEY = "^bs-[a-z0-9]+(-[a-z0-9]+)*$";
+  static final String MSG_PROFILE = "must be a manifest profile key such as bs-win11-chrome-latest";
   static final String MSG_IDEMPOTENCY = "must be 1-200 characters from A-Z a-z 0-9 . _ : -";
 
+  /**
+   * A LOCAL target names its {@code engine}; a BROWSERSTACK target names an allowlisted manifest
+   * {@code profileKey} and no engine, which comes from the profile (CONFLICT_REGISTER N39).
+   */
   @Schema(name = "TargetRequest")
-  public record Target(@NotNull Executor executor, @NotNull Engine engine) {}
+  public record Target(
+      @NotNull Executor executor,
+      Engine engine,
+      @Size(max = 64) @Pattern(regexp = PROFILE_KEY, message = MSG_PROFILE) String profileKey) {
+
+    /** A LOCAL (or engine-only) target, as callers before PRD-09 build it. */
+    public Target(Executor executor, Engine engine) {
+      this(executor, engine, null);
+    }
+  }
 
   public record Fixture(
       @NotNull FixtureMode mode, @NotNull @Min(0) @Max(Integer.MAX_VALUE) Integer seed) {}

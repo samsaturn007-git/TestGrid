@@ -26,6 +26,10 @@ public enum ProblemType {
       "Completion does not match the claim"),
   RATE_LIMITED("rate-limited", HttpStatus.TOO_MANY_REQUESTS, "Too many requests"),
   INVALID_RERUN("invalid-rerun", HttpStatus.UNPROCESSABLE_CONTENT, "Run cannot be rerun as asked"),
+  EXECUTOR_UNAVAILABLE(
+      "executor-unavailable",
+      HttpStatus.UNPROCESSABLE_CONTENT,
+      "Executor not available on this deployment"),
   QUARANTINE_CONFLICT(
       "quarantine-conflict",
       HttpStatus.CONFLICT,

@@ -1321,10 +1321,44 @@ components:
     Capabilities:
       type: object
       properties:
+        browserstack:
+          $ref: "#/components/schemas/CloudCapability"
         fixturesAllowed:
           type: boolean
       required:
+      - browserstack
       - fixturesAllowed
+    CapabilityProfile:
+      type: object
+      properties:
+        browserName:
+          type: string
+        browserVersion:
+          type:
+          - string
+          - "null"
+        displayName:
+          type: string
+        engine:
+          type: string
+          enum:
+          - chromium
+          - firefox
+          - webkit
+        os:
+          type: string
+        osVersion:
+          type: string
+        profileKey:
+          type: string
+      required:
+      - browserName
+      - browserVersion
+      - displayName
+      - engine
+      - os
+      - osVersion
+      - profileKey
     CaseEngineHistory:
       type: object
       properties:
@@ -1567,6 +1601,23 @@ components:
       - retryCount
       - startOffsetMs
       - status
+    CloudCapability:
+      type: object
+      properties:
+        available:
+          type: boolean
+        profiles:
+          type: array
+          items:
+            $ref: "#/components/schemas/CapabilityProfile"
+        reason:
+          type:
+          - string
+          - "null"
+      required:
+      - available
+      - profiles
+      - reason
     ComparisonCount:
       type: object
       properties:
@@ -3385,8 +3436,12 @@ components:
           enum:
           - LOCAL
           - BROWSERSTACK
+        profileKey:
+          type: string
+          maxLength: 64
+          minLength: 0
+          pattern: "^bs-[a-z0-9]+(-[a-z0-9]+)*$"
       required:
-      - engine
       - executor
     TestCase:
       type: object

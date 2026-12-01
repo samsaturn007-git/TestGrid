@@ -576,7 +576,18 @@ export interface components {
             occurredAt: string;
         };
         Capabilities: {
+            browserstack: components["schemas"]["CloudCapability"];
             fixturesAllowed: boolean;
+        };
+        CapabilityProfile: {
+            browserName: string;
+            browserVersion: string | null;
+            displayName: string;
+            /** @enum {string} */
+            engine: "chromium" | "firefox" | "webkit";
+            os: string;
+            osVersion: string;
+            profileKey: string;
         };
         CaseEngineHistory: {
             /** @enum {string} */
@@ -654,6 +665,11 @@ export interface components {
             startOffsetMs: number | null;
             /** @enum {string} */
             status: "PASSED" | "FAILED" | "TIMED_OUT" | "SKIPPED" | "FLAKY";
+        };
+        CloudCapability: {
+            available: boolean;
+            profiles: components["schemas"]["CapabilityProfile"][];
+            reason: string | null;
         };
         ComparisonCount: {
             /** @enum {string} */
@@ -1257,9 +1273,10 @@ export interface components {
         };
         TargetRequest: {
             /** @enum {string} */
-            engine: "chromium" | "firefox" | "webkit";
+            engine?: "chromium" | "firefox" | "webkit";
             /** @enum {string} */
             executor: "LOCAL" | "BROWSERSTACK";
+            profileKey?: string;
         };
         TestCase: {
             caseKey: string;
