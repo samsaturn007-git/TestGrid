@@ -22,6 +22,8 @@ function claim(mode: NonNullable<Claim['fixture']>['mode'], seed = 42): Claim {
     heartbeatIntervalSeconds: 10,
     suite: { suiteKey: 'checkout-smoke', revision },
     engine: 'chromium',
+    executor: 'LOCAL',
+    profileKey: null,
     caseKeys: [
       'add-to-cart',
       'apply-coupon',

@@ -3,10 +3,13 @@ import type { Logger } from 'pino';
 import { ApiError, newTraceId } from './api-client.ts';
 import type { WorkerApiClient } from './api-client.ts';
 import { executeAttempt } from './attempt.ts';
-import type { AttemptDeps, Completion } from './attempt.ts';
+import type { AttemptDeps, Completion, EvidenceHook } from './attempt.ts';
 import type { Claim } from './claim.ts';
 import { parseDispatchMessage, traceIdOf } from './dispatch-message.ts';
 import { uploadEvidence } from './evidence.ts';
+import { pickExecutor, targetOf, unsupported } from './executor.ts';
+import type { Executor } from './executor.ts';
+import { LocalPlaywrightExecutor } from './local-executor.ts';
 
 // PRD-04 FR-5: one dispatch message in, one decision out. The database decides every state;
 // the worker only asks, runs what it was given and reports. What happens to the message
@@ -21,6 +24,11 @@ export interface DeliveryDeps {
   /** Aborted on the worker's own SIGTERM: the current attempt gets the grace period. */
   stopping: AbortSignal;
   execute?: typeof executeAttempt;
+  /**
+   * PRD-09 FR-2: the executors this worker offers, tried in order. Defaults to the local
+   * Playwright executor over `attemptDeps` (and `execute`, which tests replace).
+   */
+  executors?: readonly Executor[];
   /**
    * PRD-04 Verification fault points (TG_FAULT, local profile only). In the real worker the hook
    * kills the process with SIGKILL at that point; tests pass a recorder.
@@ -158,30 +166,35 @@ async function runAttempt(deps: DeliveryDeps, claim: Claim, traceId: string): Pr
   if (deps.stopping.aborted) onStopping();
   else deps.stopping.addEventListener('abort', onStopping, { once: true });
 
+  // PRD-06 FR-1: evidence goes up while heartbeats still hold the lease, before `complete`.
+  const evidence: EvidenceHook = async (bundle, result) => {
+    if (abort.signal.reason === 'lease-lost') return;
+    const summary = await uploadEvidence(
+      {
+        api: deps.api,
+        attemptId: claim.attemptId,
+        leaseToken: claim.leaseToken,
+        traceId,
+        secrets: deps.attemptDeps.secrets,
+        log,
+      },
+      bundle,
+      result,
+    );
+    if (summary.uploaded + summary.skipped + summary.failed > 0) log.info(summary, 'evidence');
+  };
+
   let completion: Completion;
   try {
-    // PRD-06 FR-1: evidence goes up while heartbeats still hold the lease, before `complete`.
-    completion = await (deps.execute ?? executeAttempt)(
-      claim,
-      deps.attemptDeps,
-      abort.signal,
-      async (bundle, result) => {
-        if (abort.signal.reason === 'lease-lost') return;
-        const summary = await uploadEvidence(
-          {
-            api: deps.api,
-            attemptId: claim.attemptId,
-            leaseToken: claim.leaseToken,
-            traceId,
-            secrets: deps.attemptDeps.secrets,
-            log,
-          },
-          bundle,
-          result,
-        );
-        if (summary.uploaded + summary.skipped + summary.failed > 0) log.info(summary, 'evidence');
-      },
-    );
+    const executors = deps.executors ?? [
+      new LocalPlaywrightExecutor(deps.attemptDeps, deps.execute ?? executeAttempt),
+    ];
+    const target = targetOf(claim);
+    const executor = pickExecutor(executors, target);
+    if (!executor) log.error(target, 'no executor on this worker supports the claimed target');
+    completion = executor
+      ? await executor.execute({ claim, onEvidence: evidence }, abort.signal)
+      : unsupported(target);
   } finally {
     clearInterval(heartbeat);
     clearTimeout(graceTimer);

@@ -133,5 +133,26 @@
         }
       ]
     }
+  ],
+  "profiles": [
+    {
+      "profileKey": "bs-win11-chrome-latest",
+      "provider": "BROWSERSTACK",
+      "displayName": "Windows 11 · Chrome latest",
+      "engine": "chromium",
+      "os": "Windows",
+      "osVersion": "11",
+      "browserName": "chrome",
+      "browserVersion": "latest"
+    },
+    {
+      "profileKey": "bs-mac-safari-latest",
+      "provider": "BROWSERSTACK",
+      "displayName": "macOS Sequoia · WebKit",
+      "engine": "webkit",
+      "os": "OS X",
+      "osVersion": "Sequoia",
+      "browserName": "playwright-webkit"
+    }
   ]
 }

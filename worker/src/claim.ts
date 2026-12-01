@@ -25,6 +25,15 @@ export const Claim = z.strictObject({
     revision: z.string().regex(/^[0-9a-f]{12}$/),
   }),
   engine: ENGINE,
+  // PRD-09 (CONFLICT_REGISTER N39): which executor runs the target and, for a cloud target, the
+  // manifest profile. An API that predates them sends neither: a LOCAL target.
+  executor: z.enum(['LOCAL', 'BROWSERSTACK']).default('LOCAL'),
+  profileKey: z
+    .string()
+    .regex(/^bs-[a-z0-9]+(-[a-z0-9]+)*$/)
+    .max(64)
+    .nullable()
+    .default(null),
   caseKeys: z.array(z.string().regex(KEY).max(64)).min(1).max(500),
   fixture: z.strictObject({ mode: FIXTURE_MODE, seed: z.number().int().min(0) }).nullable(),
   timeoutMs: z.number().int().min(1000),
