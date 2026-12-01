@@ -1,0 +1,113 @@
+# BrowserStack Automate: what PRD-09 builds on (T1 research)
+
+**Read on:** 2026-12-01, from BrowserStack's official documentation and the npm registry. Every value below is quoted from a source listed next to it; "not stated" means none of the pages read says it. Nothing here comes from memory (PRD-09 FR-1). Re-read the sources before T4 and T5 and whenever the SDK version moves: the SDK ships almost daily.
+
+## 1. Two official ways to run Playwright on BrowserStack
+
+| | A. Node SDK wrapping `playwright test` | B. Playwright `connect` to BrowserStack's endpoint |
+|---|---|---|
+| How | `npm i -D browserstack-node-sdk@latest`, then `npx browserstack-node-sdk <your test command>`; configuration in `browserstack.yml` at the project root ([integrate-your-tests][sdk-integrate]) | `chromium.connect({ wsEndpoint })` to `wss://cdp.browserstack.com/playwright?caps=` + URL-encoded JSON capabilities ([capabilities][caps]) |
+| Package | `browserstack-node-sdk` **1.81.0**, published 2026-11-30; 389 releases; license "SEE LICENSE IN LICENSE.md"; bins `setup`, `browserstack-cli`, `browserstack-node-sdk`; no install scripts; about 50 direct dependencies, including `googleapis`, `@aws-sdk/client-s3`, `@kubernetes/client-node`, `@google-cloud/*`, `@grpc/grpc-js` and `browserstack-local` (npm registry, `npm view browserstack-node-sdk@1.81.0`) | none beyond `@playwright/test` (already pinned at 1.65.1); `browserstack-local` **1.5.17** (MIT, 4 dependencies, published 2026-11-25) only for the tunnel |
+| Credentials | `BROWSERSTACK_USERNAME`, `BROWSERSTACK_ACCESS_KEY` environment variables, or `userName` / `accessKey` in `browserstack.yml` ([integrate-your-tests][sdk-integrate]) | `browserstack.username`, `browserstack.accessKey` capabilities ([capabilities][caps]) |
+| Platforms | `platforms:` list with `os`, `osVersion`, `browserName`, `browserVersion`, and per-platform `playwrightConfigOptions` (`name`, `use`, `testMatch`, …) ([project-config][project-config]) | `os`, `os_version`, `browser`, `browser_version` capabilities ([capabilities][caps]) |
+| Local tunnel | `browserstackLocal: true` in `browserstack.yml` ([local-testing][sdk-local]) | `browserstack.local: true`, `browserstack.localIdentifier`, plus starting `browserstack-local` yourself ([capabilities][caps]) |
+| PRD-09 FR-4 | "Launches the same registered suite through the official SDK" | official and documented, but not the SDK |
+
+**Choice for T4** (CONFLICT_REGISTER N44, proposed): option A, as FR-4 asks, kept out of the default worker. The SDK and its dependency tree go only into an opt-in `worker-cloud` image built when BrowserStack is enabled, pinned to an exact version, and its `browserstack.yml` is generated per attempt from the manifest profile (never from client input). The executor interface (FR-2) keeps option B available if the SDK's supply chain or behaviour becomes a problem. The default image and every CI job stay as they are.
+
+## 2. `browserstack.yml` keys seen in the docs
+
+From [integrate-your-tests][sdk-integrate] and [project-config][project-config], exactly as written:
+
+```yaml
+userName: YOUR_USERNAME            # or BROWSERSTACK_USERNAME
+accessKey: YOUR_ACCESS_KEY         # or BROWSERSTACK_ACCESS_KEY
+framework: playwright
+platforms:
+  - os: Windows
+    osVersion: 11
+    browserName: chrome
+    browserVersion: latest
+    playwrightConfigOptions:
+      name: windows
+  - os: OS X
+    osVersion: Ventura
+    browserName: playwright-webkit
+    browserVersion: latest
+    playwrightConfigOptions:
+      name: osX
+browserstackLocal: true            # local-testing page
+```
+
+- The getting-started template also shows `buildName`, `projectName`, `CUSTOM_TAG_<N>` and debug, console and video toggles, but with placeholder key names (`YOUR_BUILD_NAME_TYPE`, …). Their literal names are **not stated** on the pages read; take them from the generated file in T4.
+- `buildName` and `projectName` "must be static and not change across different runs of the same build". Build names allow `A-Z a-z 0-9 . : - [] / @ & ' _`, up to 255 characters ([integrate-your-tests][sdk-integrate]).
+- Minimum Node: v16.20.1. Minimum SDK version and supported Playwright versions: **not stated**. `client.playwrightVersion` and `browserstack.playwrightVersion` default to `1.latest` ([capabilities][caps]).
+- Whether the SDK marks sessions passed or failed by itself: **not stated**.
+
+## 3. Profiles: browsers and operating systems
+
+From [capabilities][caps]: `browser` is one of `chrome`, `edge` (branded) or `playwright-chromium`, `playwright-firefox`, `playwright-webkit` (bundled). `browser_version` (`latest`, `latest-1`, `latest-2`, `latest-beta`, or `83` and above) applies to branded `chrome` and `edge` only. `os` is `Windows` or `OS X`; `os_version` is `10`, `11` for Windows and `Mojave` … `Sequoia`, `Tahoe`, `Golden Gate` for OS X.
+
+That gives TestGrid's two FR-3 profiles their exact values, and the Playwright engine each drives (N39):
+
+| `profileKey` | os / osVersion | browserName / browserVersion | engine |
+|---|---|---|---|
+| `bs-win11-chrome-latest` | Windows / 11 | chrome / latest | chromium |
+| `bs-mac-safari-latest` | OS X / Sequoia | playwright-webkit / (bundled; no version) | webkit |
+
+A Safari profile on BrowserStack's Playwright grid is `playwright-webkit`, Playwright's WebKit build, not Apple's Safari. The UI labels it by profile ("macOS Sequoia · WebKit"), never as the local `webkit` target (N39, FR-6).
+
+## 4. REST API
+
+- **Base URL:** `https://api.browserstack.com`. **Auth:** HTTP basic, `curl -u "YOUR_USERNAME:YOUR_ACCESS_KEY"` ([introduction][rest-intro], [builds][rest-build]).
+- **Paths:** the Playwright REST overview points to the Automate reference; every path is under `/automate/`. No Playwright-specific path exists in the pages read ([Playwright REST][rest-pw]).
+
+| Operation | Method and path | Notes | Source |
+|---|---|---|---|
+| Plan and usage | `GET /automate/plan.json` | `automate_plan`, `parallel_sessions_running`, `parallel_sessions_max_allowed`, `team_parallel_sessions_max_allowed`, `queued_sessions`, `queued_sessions_max_allowed` | [plan][rest-plan] |
+| List builds | `GET /automate/builds.json` | `limit` (default 10, max 100), `offset`, `status` (`running`, `done`, `timeout`, `failed`), `projectId` | [builds][rest-build] |
+| One build | `GET /automate/builds/{build_id}.json` | `{"build": {"automation_build": {name, duration, status, hashed_id, build_tag}, "sessions": [...]}}`; at most 100 sessions from the last 2 months, newest first; no `public_url` | [builds][rest-build] |
+| A build's sessions | `GET /automate/builds/{build-id}/sessions.json` | `limit` (default 10, max 100), `offset`, `status` | [sessions][rest-session] |
+| One session | `GET /automate/sessions/{session-id}.json` | `name`, `duration`, `os`, `os_version`, `browser`, `browser_version`, `device`, `status`, `hashed_id`, `reason`, `build_name`, `project_name`, `browser_url`, `public_url`, `video_url`, log URLs, `browserstack_status`, `created_at` | [sessions][rest-session] |
+| Mark a session | `PUT /automate/sessions/{session_id}.json` | body `{"status": "passed" \| "failed", "reason": "…"}`; "can be invoked at any time after the session has completed" | [mark-test-status][mark-status] |
+
+- `browser_url` looks like `https://automate.browserstack.com/builds/<build-id>/sessions/<hashed_id>`; this is the link TestGrid shows. `public_url` carries an `auth_token` query parameter and must **never** be stored, logged or shown (treat it as a secret).
+- **In-test IDs:** `browserstack_executor: {"action": "getSessionDetails"}` through `page.evaluate` returns the session as JSON, including `hashed_id` and `build_hashed_id`; `{"action": "setSessionStatus", "arguments": {"status": "passed" | "failed", "reason": "…"}}` marks it ([session details][session-details], [mark-test-status][mark-status]). Reason length limit: **not stated**.
+
+### Status values, as documented
+
+- **Build:** `running`, `done`, `timeout`, `failed` ([builds][rest-build]).
+- **Session:** "running, done, error, timeout, or passed or failed when marked via the REST API or SDK" ([builds][rest-build]); the list filter takes `running`, `done`, `timeout`, `failed` ([sessions][rest-session]). Example reasons: `CLIENT_STOPPED_SESSION`, `TIMEOUT`.
+- A session's status says how the remote browser ended, not whether the tests passed: "test assertions run on the client side", so BrowserStack only knows what the test marks ([capabilities][caps]). TestGrid's target status keeps coming from the worker's own Playwright results (contracts §2.2); the remote status only decides `INFRA_ERROR` when there are no results (FR-6, T5).
+
+### Rate limits and errors
+
+- "1600 API requests per 5 minutes per user" and "160 API requests per second per IP address" ([Playwright REST][rest-pw], [introduction][rest-intro]).
+- What a request over the limit receives (status code, `Retry-After`, `X-RateLimit-*`): **not stated** for Automate. The metadata client (FR-5) must honour `Retry-After` when present and otherwise back off with a bounded, jittered delay, and its token bucket should stay well under 1600 per 5 minutes (5.3 per second).
+- Documented errors: `401 Unauthorized` "Invalid username or access key", body `{"message": "Unauthorized"}`; `404` for an unknown build or one owned by another group ([builds][rest-build]). `403`, `422`, `429` and `5xx` bodies: **not stated**. The FR-7 mock covers them anyway.
+
+## 5. BrowserStack Local (reaching the demo shop)
+
+- "A tunneling feature that establishes a secure connection between your machine and the BrowserStack Cloud", enabled with `browserstackLocal: true` ([local-testing][sdk-local]).
+- Outgoing connections: HTTP(S) to `local.browserstack.com` on ports 80 and 443, and a WebSocket (WSS) to `*.browserstack.com` on 443 for the tunnel. A proxy must support WebSockets and `CONNECT` ([network and architecture][local-net]).
+- `browserstack-local` 1.5.17 (npm, MIT) starts the BrowserStack Local binary; how and where the binary is downloaded is **not stated** on the pages read, so T4 records it from the package before anything runs (N43: no download without the developer's go-ahead).
+
+## 6. What this means for PRD-09
+
+- **Secrets (FR-9):** the access key appears in `browserstack.yml`, in capability URLs (option B) and in basic-auth headers. Generate the YAML into the attempt's private temp directory, never into an artifact; register the key with both redactors; never log a request URL with credentials; drop `public_url`.
+- **Budget guard (FR-4):** `parallel_sessions_max_allowed` and `queued_sessions_max_allowed` from `plan.json` can be read before launching; the per-day and per-run caps are TestGrid's own.
+- **Mock server (FR-7):** model the endpoints in §4 with the documented shapes, plus the undocumented cases (`403`, `429` with and without `Retry-After`, a timeout, a partial session list).
+- **Open questions for T4/T5:** the literal names of `buildName`, `projectName` and the debug keys; how the SDK reports session IDs to the wrapped process; whether it marks status itself; how `browserstack-local` obtains its binary.
+
+[sdk-integrate]: https://www.browserstack.com/docs/automate/playwright/getting-started/nodejs/integrate-your-tests
+[sdk-local]: https://www.browserstack.com/docs/automate/playwright/getting-started/nodejs/local-testing
+[project-config]: https://www.browserstack.com/docs/automate/playwright/project-config
+[caps]: https://www.browserstack.com/docs/automate/playwright/playwright-capabilities
+[session-details]: https://www.browserstack.com/docs/automate/playwright/get-session-details
+[mark-status]: https://www.browserstack.com/docs/automate/playwright/mark-test-status
+[rest-pw]: https://www.browserstack.com/docs/automate/playwright/rest-api
+[rest-intro]: https://www.browserstack.com/docs/automate/api-reference/selenium/introduction
+[rest-build]: https://www.browserstack.com/docs/automate/api-reference/selenium/build
+[rest-session]: https://www.browserstack.com/docs/automate/api-reference/selenium/session
+[rest-plan]: https://www.browserstack.com/docs/automate/api-reference/selenium/plan
+[local-net]: https://www.browserstack.com/docs/local-testing/network-and-architecture

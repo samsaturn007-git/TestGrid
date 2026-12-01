@@ -116,6 +116,15 @@ Source: `https://registry.npmjs.org/<name>` (`dist-tags.latest`, `time.modified`
 - `.nvmrc`, `.tool-versions`, `package.json#packageManager` and `.mvn/wrapper/maven-wrapper.properties` must match this table (PRD-01 FR-3).
 - The Playwright npm version and Docker image tag must be identical, or browser builds will not match.
 
+### 1.6 PRD-09 BrowserStack packages (observed 2026-12-01, not installed yet)
+
+| Package | Latest on npm | Notes |
+|---|---|---|
+| `browserstack-node-sdk` | **1.81.0** (published 2026-11-30) | Official SDK for running Playwright on BrowserStack Automate. No install scripts; about 50 direct dependencies; license "SEE LICENSE IN LICENSE.md"; 389 releases. Not added to any lockfile until T4, and then only to the opt-in cloud worker (CONFLICT_REGISTER N44). Re-check the version on the day it is pinned. |
+| `browserstack-local` | **1.5.17** (published 2026-11-25) | MIT, 4 dependencies; starts the BrowserStack Local binary. How it obtains the binary is to be recorded in T4 before anything runs (N43). |
+
+Source: `npm view browserstack-node-sdk@1.81.0`, `npm view browserstack-local`; the docs read are listed in `docs/integrations/browserstack.md`.
+
 ## 2. Development machine (measured 2026-11-19)
 
 | Item | Value | How measured |
