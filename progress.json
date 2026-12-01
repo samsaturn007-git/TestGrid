@@ -1,7 +1,7 @@
 {
   "project": "TestGrid",
   "version": 2,
-  "updated_at": "2026-11-30T18:53:44+00:00",
+  "updated_at": "2026-12-01T08:42:29+00:00",
   "prds": {
     "PRD-00": {
       "title": "Product definition, ADRs and delivery governance",
@@ -399,7 +399,7 @@
       "tasks": {
         "T1": {
           "label": "Research and document current BrowserStack SDK and REST API from official docs.",
-          "done": false
+          "done": true
         },
         "T2": {
           "label": "Create executor abstraction and refactor local executor; add capability-profile allowlist.",
