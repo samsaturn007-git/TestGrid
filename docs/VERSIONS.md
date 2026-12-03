@@ -120,8 +120,8 @@ Source: `https://registry.npmjs.org/<name>` (`dist-tags.latest`, `time.modified`
 
 | Package | Latest on npm | Notes |
 |---|---|---|
-| `browserstack-node-sdk` | **1.81.0** (published 2026-11-30) | Official SDK for running Playwright on BrowserStack Automate. No install scripts; about 50 direct dependencies; license "SEE LICENSE IN LICENSE.md"; 389 releases. Not added to any lockfile until T4, and then only to the opt-in cloud worker (CONFLICT_REGISTER N44). Re-check the version on the day it is pinned. |
-| `browserstack-local` | **1.5.17** (published 2026-11-25) | MIT, 4 dependencies; starts the BrowserStack Local binary. How it obtains the binary is to be recorded in T4 before anything runs (N43). |
+| `browserstack-node-sdk` | **1.81.2** (pinned 2026-12-03 in `worker/cloud-sdk/package.json`; 1.81.0 was current at T1) | Official SDK for running Playwright on BrowserStack Automate. No install scripts; about 50 direct dependencies; license "SEE LICENSE IN LICENSE.md"; near-daily releases. Only in the opt-in `worker-cloud` image, from its own npm lockfile, never the pnpm workspace (CONFLICT_REGISTER N44). Re-check the version on the day the lockfile is generated. |
+| `browserstack-local` | **1.5.17** (published 2026-11-25) | MIT, 4 dependencies; starts the BrowserStack Local binary. A dependency of the SDK (`^1.5.12`), not pinned separately. No install script: it downloads the binary at runtime, with no checksum check (`docs/integrations/browserstack.md` §5, N43). |
 
 Source: `npm view browserstack-node-sdk@1.81.0`, `npm view browserstack-local`; the docs read are listed in `docs/integrations/browserstack.md`.
 

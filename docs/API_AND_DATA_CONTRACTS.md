@@ -116,7 +116,7 @@ Owner PRD in brackets. Every table has `created_at`. Mutable aggregates have a `
 | `quality_policies` [08] | `id`, `project_id`, `version`, `policy jsonb` (schema in §12, stored without `version`), `active`; `UNIQUE(project_id, version)`; partial unique index `(project_id) WHERE active`, so a project has at most one active version. A trigger (V14) keeps every version's content immutable, rejects `DELETE`, and lets `active` only go `true → false`. V14 seeds version 1 for the local project |
 | `quality_evaluations` [08] | `id`, `run_id`, `policy_id`, `outcome` (`QualityOutcome`), `rules jsonb` (the rule results, §12), `evaluated_at`; `UNIQUE(run_id, policy_id)`. Append-only (a trigger rejects `UPDATE` and `DELETE`). V14 also indexes `runs(finished_at) WHERE finished_at IS NOT NULL` for the evaluation sweep |
 | `quarantines` [08] | `id`, `project_id`, `case_key` (manifest key syntax; matches that case key in any suite), `engine NULL` (every engine), `reason` (1–500, redacted), `source MANUAL / SUGGESTED / AUTO`, `created_by` (`local` until PRD-12; `system` for AUTO), `created_at`, `expires_at`, `revoked_at NULL`, `expiry_recorded_at NULL`, `version`. CHECK `created_at < expires_at ≤ created_at + 30 days`. A trigger (V15) keeps the content immutable, rejects `DELETE`, and lets `revoked_at` and `expiry_recorded_at` each be set once. Partial indexes `(project_id, case_key) WHERE revoked_at IS NULL` and `(expires_at) WHERE revoked_at IS NULL AND expiry_recorded_at IS NULL`. Whether a quarantine is in force is never stored: it is `revoked_at IS NULL AND expires_at > now()` on the database clock, in the query that needs it (CONFLICT_REGISTER N38) |
-| `external_sessions` [09] | `id`, `attempt_id`, `provider`, `external_build_id`, `external_session_id`, `status_raw`, `dashboard_url`, `fetched_at` |
+| `external_sessions` [09] | `id`, `attempt_id`, `provider` (`BROWSERSTACK`), `external_build_id` and `external_session_id` (BrowserStack's hashed ids, `^[0-9a-f]{40}$`), `status_raw NULL` (1–40), `dashboard_url NULL` (CHECK: `https://automate.browserstack.com/…` only; `public_url` carries an auth token and is never stored), `fetched_at NULL`, `created_at`, `version`; `UNIQUE(attempt_id, external_session_id)`. The worker writes the ids under its lease (§7, PRD-09 T4); the metadata client fills the nullable columns (T5). V17 also indexes `attempts(claimed_at)` for the daily budget (N45) |
 | `duration_stats` [11] | PK `(suite_revision, case_key, engine)`, `sample_count`, `p50_ms`, `p90_ms`, `updated_at` |
 | `target_case_assignments` [11] | `target_id`, `case_key`; PK `(target_id, case_key)` |
 | `audit_events` [07 → 12] | `id`, `actor`, `action`, `object_type`, `object_id`, `occurred_at`, `metadata_redacted jsonb`. Created in PRD-07 for the failure override (CONFLICT_REGISTER N26; `actor` is `local` until PRD-12). Append-only (a trigger rejects `UPDATE` and `DELETE`); index `(object_type, object_id, occurred_at)` |
@@ -255,10 +255,10 @@ Owner PRD in brackets. Every table has `created_at`. Mutable aggregates have a `
 - Required: `suiteKey`, `targets` (1–3, no duplicates), `trigger`, `idempotencyKey` (1–200 of `A-Z a-z 0-9 . _ : -`). `fixture`, `sharding` and `source` are optional; `fixture` needs both `mode` and `seed` (0 … 2³¹−1).
 - `source.commitSha` is 7–64 lowercase hex, `source.branch` uses git ref characters only (no `:` and no `..`), `source.ciRef` is `<system>:<id>` such as `gh:123456/1`. None of them can hold a URL.
 - `400 validation-failed` until their PRDs: `trigger: RERUN` (use the rerun endpoint, PRD-05), any sharding other than `NONE` with 1 shard (PRD-11).
-- **Targets (PRD-09, ADR-006):** a target is `{executor: LOCAL, engine}` or `{executor: BROWSERSTACK, profileKey}`. A LOCAL target without `engine`, a LOCAL target with `profileKey`, a BROWSERSTACK target without `profileKey` or with `engine`, and a `profileKey` that isn't in the manifest's `profiles` are `400 validation-failed`. `target_key` is `local:<engine>:0` or `browserstack:<profileKey>:0`. After the idempotency key, a BROWSERSTACK target on a deployment that can't run it is `422 executor-unavailable`, its `detail` saying why (CONFLICT_REGISTER N41).
+- **Targets (PRD-09, ADR-006):** a target is `{executor: LOCAL, engine}` or `{executor: BROWSERSTACK, profileKey}`. A LOCAL target without `engine`, a LOCAL target with `profileKey`, a BROWSERSTACK target without `profileKey` or with `engine`, and a `profileKey` that isn't in the manifest's `profiles` are `400 validation-failed`. `target_key` is `local:<engine>:0` or `browserstack:<profileKey>:0`. After the idempotency key, a BROWSERSTACK target on a deployment that can't run it is `422 executor-unavailable`, its `detail` saying why (CONFLICT_REGISTER N41). So is a run with more BROWSERSTACK targets than `BROWSERSTACK_MAX_SESSIONS_PER_RUN` (default 2, 1–3; budget guard, N45). A BROWSERSTACK target is stored with its profile's launch `engine` and its `profileKey`; responses carry `profileKey` on every target (`null` for LOCAL).
 - `422 fixture-not-allowed` when `TESTGRID_PROFILE` is not exactly `local`, or the mode isn't in the suite's `fixtureModes`.
 - A body over 64 KB is `400 validation-failed`. JSON is parsed strictly: unknown fields, duplicate keys, strings for numbers and numbers for enums are all rejected.
-- A new run gets one target per entry with `target_key = local:<engine>:0`, all `QUEUED`, plus one `RUN_CREATED` event, in one transaction.
+- A new run gets one target per entry with its `target_key` (above), all `QUEUED`, plus one `RUN_CREATED` event, in one transaction.
 
 **Idempotency**
 - `request_hash` is the sha256 of the canonical JSON, with keys sorted and targets sorted, and `idempotencyKey` excluded.
@@ -317,7 +317,7 @@ Each type is served as `https://testgrid.local/problems/<slug>`. HTTP errors wit
 | `validation-failed` | 400 | malformed JSON, too long, unknown field |
 | `unknown-suite` / `engine-not-allowed` / `fixture-not-allowed` | 422 | not in the manifest, or a fixture mode used outside the local profile |
 | `idempotency-conflict` | 409 | same key, different payload, or a different completion key after a terminal state |
-| `executor-unavailable` | 422 | `POST /projects/{projectId}/runs` with a `BROWSERSTACK` target when this deployment can't run it; `detail` says why (PRD-09) |
+| `executor-unavailable` | 422 | `POST /projects/{projectId}/runs` with a `BROWSERSTACK` target when this deployment can't run it, or with more of them than the per-run budget allows (N45); `detail` says why (PRD-09) |
 | `quarantine-conflict` | 409 | `POST /projects/{projectId}/quarantines` when an active quarantine already covers the case on that engine, or the policy's `maxActive` quarantines are active (PRD-08) |
 | `incomparable-runs` | 422 | `GET /runs/compare` with runs of different suite keys (PRD-07) |
 | `invalid-rerun` | 422 | `POST /runs/{runId}/rerun` on a run that has not finished, or `scope: FAILED_TARGETS` when no target ended `FAILED`, `TIMED_OUT` or `INFRA_ERROR` (PRD-05) |
@@ -395,10 +395,17 @@ A repeated `start` by the lease holder is answered `200` without a second transi
 ```json
 {"attemptId": "…", "attemptNo": 1, "runId": "…", "targetId": "…", "leaseToken": "<opaque, 32 random bytes, base64url>", "leaseTtlSeconds": 30,
  "heartbeatIntervalSeconds": 10, "suite": {"suiteKey": "checkout-smoke", "revision": "a1b2c3d4e5f6"},
- "engine": "chromium", "executor": "LOCAL", "profileKey": null, "caseKeys": ["cart-total", "checkout-happy-path"], "fixture": {"mode": "PASS", "seed": 42}, "timeoutMs": 120000}
+ "engine": "chromium", "executor": "LOCAL", "profileKey": null, "cloudBudget": null, "caseKeys": ["cart-total", "checkout-happy-path"], "fixture": {"mode": "PASS", "seed": 42}, "timeoutMs": 120000}
 ```
 
 `executor` and `profileKey` (PRD-09, ADR-006) say which executor runs the target and, for a cloud target, its manifest profile; `engine` is then the profile's launch engine. The worker picks the first of its executors that supports the target; a target none supports completes `INFRA_ERROR` with `errorClass: CONFIG`. A worker reads a claim without these two fields as a LOCAL target.
+
+`cloudBudget` (PRD-09, CONFLICT_REGISTER N45) is `null` for a LOCAL target. For a BROWSERSTACK target it is `{sessionsToday, maxPerDay}`: the BROWSERSTACK attempts claimed since midnight UTC on the database clock, this one included, and `BROWSERSTACK_MAX_SESSIONS_PER_DAY` (default 4, 0–500). The cloud executor refuses to launch when `sessionsToday > maxPerDay`, completing `INFRA_ERROR` with `errorClass: CONFIG`; nothing reaches BrowserStack. A worker reads a claim without the field as `null`.
+
+**External session (PRD-09 FR-4):** `POST /attempts/{attemptId}/external-session` with `{"leaseToken": "…", "provider": "BROWSERSTACK", "buildId": "<40 hex>", "sessionId": "<40 hex>"}`, sent by the cloud executor once per BrowserStack session, under a live lease and before `complete`.
+- `201 {id, attemptId, provider, buildId, sessionId}` when recorded; `200` with the same body when that session is already recorded for the attempt (a replay).
+- `400` for a malformed body (ids that aren't 40 lowercase hex, an unknown provider); `401`/`410` like heartbeat for a wrong token or a lost lease; `422 invalid-completion` when the provider isn't `BROWSERSTACK` or the attempt's target isn't a BROWSERSTACK target.
+- The ids are BrowserStack's own hashed ids, not secrets; the request's `toString` still omits the lease token.
 
 **Completion request**
 ```json
@@ -521,11 +528,11 @@ A rolling window of a case's last `testgrid.case-health.window-size` (20, 5–10
 ## 9. Messaging (RabbitMQ, PRD-04)
 
 - **Exchange:** `tg.dispatch` (direct, durable).
-- **Queues:** quorum queues `tg.targets.<engine>` with routing key `engine.<engine>`.
+- **Queues:** quorum queues `tg.targets.<engine>` with routing key `engine.<engine>` for LOCAL targets, and `tg.targets.browserstack` with routing key `executor.browserstack` for every BROWSERSTACK target, whatever its engine (PRD-09, ADR-006). Only a cloud worker (`TESTGRID_WORKER_CLOUD=browserstack`) consumes it.
 - **Retry:** `tg.targets.retry` with a per-message TTL and a dead-letter route back to `tg.dispatch`.
 - **Dead letters:** exchange `tg.dlx` → queue `tg.targets.dead`.
 - **Queue arguments** (declared by the API on every connection; RabbitMQ refuses to change them later, so they are fixed here):
-  - `tg.targets.<engine>`: `x-queue-type: quorum`, `x-delivery-limit: 5`, `x-dead-letter-exchange: tg.dlx`.
+  - `tg.targets.<engine>` and `tg.targets.browserstack`: `x-queue-type: quorum`, `x-delivery-limit: 5`, `x-dead-letter-exchange: tg.dlx`.
   - `tg.targets.retry`: `x-queue-type: quorum`, `x-dead-letter-exchange: tg.dispatch` (messages carry their own TTL).
   - `tg.dlx` is a durable fanout exchange; `tg.targets.dead` is a quorum queue bound to it.
 - **Message body:** `{messageId, targetId, dispatchGeneration, schemaVersion: 1}`, persistent, with headers `traceparent` and `x-tg-run-id`.
@@ -546,7 +553,7 @@ A rolling window of a case's last `testgrid.case-health.window-size` (20, 5–10
 - **Retry publish:** default exchange, routing key `tg.targets.retry`, publisher confirm, then the original is acked. The body, `message_id`, `type` and headers are copied; broker headers (`x-death`, `x-first-death-*`, `x-last-death-*`) are dropped. It adds:
   - `expiration` = 1 s × 2ⁿ⁻¹ for the n-th retry, capped at 30 s, ±20 % jitter;
   - header `x-tg-retries` = n;
-  - `CC: engine.<engine>`. When the TTL expires the message is dead-lettered to `tg.dispatch` with its routing keys, and the CC key routes it back to `tg.targets.<engine>` (TopologyTest checks this on RabbitMQ 4.4.1).
+  - `CC: <the routing key it came on>` (`engine.<engine>` or `executor.browserstack`). When the TTL expires the message is dead-lettered to `tg.dispatch` with its routing keys, and the CC key routes it back to the queue it came from (TopologyTest checks this on RabbitMQ 4.4.1).
   - If the publish isn't confirmed, the original is requeued after 1 s instead of acked. A crash between the confirm and the ack leaves two copies; the claim fences the second.
 - **Delivery limit (checked on RabbitMQ 4.4.1):** a redelivery after a consumer dies counts toward `x-delivery-limit: 5`; the first delivery plus five redeliveries, then the message is dead-lettered with reason `delivery_limit`. A `basic.nack` with requeue does **not** count, so the worker uses it only on shutdown.
 - **Closing (checked on RabbitMQ 4.4.1):** an ack followed straight by `connection.close()` was lost and the message redelivered (probe from the worker container: 1 message left; closing the channel first: 0). The worker therefore closes its channel, waiting for `close-ok`, before the connection.
