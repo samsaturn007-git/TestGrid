@@ -1,7 +1,7 @@
 {
   "project": "TestGrid",
   "version": 2,
-  "updated_at": "2026-12-03T14:10:44+00:00",
+  "updated_at": "2026-12-03T17:12:24+00:00",
   "prds": {
     "PRD-00": {
       "title": "Product definition, ADRs and delivery governance",
@@ -411,7 +411,7 @@
         },
         "T4": {
           "label": "Implement opt-in SDK launch with budget guard and external-session recording.",
-          "done": false
+          "done": true
         },
         "T5": {
           "label": "Implement metadata client with rate limiting/retries and status mapping table.",
