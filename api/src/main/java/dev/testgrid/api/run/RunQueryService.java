@@ -1,6 +1,8 @@
 package dev.testgrid.api.run;
 
 import dev.testgrid.api.artifact.ArtifactRepository;
+import dev.testgrid.api.cloud.CloudStatusMapping;
+import dev.testgrid.api.cloud.ExternalSessionRepository;
 import dev.testgrid.api.common.Page;
 import dev.testgrid.api.domain.RunStatus;
 import dev.testgrid.api.domain.Trigger;
@@ -27,9 +29,15 @@ public class RunQueryService {
   private final RunRepository runs;
   private final CallerScope scope;
   private final ArtifactRepository artifacts;
+  private final ExternalSessionRepository externalSessions;
 
-  public RunQueryService(RunRepository runs, CallerScope scope, ArtifactRepository artifacts) {
+  public RunQueryService(
+      RunRepository runs,
+      CallerScope scope,
+      ArtifactRepository artifacts,
+      ExternalSessionRepository externalSessions) {
     this.artifacts = artifacts;
+    this.externalSessions = externalSessions;
     this.runs = runs;
     this.scope = scope;
   }
@@ -111,6 +119,31 @@ public class RunQueryService {
         run.id(),
         run.status(),
         runs.findResults(run.id(), run.targets(), artifacts.byAttemptForRun(run.id())));
+  }
+
+  @Transactional(readOnly = true)
+  public RunExternalSessions externalSessions(UUID runId) {
+    RunResponse run = get(runId);
+    return new RunExternalSessions(
+        run.id(),
+        externalSessions.forRun(run.id()).stream()
+            .map(row ->
+                new RunExternalSessions.Session(
+                    row.id(),
+                    row.targetId(),
+                    row.targetKey(),
+                    row.profileKey(),
+                    row.attemptId(),
+                    row.attemptNo(),
+                    row.provider(),
+                    row.buildId(),
+                    row.sessionId(),
+                    row.statusRaw(),
+                    CloudStatusMapping.targetStatus(row.attemptStatus(), row.hasResults()),
+                    row.verified(),
+                    row.dashboardUrl(),
+                    row.fetchedAt()))
+            .toList());
   }
 
   @Transactional(readOnly = true)

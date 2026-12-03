@@ -397,6 +397,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/runs/{runId}/external-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The BrowserStack sessions each attempt of the run ran on (PRD-09)
+         * @description Empty for a run with no cloud targets. remoteStatus is BrowserStack's own word, read by the metadata sync after the attempt ends; status is what the session means for the target (contracts Â§2.5). dashboardUrl is set only for a verified session.
+         */
+        get: operations["getRunExternalSessions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/runs/{runId}/quality": {
         parameters: {
             query?: never;
@@ -746,6 +766,29 @@ export interface components {
             /** @enum {string} */
             trigger: "MANUAL" | "CI" | "RERUN" | "BENCHMARK" | "CHAOS";
         };
+        ExternalSession: {
+            /** Format: uuid */
+            attemptId: string;
+            /** Format: int32 */
+            attemptNo: number;
+            buildId: string;
+            dashboardUrl: string | null;
+            /** Format: date-time */
+            fetchedAt: string | null;
+            /** Format: uuid */
+            id: string;
+            profileKey: string | null;
+            /** @enum {string} */
+            provider: "LOCAL" | "BROWSERSTACK";
+            remoteStatus: string | null;
+            sessionId: string;
+            /** @enum {string} */
+            status: "QUEUED" | "CLAIMED" | "RUNNING" | "PASSED" | "FAILED" | "TIMED_OUT" | "INFRA_ERROR" | "CANCELLED";
+            /** Format: uuid */
+            targetId: string;
+            targetKey: string;
+            verified: boolean;
+        };
         FailureConfidence: {
             agreement: number;
             base: number;
@@ -1091,6 +1134,11 @@ export interface components {
             to: string;
             /** Format: int32 */
             total: number;
+        };
+        RunExternalSessions: {
+            /** Format: uuid */
+            runId: string;
+            sessions: components["schemas"]["ExternalSession"][];
         };
         RunLinks: {
             self: string;
@@ -2308,6 +2356,37 @@ export interface operations {
             };
             /** @description rate-limited: too many open streams; see Retry-After */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getRunExternalSessions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                runId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The sessions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunExternalSessions"];
+                };
+            };
+            /** @description not-found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

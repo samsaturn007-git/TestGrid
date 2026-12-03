@@ -23,7 +23,9 @@ import org.springframework.test.context.TestPropertySource;
       "testgrid.browserstack.username=test-only-user",
       "testgrid.browserstack.access-key=test-only-access-key-0123456789",
       "testgrid.browserstack.max-sessions-per-run=1",
-      "testgrid.browserstack.max-sessions-per-day=4"
+      "testgrid.browserstack.max-sessions-per-day=4",
+      // Fake credentials: never let the metadata sync reach the real host.
+      "testgrid.browserstack.sync.loop-enabled=false"
     })
 class CloudLaunchApiTest extends WorkerApiTestBase {
 

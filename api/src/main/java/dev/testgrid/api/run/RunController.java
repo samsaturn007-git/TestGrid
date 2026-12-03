@@ -142,6 +142,24 @@ public class RunController {
     return queries.results(runId);
   }
 
+  @GetMapping("/runs/{runId}/external-sessions")
+  @Operation(
+      operationId = "getRunExternalSessions",
+      summary = "The BrowserStack sessions each attempt of the run ran on (PRD-09)",
+      description =
+          "Empty for a run with no cloud targets. remoteStatus is BrowserStack's own word, read"
+              + " by the metadata sync after the attempt ends; status is what the session means"
+              + " for the target (contracts §2.5). dashboardUrl is set only for a verified"
+              + " session.")
+  @ApiResponse(responseCode = "200", description = "The sessions")
+  @ApiResponse(
+      responseCode = "404",
+      description = "not-found",
+      content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemBody.class)))
+  public RunExternalSessions externalSessions(@PathVariable UUID runId) {
+    return queries.externalSessions(runId);
+  }
+
   @GetMapping("/runs/{runId}/timeline")
   @Operation(
       operationId = "getRunTimeline",
