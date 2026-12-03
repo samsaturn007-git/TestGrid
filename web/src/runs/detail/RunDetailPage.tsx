@@ -1,12 +1,20 @@
 import { useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { isTerminal, useRun, useRunResults, useRunTimeline, useSuite } from '../../api/queries.ts';
+import {
+  isTerminal,
+  useRun,
+  useRunExternalSessions,
+  useRunResults,
+  useRunTimeline,
+  useSuite,
+} from '../../api/queries.ts';
 import type { RunResponse } from '../../api/types.ts';
 import { secondaryButton } from '../../components/buttons.ts';
 import { ErrorState, LoadingState } from '../../components/States.tsx';
 import { formatAbsolute } from '../../lib/time.ts';
 import { AttemptsList } from './AttemptsList.tsx';
 import { CaseDrawer } from './CaseDrawer.tsx';
+import { ExternalSessions } from './ExternalSessions.tsx';
 import { Timeline } from './Timeline.tsx';
 import { BrowserMatrix } from './BrowserMatrix.tsx';
 import { CaseTable } from './CaseTable.tsx';
@@ -50,6 +58,12 @@ export function RunDetailPage({ runId }: { runId: string }) {
     runId,
     data ? resultsVersion(data) : undefined,
     data !== undefined && !isTerminal(data.status),
+  );
+  // PRD-09: only a run with a cloud target asks for its BrowserStack sessions.
+  const hasCloud = data?.targets.some((t) => t.executor === 'BROWSERSTACK') ?? false;
+  const cloudSessions = useRunExternalSessions(
+    runId,
+    data && hasCloud ? resultsVersion(data) : undefined,
   );
   const [open, setOpen] = useState<{ targetId: string; caseKey: string } | null>(null);
   const opener = useRef<HTMLElement | null>(null);
@@ -129,6 +143,13 @@ export function RunDetailPage({ runId }: { runId: string }) {
         }}
       />
       <AttemptsList targets={data.targets} results={results.data} live={live} />
+      {hasCloud ? (
+        <ExternalSessions
+          data={cloudSessions.data}
+          loading={cloudSessions.isPending}
+          error={cloudSessions.error}
+        />
+      ) : null}
       <Timeline timeline={timeline.data} loading={timeline.isPending} error={timeline.error} />
       <CaseTable targets={data.targets} results={results.data} cases={suite.data?.cases} />
       {openTarget && openAttempt && openResult ? (

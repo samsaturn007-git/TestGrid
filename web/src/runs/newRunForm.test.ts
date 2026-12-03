@@ -202,3 +202,56 @@ describe('new-run form rules (PRD-05 FR-2)', () => {
     });
   });
 });
+
+describe('cloud profiles in the new-run form (PRD-09 FR-3, FR-8)', () => {
+  const cloud = {
+    available: true,
+    profileKeys: ['bs-win11-chrome-latest', 'bs-mac-safari-latest'],
+  };
+
+  it('never preselects a cloud profile: they are paid sessions', () => {
+    expect(initialValues(CHECKOUT, true).profiles).toEqual([]);
+  });
+
+  it('sends a cloud target by profile key after the local engines', () => {
+    const request = buildRequest(
+      base({ engines: ['firefox'], profiles: ['bs-win11-chrome-latest'] }),
+    );
+    expect(request.targets).toEqual([
+      { executor: 'LOCAL', engine: 'firefox' },
+      { executor: 'BROWSERSTACK', profileKey: 'bs-win11-chrome-latest' },
+    ]);
+  });
+
+  it('accepts a cloud-only run', () => {
+    expect(
+      validate(base({ engines: [], profiles: ['bs-mac-safari-latest'] }), CHECKOUT, cloud),
+    ).toEqual({});
+  });
+
+  it('counts engines and profiles together against the 3-target limit', () => {
+    const errors = validate(
+      base({ engines: ['chromium', 'firefox', 'webkit'], profiles: ['bs-win11-chrome-latest'] }),
+      CHECKOUT,
+      cloud,
+    );
+    expect(errors.engines).toMatch(/at most 3 targets/);
+  });
+
+  it('refuses a profile when BrowserStack is off, and one that is not listed', () => {
+    expect(
+      validate(base({ profiles: ['bs-win11-chrome-latest'] }), CHECKOUT, {
+        available: false,
+        profileKeys: cloud.profileKeys,
+      }).profiles,
+    ).toMatch(/not available/);
+    expect(
+      validate(base({ engines: ['chromium'], profiles: ['bs-made-up'] }), CHECKOUT, cloud).profiles,
+    ).toMatch(/only listed/);
+  });
+
+  it('maps a profile field error to the profile group', () => {
+    expect(formFieldFor('targets[1].profileKey')).toBe('profiles');
+    expect(formFieldFor('targets[0].engine')).toBe('engines');
+  });
+});

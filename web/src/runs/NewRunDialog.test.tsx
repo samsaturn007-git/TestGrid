@@ -95,7 +95,9 @@ describe('new-run dialog (PRD-05 FR-2, T2)', () => {
     for (const engine of ['chromium', 'firefox', 'webkit']) {
       expect(within(dialog).getByRole('checkbox', { name: engine })).toBeChecked();
     }
-    expect(within(dialog).getByText('3 targets · each case runs on each engine')).toBeVisible();
+    expect(
+      within(dialog).getByText('3 targets of 3 · each case runs on each target'),
+    ).toBeVisible();
   });
 
   it('shows fixture modes only when the API allows them, limited to the suite’s modes', async () => {

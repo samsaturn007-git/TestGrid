@@ -83,3 +83,9 @@ export type QuarantineState = Schemas['Quarantine']['state'];
 export type QuarantineList = Schemas['QuarantineList'];
 export type QuarantineSuggestion = Schemas['QuarantineSuggestion'];
 export type CreateQuarantineRequest = Schemas['CreateQuarantineRequest'];
+
+// PRD-09
+export type CloudCapability = Schemas['CloudCapability'];
+export type CapabilityProfile = Schemas['CapabilityProfile'];
+export type RunExternalSessions = Schemas['RunExternalSessions'];
+export type ExternalSession = Schemas['ExternalSession'];

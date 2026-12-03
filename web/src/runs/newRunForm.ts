@@ -20,6 +20,8 @@ export const DEFAULT_SEED = '42';
 export interface NewRunValues {
   suiteKey: string;
   engines: Engine[];
+  /** PRD-09: cloud profile keys, in the capabilities' order. Never preselected (paid sessions). */
+  profiles: string[];
   /** Only sent when the deployment allows fixtures and the suite declares the mode. */
   fixtureMode: FixtureMode | null;
   seed: string;
@@ -27,7 +29,11 @@ export interface NewRunValues {
   commitSha: string;
 }
 
-export type FormField = 'suite' | 'engines' | 'fixtureMode' | 'seed' | 'branch' | 'commitSha';
+export type FormField =
+  'suite' | 'engines' | 'profiles' | 'fixtureMode' | 'seed' | 'branch' | 'commitSha';
+
+/** Contracts §4: a run has 1 to 3 targets, local engines and cloud profiles together. */
+export const MAX_TARGETS = 3;
 export type FormErrors = Partial<Record<FormField, string>>;
 
 // The same rules as the API's CreateRunRequest (contracts §4, create-run validation).
@@ -40,6 +46,7 @@ export function initialValues(suite: Suite | undefined, fixturesAllowed: boolean
   return {
     suiteKey: suite?.suiteKey ?? '',
     engines: suite ? ENGINES.filter((e) => suite.allowedEngines.includes(e)) : [],
+    profiles: [],
     fixtureMode: defaultFixtureMode(suite, fixturesAllowed),
     seed: DEFAULT_SEED,
     branch: '',
@@ -60,13 +67,32 @@ export function runnableSuites(suites: readonly Suite[]): Suite[] {
   return suites.filter((s) => s.current && s.enabled);
 }
 
-export function validate(values: NewRunValues, suite: Suite | undefined): FormErrors {
+export function validate(
+  values: NewRunValues,
+  suite: Suite | undefined,
+  cloud: { available: boolean; profileKeys: readonly string[] } = {
+    available: false,
+    profileKeys: [],
+  },
+): FormErrors {
   const errors: FormErrors = {};
   if (!suite) errors.suite = 'Choose a suite.';
-  if (values.engines.length === 0) {
-    errors.engines = 'Choose at least one engine.';
+  const targets = values.engines.length + values.profiles.length;
+  if (targets === 0) {
+    errors.engines = cloud.available
+      ? 'Choose at least one engine or cloud profile.'
+      : 'Choose at least one engine.';
   } else if (suite && values.engines.some((e) => !suite.allowedEngines.includes(e))) {
     errors.engines = 'Choose only engines this suite allows.';
+  } else if (targets > MAX_TARGETS) {
+    errors.engines = `Choose at most ${MAX_TARGETS} targets in all (engines and cloud profiles).`;
+  }
+  if (values.profiles.length > 0) {
+    if (!cloud.available) {
+      errors.profiles = 'BrowserStack is not available on this deployment.';
+    } else if (values.profiles.some((p) => !cloud.profileKeys.includes(p))) {
+      errors.profiles = 'Choose only listed cloud profiles.';
+    }
   }
   if (values.fixtureMode !== null) {
     if (suite && !suite.fixtureModes.includes(values.fixtureMode)) {
@@ -102,10 +128,14 @@ export function buildRequest(values: NewRunValues): Omit<CreateRunRequest, 'idem
   return {
     suiteKey: values.suiteKey,
     // Sorted in canonical engine order, so ticking boxes in a different order is the same run.
-    targets: ENGINES.filter((e) => values.engines.includes(e)).map((engine) => ({
-      executor: 'LOCAL' as const,
-      engine,
-    })),
+    targets: [
+      ...ENGINES.filter((e) => values.engines.includes(e)).map((engine) => ({
+        executor: 'LOCAL' as const,
+        engine,
+      })),
+      // PRD-09: a cloud target names a profile, never raw capabilities (ADR-006).
+      ...values.profiles.map((profileKey) => ({ executor: 'BROWSERSTACK' as const, profileKey })),
+    ],
     trigger: 'MANUAL',
     ...(values.fixtureMode !== null
       ? { fixture: { mode: values.fixtureMode, seed: Number(values.seed.trim()) } }
@@ -117,6 +147,7 @@ export function buildRequest(values: NewRunValues): Omit<CreateRunRequest, 'idem
 /** Maps an API field path (`targets[1].engine`, `source.commitSha`) to the input it belongs to. */
 export function formFieldFor(apiField: string): FormField | null {
   if (apiField === 'suiteKey') return 'suite';
+  if (/^targets\[\d+\]\.profileKey$/.test(apiField)) return 'profiles';
   if (apiField === 'targets' || apiField.startsWith('targets[')) return 'engines';
   if (apiField === 'fixture' || apiField === 'fixture.mode') return 'fixtureMode';
   if (apiField === 'fixture.seed') return 'seed';

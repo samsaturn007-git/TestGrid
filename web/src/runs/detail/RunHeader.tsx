@@ -7,6 +7,7 @@ import { primaryButton, secondaryButton } from '../../components/buttons.ts';
 import { ErrorState } from '../../components/States.tsx';
 import { StatusBadge } from '../../components/StatusBadge.tsx';
 import { formatAbsolute, formatClock, formatDuration } from '../../lib/time.ts';
+import { targetName } from '../../components/Target.tsx';
 import { failedTargets, summarySentence, type RunTally } from './model.ts';
 
 /**
@@ -79,7 +80,7 @@ export function RunHeader({
           mono
           muted={!run.finishedAt}
         />
-        <Meta term="Engines" value={run.targets.map((t) => t.engine).join(' · ')} mono />
+        <Meta term="Targets" value={run.targets.map(targetName).join(' · ')} mono />
       </dl>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-body-sm text-text-muted">
@@ -257,7 +258,7 @@ function RerunActions({ run }: { run: RunResponse }) {
             aria-busy={rerun.isPending && rerun.variables?.scope === 'FAILED_TARGETS'}
             onClick={() => start('FAILED_TARGETS')}
           >
-            Rerun failed targets ({failed.map((t) => t.engine).join(', ')})
+            Rerun failed targets ({failed.map(targetName).join(', ')})
           </button>
         ) : null}
       </div>

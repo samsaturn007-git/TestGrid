@@ -2,9 +2,11 @@ import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } fr
 import { Link, useNavigate } from 'react-router';
 import { ApiError } from '../api/client.ts';
 import { useCapabilities, useCreateRun, useCurrentProject, useSuites } from '../api/queries.ts';
-import type { FieldError, Project, RunResponse, Suite } from '../api/types.ts';
+import type { Capabilities, FieldError, Project, RunResponse, Suite } from '../api/types.ts';
 import { iconButton, primaryButton, secondaryButton } from '../components/buttons.ts';
 import { EngineMark } from '../components/Engine.tsx';
+import { CloudBadge } from '../components/Target.tsx';
+import { CLOUD_ERROR_HELP, cloudErrorKind, EXECUTOR_UNAVAILABLE } from './cloudErrors.ts';
 import { ErrorState, LoadingState } from '../components/States.tsx';
 import {
   apiFieldErrors,
@@ -14,6 +16,7 @@ import {
   FIXTURE_DESCRIPTIONS,
   IdempotencyKeys,
   initialValues,
+  MAX_TARGETS,
   runnableSuites,
   validate,
   type FormErrors,
@@ -21,7 +24,15 @@ import {
   type NewRunValues,
 } from './newRunForm.ts';
 
-const FIELD_ORDER: FormField[] = ['suite', 'engines', 'fixtureMode', 'seed', 'branch', 'commitSha'];
+const FIELD_ORDER: FormField[] = [
+  'suite',
+  'engines',
+  'profiles',
+  'fixtureMode',
+  'seed',
+  'branch',
+  'commitSha',
+];
 
 const inputClass =
   'h-9 rounded-chip border border-hairline-strong bg-surface px-2.5 text-body text-text aria-invalid:border-danger disabled:text-text-muted';
@@ -71,6 +82,7 @@ export function NewRunDialog({
         project={project}
         suites={runnableSuites(suites.data.items)}
         fixturesAllowed={capabilities.data.fixturesAllowed}
+        cloud={capabilities.data.browserstack}
         initialSuiteKey={initialSuiteKey}
         onBusy={(value) => {
           busy.current = value;
@@ -126,6 +138,7 @@ function NewRunForm({
   project,
   suites,
   fixturesAllowed,
+  cloud,
   initialSuiteKey,
   onBusy,
   onClose,
@@ -133,6 +146,8 @@ function NewRunForm({
   project: Project;
   suites: Suite[];
   fixturesAllowed: boolean;
+  /** PRD-09 FR-8: absent from an API older than PRD-09, which means not available. */
+  cloud: Capabilities['browserstack'] | undefined;
   initialSuiteKey: string | undefined;
   onBusy: (busy: boolean) => void;
   onClose: (options?: { navigating?: boolean }) => void;
@@ -211,7 +226,10 @@ function NewRunForm({
   function submit(event: FormEvent) {
     event.preventDefault();
     if (pending) return;
-    const found = validate(values, suite);
+    const found = validate(values, suite, {
+      available: cloud?.available ?? false,
+      profileKeys: cloudProfiles.map((p) => p.profileKey),
+    });
     setErrors(found);
     setFailure(null);
     setReplay(null);
@@ -242,9 +260,11 @@ function NewRunForm({
     );
   }
 
+  const cloudProfiles = cloud?.profiles ?? [];
+  const cloudAvailable = cloud?.available ?? false;
   const clientErrorCount = failure ? 0 : Object.keys(errors).length;
   const showFixtures = fixturesAllowed && suite !== undefined && suite.fixtureModes.length > 0;
-  const targetCount = values.engines.length;
+  const targetCount = values.engines.length + values.profiles.length;
 
   return (
     <form ref={formRef} noValidate onSubmit={submit}>
@@ -346,6 +366,75 @@ function NewRunForm({
           <InlineError id={errorId('engines')} message={errors.engines} />
         </fieldset>
 
+        {cloudProfiles.length > 0 ? (
+          <fieldset
+            data-field="profiles"
+            disabled={!cloudAvailable}
+            className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0"
+            aria-describedby={[
+              `${id}-cloud-note`,
+              ...(errors.profiles ? [errorId('profiles')] : []),
+            ].join(' ')}
+          >
+            <legend className="mb-2 flex items-center gap-2 p-0 text-body font-medium">
+              Cloud profiles <CloudBadge />
+              <span className="font-normal text-text-muted">· BrowserStack, paid sessions</span>
+            </legend>
+            <div className="flex flex-col gap-1.5">
+              {cloudProfiles.map((profile) => {
+                const checked = values.profiles.includes(profile.profileKey);
+                return (
+                  <label
+                    key={profile.profileKey}
+                    className={[
+                      'grid grid-cols-[20px_minmax(0,1fr)] gap-2 rounded-chip border px-2.5 py-2',
+                      cloudAvailable ? 'cursor-pointer' : 'cursor-not-allowed text-text-muted',
+                      errors.profiles
+                        ? 'border-danger-rim bg-surface'
+                        : checked
+                          ? 'border-info-rim bg-info-tint'
+                          : 'border-hairline-strong bg-surface',
+                    ].join(' ')}
+                  >
+                    <input
+                      type="checkbox"
+                      name="profiles"
+                      value={profile.profileKey}
+                      checked={checked}
+                      onChange={(e) =>
+                        update({
+                          profiles: e.target.checked
+                            ? cloudProfiles
+                                .map((p) => p.profileKey)
+                                .filter(
+                                  (k) => k === profile.profileKey || values.profiles.includes(k),
+                                )
+                            : values.profiles.filter((k) => k !== profile.profileKey),
+                        })
+                      }
+                      className="m-0 mt-px size-4 accent-info"
+                    />
+                    <span className="flex min-w-0 flex-col gap-0.5">
+                      <span className="text-body font-medium">{profile.displayName}</span>
+                      <span className="font-mono text-mono-sm text-text-muted">
+                        {profile.profileKey} · {profile.os} {profile.osVersion} ·{' '}
+                        {profile.browserName}
+                        {profile.browserVersion ? ` ${profile.browserVersion}` : ''}
+                      </span>
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+            <p id={`${id}-cloud-note`} className="text-body-sm text-text-muted">
+              {cloudAvailable
+                ? 'Each profile is one BrowserStack session per attempt; the per-run and daily budgets apply.'
+                : (cloud?.reason ?? 'BrowserStack is not available on this deployment.')}
+            </p>
+            <InlineError id={errorId('profiles')} message={errors.profiles} />
+          </fieldset>
+        ) : null}
+
         {showFixtures ? (
           <fieldset
             data-field="fixtureMode"
@@ -429,8 +518,8 @@ function NewRunForm({
 
       <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-2.5 border-t border-hairline bg-overlay px-5 py-3.5">
         <span className="text-body-sm text-text-muted">
-          {targetCount === 1 ? '1 target' : `${targetCount} targets`} · each case runs on each
-          engine
+          {targetCount === 1 ? '1 target' : `${targetCount} targets`} of {MAX_TARGETS} · each case
+          runs on each target
         </span>
         <div className="flex gap-2">
           <button
@@ -595,9 +684,19 @@ function SubmitFailure({ error, unmapped }: { error: unknown; unmapped: FieldErr
       </Callout>
     );
   }
+  const cloudKind =
+    problem.type === EXECUTOR_UNAVAILABLE
+      ? (cloudErrorKind(problem.detail) ?? 'unavailable')
+      : null;
   return (
     <Callout tone="danger" title={`${problem.title} · ${problem.status}`}>
       <p>{problem.detail}</p>
+      {cloudKind ? (
+        <p className="mt-1">
+          <span className="font-semibold">{CLOUD_ERROR_HELP[cloudKind].title}: </span>
+          {CLOUD_ERROR_HELP[cloudKind].help}
+        </p>
+      ) : null}
       {unmapped.length > 0 ? (
         <ul className="mt-1 list-disc pl-5">
           {unmapped.map((e) => (

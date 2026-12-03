@@ -10,6 +10,7 @@ import type {
 } from '../../api/types.ts';
 import { iconButton, secondaryButton } from '../../components/buttons.ts';
 import { StatusBadge } from '../../components/StatusBadge.tsx';
+import { targetName } from '../../components/Target.tsx';
 import { formatAbsolute, formatDuration } from '../../lib/time.ts';
 
 // PRD-06 FR-8: everything about one case in one attempt. A modal dialog: focus moves in on open,
@@ -270,7 +271,7 @@ export function CaseDrawer({ value, onClose }: { value: DrawerCase; onClose: () 
         <div className="flex items-center gap-2.5 border-b border-hairline px-4 py-3">
           <StatusBadge kind="case" status={result.status} />
           <h3 id={titleId} className="flex-1 truncate font-mono text-mono font-medium">
-            {result.caseKey} <span className="text-text-muted">· {target.engine}</span>
+            {result.caseKey} <span className="text-text-muted">· {targetName(target)}</span>
           </h3>
           <button ref={close} type="button" className={iconButton} onClick={onClose}>
             <span className="font-mono text-[11px]">Esc</span>
@@ -320,7 +321,7 @@ export function CaseDrawer({ value, onClose }: { value: DrawerCase; onClose: () 
             {screenshot?.state === 'AVAILABLE' ? (
               <Screenshot
                 artifact={screenshot}
-                alt={`Screenshot of ${result.caseKey} on ${target.engine} when it failed`}
+                alt={`Screenshot of ${result.caseKey} on ${targetName(target)} when it failed`}
               />
             ) : (
               <Unavailable artifact={screenshot} what="screenshot" />

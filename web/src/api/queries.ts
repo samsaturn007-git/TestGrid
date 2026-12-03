@@ -8,6 +8,7 @@ import {
 import { apiSearch, type RunFilters } from '../runs/runFilters.ts';
 import { ApiError, apiDelete, apiGet, apiPost, apiPut } from './client.ts';
 import type {
+  RunExternalSessions,
   Capabilities,
   CreateRunRequest,
   PageProject,
@@ -61,6 +62,8 @@ export const queryKeys = {
   run: (runId: string) => ['runs', 'detail', runId] as const,
   runResults: (runId: string) => ['runs', 'detail', runId, 'results'] as const,
   runTimeline: (runId: string) => ['runs', 'detail', runId, 'timeline'] as const,
+  runExternalSessions: (runId: string) =>
+    ['runs', 'detail', runId, 'external-sessions'] as const,
   artifactLink: (artifactId: string) => ['artifacts', artifactId, 'link'] as const,
   artifactText: (artifactId: string) => ['artifacts', artifactId, 'text'] as const,
   runCounts: (projectId: string, hours: number) => ['run-counts', projectId, hours] as const,
@@ -188,6 +191,33 @@ export function useRunTimeline(runId: string, runVersion: string | undefined, li
     enabled: runVersion !== undefined,
     placeholderData: (previous) => previous,
     refetchInterval: live ? TIMELINE_REFRESH_MS : false,
+  });
+}
+
+/** The API's metadata sync reads BrowserStack every 15 s (contracts §2.5, PRD-09 FR-5). */
+export const EXTERNAL_SESSIONS_REFRESH_MS = 15_000;
+/** Stop waiting for the sync after 10 minutes on the page (it may be off, or BrowserStack down). */
+const EXTERNAL_SESSIONS_MAX_POLLS = 40;
+
+/**
+ * PRD-09 FR-8: the run's BrowserStack sessions. Refetched when the run moves on and, while an
+ * ended attempt's session hasn't been read from BrowserStack yet, every 15 s for a while.
+ */
+export function useRunExternalSessions(runId: string, runVersion: string | undefined) {
+  return useQuery({
+    queryKey: [...queryKeys.runExternalSessions(runId), runVersion] as const,
+    queryFn: ({ signal }) =>
+      apiGet<RunExternalSessions>(`/runs/${encodeURIComponent(runId)}/external-sessions`, signal),
+    enabled: runVersion !== undefined,
+    placeholderData: (previous) => previous,
+    refetchInterval: (query) => {
+      const waiting = query.state.data?.sessions.some(
+        (s) => s.fetchedAt === null && s.status !== 'RUNNING',
+      );
+      return waiting && query.state.dataUpdateCount < EXTERNAL_SESSIONS_MAX_POLLS
+        ? EXTERNAL_SESSIONS_REFRESH_MS
+        : false;
+    },
   });
 }
 
