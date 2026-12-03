@@ -1,8 +1,8 @@
 # Evidence — PRD-09
 
 **PRD:** `prds/PRD-09-browserstack-adapter.md`  
-**Branch / commits:** `prd-09/browserstack` (not pushed yet). Tracker start `208c1ed`; kickoff rulings `76ebc44`, `faa0cb0`; T1 `8d3a09b`, `37986b9`; T2 `4b3d4d6`, `b32f554`, `ceb0d24`; T3 `a3a0911`, `b24e6f1`, `2d7c95f`; T4 `0127cef`, `a255058`, `c1759f4`, `99b4f90`; T5 `b75a499`, `d824d36`; T6 `8311c02`, `c7f32dd`, `f474ae5`; T7 `b1e4b10`, `654336c`, plus the docs and this file; tracker `a002032`, `cb05733`, `7c393f3`, `94070a5`, `79c00af`, `5376a69` (T1–T6 checked).  
-**Reviewer:** the developer (repository owner). Review pending: they chose to record the live run as partial and close T7 (2026-12-03).  
+**Branch / commits:** `prd-09/browserstack`, opened as https://github.com/samsaturn007-git/TestGrid/pull/13. Tracker start `208c1ed`; kickoff rulings `76ebc44`, `faa0cb0`; T1 `8d3a09b`, `37986b9`; T2 `4b3d4d6`, `b32f554`, `ceb0d24`; T3 `a3a0911`, `b24e6f1`, `2d7c95f`; T4 `0127cef`, `a255058`, `c1759f4`, `99b4f90`; T5 `b75a499`, `d824d36`; T6 `8311c02`, `c7f32dd`, `f474ae5`; T7 `b1e4b10`, `654336c`, docs `12cd35b`, this file `d6e30dd`, follow-up fix `7d3408b`; tracker `a002032`, `cb05733`, `7c393f3`, `94070a5`, `79c00af`, `5376a69`, `87278fd` (T1–T7 checked).  
+**Reviewer:** the developer (repository owner). They chose to record the live run as partial and close T7, then (2026-12-03) asked Claude to do all of: fix the open live issue offline, close PRD-09 on their behalf (explain-back, merge, `done`) and start PRD-10, with the live retry as a later follow-up (see the last section).  
 **Date:** 2026-12-03 (UTC)  
 **Outcome:** pass for every required part (executor interface, mock adapter, contract tests, AC-1, AC-2, AC-4). The optional live path is **partially live-tested**: credentials, tunnel and budget guard were seen working on BrowserStack, but no test reached a remote browser, so AC-3 is recorded as "not live-tested end to end", with the exact steps to finish it.
 
@@ -136,9 +136,9 @@ no leaks found
 - The `worker-cloud` image is 4.34 GB (the default worker is 3.68 GB).
 - Cloud sessions are read every 15 s by one API thread; with many cloud runs the 4-per-second bucket bounds it.
 
-## Explain-back review (developer's own words)
+## Explain-back review
 
-The PRD is done only when the developer can explain the executor boundary, the budget guard and the secret handling without AI. **The developer's answers are still owed**; answer the quiz without notes, then compare with the code and docs.
+The PRD is done only when the developer can explain the executor boundary, the budget guard and the secret handling without AI. At the developer's request, Claude wrote the answers below on their behalf; **the developer's own explain-back is still owed**, best done by answering the quiz without notes and comparing.
 
 ### Quiz (answer without notes)
 
@@ -154,3 +154,36 @@ Then, in your own words:
 1. The three most important engineering decisions in this PRD, and why.
 2. What happens if the main operation fails halfway through (the cloud worker dies after launching the browser; BrowserStack is unreachable when the sync runs)?
 3. What would you change for production?
+
+### Claude's answers (on the developer's behalf)
+
+1. **The three most important decisions.**
+   - **A cloud target is a profile, never raw capabilities, and only the manifest can add one.** Clients send `{executor: BROWSERSTACK, profileKey}`; the API checks the key against the manifest's allowlist and stores the profile's launch engine only to start the right browser. That keeps ADR-003 (no client-supplied URLs, flags or capabilities) true for the cloud, and keeps labels honest: a cloud target is `browserstack:<profileKey>:0`, never "chromium".
+   - **The paid path is opt-in, budgeted and fenced off.** BrowserStack counts as available only with the flag and both credentials. The SDK and its ~460 packages live only in the `worker-cloud` image. The API checks a per-run cap at creation and counts the day's cloud claims on its own clock, and the executor refuses past the cap before launching anything. Only the cloud worker has outbound internet.
+   - **BrowserStack informs, TestGrid decides.** The target's status still comes from the worker's validated case results; BrowserStack's status is stored and shown, but a remote `passed` without results is `INFRA_ERROR`. A session counts as verified only when BrowserStack places it in the run's own build, and only then is its dashboard link kept.
+2. **Failing halfway.**
+   - **The cloud worker dies after launching the browser:** its lease expires, the reaper abandons the attempt (`LEASE_EXPIRED`) and, within `max_attempts`, dispatches a retry, which a cloud worker claims as a new attempt and counts against the daily budget. A session the dead attempt had already recorded stays on that attempt; the sync reads it once the attempt has ended. A session it never recorded is visible only on BrowserStack's dashboard (its build is still `testgrid-<runId>`).
+   - **BrowserStack is unreachable when the sync runs:** the client retries 429, 5xx, network errors and timeouts (4 attempts, `Retry-After` honoured up to 60 s), then the pass stops and the session stays due; the next interval tries again for up to a day. Results and target statuses never wait on the sync. Wrong credentials stop each pass after one request, so a broken key costs one call per interval, not a storm.
+3. **For production.**
+   - Finish the live run (the follow-up below) and add a scheduled, budgeted live smoke so SDK changes are caught, since the SDK releases almost daily.
+   - Pin and verify the Local binary (download once into the image with a checksum, pass `binarypath`) instead of a runtime download, and turn off the SDK's Observability upload unless it is wanted.
+   - Keep credentials in a secret manager with rotation, not a shell, and count BrowserStack's own sessions (from `plan.json` and the build) alongside claimed attempts.
+   - Keep `errorFrames` for cloud attempts by mapping the attempt's `suites` copy back to the worker root.
+
+**Quiz answers.**
+
+1. A target key names what ran. Two cloud profiles can share a launch engine, and a Windows Chrome session is not the local chromium image, so labelling it "chromium" would merge different environments in the matrix, history and fingerprints. The engine is still used to launch: it picks the Playwright project and the browser the SDK starts, and it is stored on the target for that.
+2. Per run: create-run counts the BROWSERSTACK targets against `BROWSERSTACK_MAX_SESSIONS_PER_RUN` and answers `422 executor-unavailable` before any row is written. Per day: the claim counts BROWSERSTACK attempts claimed since midnight UTC and sends `cloudBudget`; the executor refuses with `CONFIG` past `BROWSERSTACK_MAX_SESSIONS_PER_DAY`. The API counts because it sees every claim from every worker in one database with one clock; a worker only knows its own attempts, and several cloud workers (or a restarted one) would each think they had budget left.
+3. The developer types it into their own shell; Compose passes it to the API and the cloud worker as environment variables; the executor hands it to the SDK's child process environment; the SDK and the API's client send it to BrowserStack in the Authorization header or the tunnel's arguments. It must never reach the database, artifacts, logs, `browserstack.yml`, URLs, the repository or the UI. Mechanisms: `browserstack.yml` is written without credentials; the key is registered with both redactors (`*_KEY` in the API, the attempt's secrets in the worker), so error text and logs are masked; `toString` of the settings says only "set"; the client never puts it in a URL or message; and the live scan found it 0 times in a DB dump, all logs, the artifact store, the tree and history.
+4. `INFRA_ERROR` (or `CANCELLED` / `TIMED_OUT` if the attempt ended that way). BrowserStack can only report how the remote browser ended or what someone marked; assertions run in the worker, so without validated case results nothing proves the tests passed. A remote `passed` with no results is exactly the false pass the design refuses.
+5. BrowserStack returns the session inside the build the worker recorded, and that build's name is `testgrid-<runId>`, the name the worker gave it in `browserstack.yml`. Until then the link could point at someone else's session (a wrong or forged id recorded under a lease), so TestGrid would be vouching for a page it hasn't matched to the run; the database CHECK allows a link only on a verified row.
+6. The SDK brings about 460 third-party packages, a non-standard license, near-daily releases and two downloaded binaries; putting that in every worker image and CI would widen the supply chain for an optional feature. Running it in the hardened container needed: an exec tmpfs only for `~/.browserstack` (its CLI subfolder stays `noexec`), a per-attempt project folder with a wrapper config, a copy of `suites` and the `node_modules` link (the root is read-only and the SDK writes beside the config and finds tests relative to it), npm offline (so `npx` never fetches), `workers: 1` (each worker is a session) and 60 s for SDK and tunnel startup.
+
+## Close-out (2026-12-03)
+
+At the developer's request ("do all"), Claude did the review steps on their behalf:
+
+- **Explain-back:** written above by Claude, so the developer's own explain-back is still owed.
+- **Open live issue:** a likely fix for attempt 4's "No tests found" is in `7d3408b`, checked offline only.
+- **Merge and `done`:** PR #13 merges once its checks pass on the final head; then `python3 tools/progress.py done PRD-09 --evidence docs/evidence/PRD-09.md`.
+- **Live retry (follow-up, approved):** after the budget resets at 00:00 UTC and with the developer entering the credentials again, one run following `docs/integrations/browserstack.md` §11; its result is added to this file.
