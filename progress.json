@@ -1,7 +1,7 @@
 {
   "project": "TestGrid",
   "version": 2,
-  "updated_at": "2026-12-03T21:55:15+00:00",
+  "updated_at": "2026-12-03T22:02:30+00:00",
   "prds": {
     "PRD-00": {
       "title": "Product definition, ADRs and delivery governance",
@@ -432,7 +432,7 @@
     "PRD-10": {
       "title": "Chaos lab: prove recovery from real failures",
       "filename": "prds/PRD-10-chaos-and-recovery.md",
-      "status": "not_started",
+      "status": "in_progress",
       "deps": [
         "PRD-09"
       ],
