@@ -128,6 +128,14 @@ A Safari profile on BrowserStack's Playwright grid is `playwright-webkit`, Playw
 - **Tests** (`BrowserStackClientTest`, `ExternalSessionSyncTest`, `CloudStatusMappingTest`): a loopback mock (`api/src/test/…/support/BrowserStackMock.java`) answers with the same fixture files as the worker's mock, for success, 401, 403, 429 with and without `Retry-After`, a too-long `Retry-After`, 503, a slow answer and 404. `testgrid.browserstack.sync.api-url` accepts only `https://api.browserstack.com` or a `http://127.0.0.1:<port>` mock.
 - **Network:** the API is on the Compose `edge` network, which has outbound internet; it calls only `api.browserstack.com`.
 
+## 10. In the dashboard (PRD-09 T6)
+
+- **New-run dialog:** a "Cloud profiles" group lists the manifest profiles from `GET /capabilities` (`browserstack.profiles`). Nothing is preselected (each profile is a paid session). Without BrowserStack the whole group is disabled, and `browserstack.reason` is shown under it as visible text and is the group's accessible description, so keyboard and screen-reader users get the reason too (a hover-only tooltip would hide it from them). Engines and profiles count together against the 3-target limit.
+- **Cloud targets** carry a "Cloud" tag and are named by `profileKey` in the matrix, the header (`Targets`), the rerun button, the case drawer and the timeline; never by the profile's launch engine.
+- **Cloud sessions** (run detail, only for a run with a cloud target): one row per recorded session with BrowserStack's status as it said it, TestGrid's status (contracts §2.5), and "Open in BrowserStack" (new tab, `noopener noreferrer`) only when the session is verified. While an ended attempt's session hasn't been read yet, the list refreshes every 15 s for up to 10 minutes.
+- **Error messages** (`web/src/runs/cloudErrors.ts`): the API's `422 executor-unavailable` details and the cloud worker's error messages are sorted into credentials (401/403, missing keys), budget (per-run, per-day, parallel limits), rate limit (429), worker setup and "off on this deployment", each with what to do. They are shown in the dialog's error and under the failed attempt.
+- **Tests:** Vitest component tests with a mocked API (`CloudNewRun.test.tsx`, `CloudRunDetail.test.tsx`, `cloudErrors.test.ts`, `newRunForm.test.ts`) and a live Playwright spec on the stack without credentials (`web/e2e/cloud.spec.ts`, CLOUD-001), both with axe.
+
 [sdk-integrate]: https://www.browserstack.com/docs/automate/playwright/getting-started/nodejs/integrate-your-tests
 [sdk-local]: https://www.browserstack.com/docs/automate/playwright/getting-started/nodejs/local-testing
 [project-config]: https://www.browserstack.com/docs/automate/playwright/project-config
