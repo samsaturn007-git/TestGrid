@@ -138,7 +138,7 @@ curl -s -X POST http://127.0.0.1:8080/api/v1/runs/<runId>/cancel
 | `make restart-check` | A run survives an API restart unchanged | ~30 s |
 | `make scan-canary` | PRD-06 AC-4: a fresh canary secret in the worker, the API and every test page is absent from API responses, events, database rows, stored artifacts (traces unzipped) and logs; the masked log line and the withheld trace show it really was planted | ~1.5 min |
 
-The canary (`TESTGRID_CANARY_SECRET`) and fault points are honoured only with `TESTGRID_PROFILE=local`: `TG_FAULT=after_publish_before_mark` (API) and `TG_FAULT_WORKER=after_claim | after_complete_before_ack` (worker), and `TG_FAULT_WORKER=browser_launch` (PRD-07, CONFLICT_REGISTER N27: every browser launch really fails).
+The canary (`TESTGRID_CANARY_SECRET`) is honoured only with `TESTGRID_PROFILE=local`. Fault points need the PRD-10 chaos gate too, `TESTGRID_PROFILE=local` **and** `TESTGRID_CHAOS=enabled` (CONFLICT_REGISTER N46): `TG_FAULT=after_publish_before_mark` (API) and `TG_FAULT_WORKER=after_claim | after_complete_before_ack` (worker), and `TG_FAULT_WORKER=browser_launch` (PRD-07, N27: every browser launch really fails). `make crash-check` and `make eval-failures` set the gate on the worker for their own runs. The API and the worker refuse to start with `TESTGRID_CHAOS=enabled` under any other profile, or with a fault point armed without it (CHAOS-004).
 
 ## 8. The CI quality gate (PRD-08)
 

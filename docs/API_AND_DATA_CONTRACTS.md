@@ -299,10 +299,13 @@ Owner PRD in brackets. Every table has `created_at`. Mutable aggregates have a `
 - `RUN_CREATED`, `RUN_CANCEL_REQUESTED`, `RUN_FINISHED`
 - `TARGET_DISPATCHED`, `TARGET_CLAIMED`, `TARGET_STARTED`, `TARGET_RETRY_SCHEDULED`, `TARGET_FINISHED`
 - `ATTEMPT_ABANDONED`, `CASE_FINISHED`, `ARTIFACT_AVAILABLE`, `QUALITY_EVALUATED`
+- `FAULT_INJECTED` (PRD-10, chaos only)
 
 `ARTIFACT_AVAILABLE` (PRD-06 T2, written by the upload): `{artifactId, kind, caseKey, byteSize}`; `caseKey` is null for a `LOG`.
 
 `QUALITY_EVALUATED` (PRD-08 T1, written with the evaluation, once per run): `{evaluationId, outcome, policyId, policyVersion}`. It comes after `RUN_FINISHED`, in a later transaction.
+
+`FAULT_INJECTED` (PRD-10 FR-6, CONFLICT_REGISTER N48, written by the chaos runner through the markers hook in §7): `{drill, fault, iteration}`, with `targetId` when the fault hit one target (a broker or database restart hits the whole run). It records when a fault was injected, on the database clock; it changes no status. V19 adds it to the `run_events.type` CHECK.
 
 Payloads written by the reaper (PRD-04 T4):
 - `ATTEMPT_ABANDONED`: `{attemptNo, workerId, errorClass: "LEASE_EXPIRED", leasedUntil}`.
@@ -422,6 +425,11 @@ A repeated `start` by the lease holder is answered `200` without a second transi
 - `201 {id, attemptId, provider, buildId, sessionId}` when recorded; `200` with the same body when that session is already recorded for the attempt (a replay).
 - `400` for a malformed body (ids that aren't 40 lowercase hex, an unknown provider); `401`/`410` like heartbeat for a wrong token or a lost lease; `422 invalid-completion` when the provider isn't `BROWSERSTACK` or the attempt's target isn't a BROWSERSTACK target.
 - The ids are BrowserStack's own hashed ids, not secrets; the request's `toString` still omits the lease token.
+
+**Chaos hooks (PRD-10 T1, CONFLICT_REGISTER N46, N48).** On the internal port, behind the service token, and `404` unless chaos is enabled (`TESTGRID_PROFILE=local` and `TESTGRID_CHAOS=enabled`). Only the chaos runner calls them.
+- `POST /chaos/markers` with `{"runId", "targetId"?, "drill", "fault", "iteration"}`: writes one `FAULT_INJECTED` event (§5). `drill` is a catalogue id and name, `^d(0[1-9]|10)-[a-z0-9]+(-[a-z0-9]+)*$` (`d07-zombie-worker`); `fault` is `^[a-z0-9]+([_-][a-z0-9]+)*$` (`sigstop`, `restart-rabbitmq`); `iteration` is 1–1000. `201 {eventId, runId, occurredAt}`; `400` for any other shape; `404` for an unknown run or a target outside it.
+- `POST /chaos/republish` with `{"targetId", "copies": 1–5}`: sends the target's latest published dispatch message (§9) again, byte for byte (same `messageId` and `dispatchGeneration`), `copies` times with publisher confirms, without touching its outbox row. `200 {targetId, messageId, dispatchGeneration, confirmed}`; `404` when the target has no published message. This is drill D3's duplicate delivery.
+- Startup refusal (CHAOS-004): `TESTGRID_CHAOS` must be empty or exactly `enabled`; `enabled` under any profile but `local`, or a `TG_FAULT` point without the gate, stops the API (and the worker) from starting.
 
 **Completion request**
 ```json
