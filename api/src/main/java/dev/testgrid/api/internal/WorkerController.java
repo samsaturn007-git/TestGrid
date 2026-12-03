@@ -88,6 +88,14 @@ public class WorkerController {
     return attempts.heartbeat(attemptId, request.leaseToken());
   }
 
+  /** PRD-09 FR-4: {@code 201} when recorded, {@code 200} when this session was already recorded. */
+  @PostMapping("/attempts/{attemptId}/external-session")
+  public ResponseEntity<WorkerApi.ExternalSessionResponse> externalSession(
+      @PathVariable UUID attemptId, @Valid @RequestBody WorkerApi.ExternalSessionRequest request) {
+    AttemptService.Recorded recorded = attempts.recordExternalSession(attemptId, request);
+    return ResponseEntity.status(recorded.created() ? 201 : 200).body(recorded.response());
+  }
+
   @PostMapping("/attempts/{attemptId}/complete")
   public ResponseEntity<WorkerApi.CompletionResponse> complete(
       @PathVariable UUID attemptId, @Valid @RequestBody WorkerApi.CompletionRequest request) {

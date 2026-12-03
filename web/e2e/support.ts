@@ -8,7 +8,8 @@ import type { components } from '@testgrid/contracts';
 
 type RunResponse = components['schemas']['RunResponse'];
 type CreateRunRequest = components['schemas']['CreateRunRequest'];
-type Engine = CreateRunRequest['targets'][number]['engine'];
+// A LOCAL target's engine; a cloud target names a profile instead (PRD-09, ADR-006).
+type Engine = NonNullable<CreateRunRequest['targets'][number]['engine']>;
 type FixtureMode = NonNullable<CreateRunRequest['fixture']>['mode'];
 
 const TERMINAL = ['PASSED', 'FAILED', 'TIMED_OUT', 'INFRA_ERROR', 'CANCELLED'];

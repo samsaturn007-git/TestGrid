@@ -4,7 +4,11 @@ import { WorkerApiClient } from './api-client.ts';
 import { loadConfig } from './config.ts';
 import { runConsumer } from './consumer.ts';
 import { createLogger } from './logger.ts';
-import { DEFAULT_WORKER_ROOT, loadManifest } from './manifest.ts';
+import { DEFAULT_WORKER_ROOT, loadManifest, loadProfiles } from './manifest.ts';
+import { BrowserStackExecutor } from './browserstack/executor.ts';
+import { BrowserStackRestClient } from './browserstack/rest-client.ts';
+import { LocalPlaywrightExecutor } from './local-executor.ts';
+import type { Executor } from './executor.ts';
 import { secretsFromEnv } from './redact.ts';
 import { WorkerRegistration } from './registration.ts';
 import { handleDelivery } from './worker.ts';
@@ -16,12 +20,14 @@ const config = loadConfig(process.env);
 const secrets = [...new Set([config.token, config.amqp.password, ...secretsFromEnv(process.env)])];
 const log = createLogger(secrets, { workerId: config.workerId });
 const suites = loadManifest();
+const profiles = loadProfiles();
 log.info(
   {
     suites: suites.map((s) => `${s.suite.suiteKey}@${s.revision}`),
     api: config.apiUrl,
     broker: `${config.amqp.hostname}:${config.amqp.port}`,
     engines: config.engines,
+    cloud: config.cloud ? { profiles: profiles.map((p) => p.profileKey) } : false,
     slots: config.slots,
   },
   'manifest loaded',
@@ -35,7 +41,13 @@ const registration = new WorkerRegistration({
   registration: {
     name: config.workerId,
     version: config.version,
-    engines: config.engines,
+    // A cloud-only worker serves the engines its profiles drive.
+    ...(config.cloud && config.engines.length === 0
+      ? {
+          executor: 'BROWSERSTACK' as const,
+          engines: [...new Set(profiles.map((p) => p.engine))],
+        }
+      : { engines: config.engines }),
     slots: config.slots,
   },
   stopping: stopping.signal,
@@ -56,10 +68,39 @@ for (const sig of ['SIGTERM', 'SIGINT'] as const) {
   });
 }
 
+const attemptDeps = {
+  suites,
+  workerRoot: DEFAULT_WORKER_ROOT,
+  configPath: path.join(DEFAULT_WORKER_ROOT, 'playwright.config.ts'),
+  baseUrl: config.baseUrl,
+  secrets,
+  parentEnv: process.env,
+  canary: config.canary,
+  browserLaunchFault: config.browserLaunchFault,
+};
+// PRD-09 FR-2: the local executor always; the BrowserStack one only on a cloud worker.
+const executors: Executor[] = [new LocalPlaywrightExecutor(attemptDeps)];
+if (config.cloud) {
+  executors.push(
+    new BrowserStackExecutor({
+      attemptDeps,
+      profiles,
+      credentials: config.browserstack,
+      api,
+      rest: config.browserstack ? new BrowserStackRestClient(config.browserstack) : null,
+      log,
+    }),
+  );
+  if (!config.browserstack) {
+    log.warn('cloud worker without BrowserStack credentials: every cloud target will be refused');
+  }
+}
+
 const deps = {
   api,
   log,
   workerId: config.workerId,
+  executors,
   attemptDeps: {
     suites,
     workerRoot: DEFAULT_WORKER_ROOT,
@@ -95,6 +136,7 @@ if (await registration.start()) {
         { clientProperties: { connection_name: config.workerId } },
       ),
     engines: config.engines,
+    cloud: config.cloud,
     slots: config.slots,
     log,
     stopping: stopping.signal,

@@ -1,0 +1,9 @@
+{
+  "name": "@testgrid/worker-cloud-sdk",
+  "private": true,
+  "description": "PRD-09 (CONFLICT_REGISTER N44): the BrowserStack SDK, installed only into the opt-in worker-cloud image. Not a pnpm workspace member; its lockfile is generated with npm when the cloud image is first built.",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "browserstack-node-sdk": "1.81.2"
+  }
+}

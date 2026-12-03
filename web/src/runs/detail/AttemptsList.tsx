@@ -1,5 +1,7 @@
 import type { RunResults, RunTarget } from '../../api/types.ts';
 import { StatusBadge } from '../../components/StatusBadge.tsx';
+import { CloudBadge, isCloudTarget } from '../../components/Target.tsx';
+import { CLOUD_ERROR_HELP, cloudErrorKind } from '../cloudErrors.ts';
 import { formatAbsolute, formatClock } from '../../lib/time.ts';
 
 /** Every attempt of every target, newest first. Retries never replace earlier attempts. */
@@ -33,7 +35,11 @@ export function AttemptsList({
               className="flex flex-col gap-3 rounded-panel border border-hairline bg-surface p-4"
             >
               <div className="flex items-baseline justify-between gap-2">
-                <h3 id={headingId} className="font-mono text-mono font-medium">
+                <h3
+                  id={headingId}
+                  className="flex items-center gap-2 font-mono text-mono font-medium"
+                >
+                  {isCloudTarget(target) ? <CloudBadge /> : null}
                   {target.targetKey}
                 </h3>
                 <span className="text-body-sm text-text-muted">
@@ -88,6 +94,7 @@ export function AttemptsList({
                           {errorDetail}
                         </pre>
                       ) : null}
+                      {isCloudTarget(target) ? <CloudHint message={errorDetail} /> : null}
                     </li>
                   ))}
                 </ol>
@@ -97,6 +104,19 @@ export function AttemptsList({
         })}
       </div>
     </section>
+  );
+}
+
+/** PRD-09 FR-8: what a cloud failure means and what to do, for the cases a person can act on. */
+function CloudHint({ message }: { message: string | null | undefined }) {
+  const kind = cloudErrorKind(message);
+  if (!kind) return null;
+  const { title, help } = CLOUD_ERROR_HELP[kind];
+  return (
+    <p className="rounded-chip border border-warning-rim bg-warning-tint px-2 py-1.5 text-body-sm">
+      <span className="font-semibold">{title}: </span>
+      {help}
+    </p>
   );
 }
 

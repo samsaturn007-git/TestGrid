@@ -1,5 +1,6 @@
 import type { CaseStatus, RunTimeline, TimelineTarget } from '../../api/types.ts';
 import { EngineMark } from '../../components/Engine.tsx';
+import { CloudBadge, isCloudTargetKey } from '../../components/Target.tsx';
 import { ErrorState, LoadingState } from '../../components/States.tsx';
 import { StatusBadge } from '../../components/StatusBadge.tsx';
 import { formatClock, formatDuration } from '../../lib/time.ts';
@@ -176,7 +177,11 @@ function TargetBlock({ target, serverNow }: { target: TimelineTarget; serverNow:
       className="flex flex-col gap-3 rounded-panel border border-hairline bg-surface p-4"
     >
       <h3 id={headingId} className="flex items-center gap-2 font-mono text-mono font-medium">
-        <EngineMark engine={target.engine} />
+        {isCloudTargetKey(target.targetKey) ? (
+          <CloudBadge />
+        ) : (
+          <EngineMark engine={target.engine} />
+        )}
         {target.targetKey}
         <StatusBadge kind="target" status={target.status} size="dense" animate={false} />
       </h3>

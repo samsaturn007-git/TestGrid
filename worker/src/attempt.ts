@@ -48,6 +48,15 @@ export interface AttemptDeps {
   killGraceMs?: number;
   cliPath?: string;
   onSpawn?: (args: readonly string[]) => void;
+  /**
+   * PRD-09: the cloud executor runs the same command through the BrowserStack SDK, which takes
+   * `playwright test …` after its own CLI and needs its credentials and the sessions file. Both
+   * absent for a local run, so the local command and environment are exactly PRD-03's.
+   */
+  argsPrefix?: readonly string[];
+  extraEnv?: Record<string, string>;
+  /** The child's working directory; the worker root unless set (the SDK reads its config here). */
+  runCwd?: string;
 }
 
 function infra(errorClass: ErrorClass, message: string, secrets: readonly string[]): Completion {
@@ -134,10 +143,11 @@ export async function executeAttempt(
     } catch (e) {
       return infra('CONFIG', (e as Error).message, deps.secrets);
     }
+    args = [...(deps.argsPrefix ?? []), ...args];
     deps.onSpawn?.(args);
     const outcome = await runPlaywright({
       args,
-      cwd: deps.workerRoot,
+      cwd: deps.runCwd ?? deps.workerRoot,
       env: childEnv(deps.parentEnv, {
         TG_BASE_URL: deps.baseUrl,
         // A run without a fixture still uses the shop's default session (PASS, seed 42).
@@ -146,6 +156,7 @@ export async function executeAttempt(
         PLAYWRIGHT_JSON_OUTPUT_FILE: reportFile,
         ...(deps.canary ? { TG_CANARY: deps.canary } : {}),
         ...(deps.browserLaunchFault ? { PLAYWRIGHT_BROWSERS_PATH: BROWSER_LAUNCH_FAULT_PATH } : {}),
+        ...deps.extraEnv,
       }),
       timeoutMs: claim.timeoutMs,
       ...(deps.killGraceMs === undefined ? {} : { killGraceMs: deps.killGraceMs }),

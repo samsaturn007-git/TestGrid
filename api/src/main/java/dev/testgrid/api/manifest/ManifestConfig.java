@@ -1,5 +1,6 @@
 package dev.testgrid.api.manifest;
 
+import java.util.List;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -11,6 +12,13 @@ class ManifestConfig {
   @Bean
   ManifestLoader manifestLoader() {
     return new ManifestLoader();
+  }
+
+  /** Read once at startup, like the suites; a change to the manifest needs a restart. */
+  @Bean
+  CapabilityProfiles capabilityProfiles(ManifestLoader loader, ManifestProperties properties) {
+    return new CapabilityProfiles(() ->
+        properties.rootPath() == null ? List.of() : loader.loadProfiles(properties.rootPath()));
   }
 
   @Bean

@@ -17,6 +17,8 @@ import { describe } from './worker.ts';
 // (used only on shutdown, for messages that never started) does not count on RabbitMQ 4.4.
 
 export const RETRY_QUEUE = 'tg.targets.retry';
+export const CLOUD_QUEUE = 'tg.targets.browserstack';
+export const CLOUD_ROUTE = 'executor.browserstack';
 export const RETRIES_HEADER = 'x-tg-retries';
 /** amqplib types every property as `any`; these are the ones the worker reads or copies. */
 interface Props {
@@ -42,6 +44,8 @@ export type Connection = Pick<ChannelModel, 'on' | 'close'> & {
 export interface ConsumerOptions {
   connect: () => Promise<Connection>;
   engines: readonly string[];
+  /** PRD-09 (ADR-006): also consume tg.targets.browserstack, the cloud targets' queue. */
+  cloud?: boolean;
   slots: number;
   log: Logger;
   stopping: AbortSignal;
@@ -167,8 +171,15 @@ async function openSession(
 
   const tags: string[] = [];
   try {
-    for (const engine of opts.engines) {
-      const queue = `tg.targets.${engine}`;
+    // Each queue with the routing key that sends a parked message back to it (contracts §9).
+    const queues = [
+      ...opts.engines.map((engine) => ({
+        queue: `tg.targets.${engine}`,
+        route: `engine.${engine}`,
+      })),
+      ...(opts.cloud ? [{ queue: CLOUD_QUEUE, route: CLOUD_ROUTE }] : []),
+    ];
+    for (const { queue, route } of queues) {
       const { consumerTag } = await channel.consume(
         queue,
         (msg) => {
@@ -177,7 +188,7 @@ async function openSession(
             end('consumer cancelled');
             return;
           }
-          const task = deliver(opts, channel, isOpen, slots, msg, engine);
+          const task = deliver(opts, channel, isOpen, slots, msg, route);
           inFlight.add(task);
           void task.finally(() => inFlight.delete(task));
         },
@@ -190,7 +201,10 @@ async function openSession(
     await connection.close().catch(() => {});
     throw e;
   }
-  opts.log.info({ engines: opts.engines, prefetch: opts.slots }, 'consuming dispatch messages');
+  opts.log.info(
+    { engines: opts.engines, cloud: opts.cloud === true, prefetch: opts.slots },
+    'consuming dispatch messages',
+  );
 
   return {
     ended,
@@ -218,7 +232,7 @@ async function deliver(
   isOpen: () => boolean,
   slots: Slots,
   msg: ConsumeMessage,
-  engine: string,
+  route: string,
 ): Promise<void> {
   const release = await slots.acquire(opts.stopping);
   if (!release) {
@@ -238,7 +252,7 @@ async function deliver(
       opts.log.error({ err: describe(e) }, 'delivery handler failed; parking the message');
       decision = { action: 'retry', reason: 'handler error' };
     }
-    await settle(opts, channel, isOpen, msg, engine, decision);
+    await settle(opts, channel, isOpen, msg, route, decision);
   } finally {
     release();
   }
@@ -249,7 +263,7 @@ async function settle(
   channel: Channel,
   isOpen: () => boolean,
   msg: ConsumeMessage,
-  engine: string,
+  route: string,
   decision: Decision,
 ): Promise<void> {
   const p = props(msg);
@@ -279,8 +293,8 @@ async function settle(
   const options: Options.Publish = {
     persistent: true,
     headers,
-    // Dead-lettering keeps the routing keys, CC included: engine.<engine> routes it home.
-    CC: [`engine.${engine}`],
+    // Dead-lettering keeps the routing keys, CC included: the queue's own key routes it home.
+    CC: [route],
     expiration: String(ttl),
   };
   if (p.contentType !== undefined) options.contentType = p.contentType;

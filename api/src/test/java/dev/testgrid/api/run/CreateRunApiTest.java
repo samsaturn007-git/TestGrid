@@ -258,7 +258,9 @@ class CreateRunApiTest {
     expectProblem(post(request), 400, "validation-failed")
         .andExpect(jsonPath("$.errors[*].field", hasItem("trigger")))
         .andExpect(jsonPath("$.errors[*].field", hasItem("targets[1]")))
-        .andExpect(jsonPath("$.errors[*].field", hasItem("targets[2].executor")))
+        // PRD-09 (ADR-006): a cloud target names a profile, never an engine.
+        .andExpect(jsonPath("$.errors[*].field", hasItem("targets[2].profileKey")))
+        .andExpect(jsonPath("$.errors[*].field", hasItem("targets[2].engine")))
         .andExpect(jsonPath("$.errors[*].field", hasItem("sharding")));
     assertNothingPersisted();
   }

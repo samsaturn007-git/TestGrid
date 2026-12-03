@@ -1,0 +1,12 @@
+[
+  {
+    "automation_build": {
+      "name": "testgrid-run-0001",
+      "hashed_id": "b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0",
+      "duration": 95,
+      "status": "done",
+      "build_tag": null,
+      "public_url": "https://automate.browserstack.com/builds/b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0?auth_token=FAKE-PUBLIC-TOKEN-must-never-be-kept"
+    }
+  }
+]

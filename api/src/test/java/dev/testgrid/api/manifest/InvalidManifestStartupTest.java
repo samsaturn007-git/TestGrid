@@ -43,6 +43,22 @@ class InvalidManifestStartupTest {
   }
 
   @Test
+  void aBadCapabilityProfileStopsStartupToo() {
+    Path root = copyOfRepoWorker(tmp);
+    editManifest(
+        root,
+        m ->
+            ((tools.jackson.databind.node.ObjectNode) m.get("profiles").get(0))
+                .put("engine", "firefox"));
+    SpringApplicationBuilder app = new SpringApplicationBuilder(ApiApplication.class);
+
+    assertThatThrownBy(() -> app.run(args(root)))
+        .isInstanceOf(InvalidManifestException.class)
+        .hasMessageContaining("bs-win11-chrome-latest")
+        .hasMessageContaining("chrome drives chromium, not firefox");
+  }
+
+  @Test
   void nothingIsSeededFromAnInvalidManifest() {
     Path root = copyOfRepoWorker(tmp);
     editManifest(root, m -> firstSuite(m).put("timeoutMs", "fast"));

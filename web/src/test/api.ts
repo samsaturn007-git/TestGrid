@@ -1,5 +1,7 @@
 import { vi } from 'vitest';
 import type {
+  CapabilityProfile,
+  CloudCapability,
   PageProject,
   PageRunSummary,
   Problem,
@@ -7,8 +9,8 @@ import type {
   Suite,
   SuiteDetail,
   TestCase,
-  WorkersResponse,
   WorkerView,
+  WorkersResponse,
 } from '../api/types.ts';
 
 // A fake API for component tests (mocked, not live): routes by method and path, and records
@@ -114,8 +116,38 @@ export function problem(status: number, slug: string, title: string, extra: Part
   );
 }
 
+/** PRD-09: the two profiles of worker/manifest/suites.json, as /capabilities lists them. */
+export const CLOUD_PROFILES: CapabilityProfile[] = [
+  {
+    profileKey: 'bs-win11-chrome-latest',
+    displayName: 'Windows 11 · Chrome latest',
+    engine: 'chromium',
+    os: 'Windows',
+    osVersion: '11',
+    browserName: 'chrome',
+    browserVersion: 'latest',
+  },
+  {
+    profileKey: 'bs-mac-safari-latest',
+    displayName: 'macOS Sequoia · WebKit',
+    engine: 'webkit',
+    os: 'OS X',
+    osVersion: 'Sequoia',
+    browserName: 'playwright-webkit',
+    browserVersion: null,
+  },
+];
+
+export const CLOUD_OFF: CloudCapability = {
+  available: false,
+  reason: 'BrowserStack is not enabled on this deployment (TESTGRID_BROWSERSTACK_ENABLED).',
+  profiles: [],
+};
+
 export interface ApiOptions {
   fixturesAllowed?: boolean;
+  /** PRD-09: `/capabilities`'s browserstack block; off with no profiles by default. */
+  cloud?: CloudCapability;
   suites?: Suite[];
   details?: Record<string, SuiteDetail>;
 }
@@ -127,7 +159,12 @@ export function catalogApi(options: ApiOptions = {}): StubHandler {
   return ({ method, path }) => {
     if (method !== 'GET') return undefined;
     if (path === '/projects') return json(PROJECTS);
-    if (path === '/capabilities') return json({ fixturesAllowed: options.fixturesAllowed ?? true });
+    if (path === '/capabilities') {
+      return json({
+        fixturesAllowed: options.fixturesAllowed ?? true,
+        browserstack: options.cloud ?? CLOUD_OFF,
+      });
+    }
     if (path === `/projects/${PROJECT_ID}/suites`) return json({ items: suites, nextCursor: null });
     // The run list defaults to empty; runListApi() answers it with real pages.
     if (path === '/runs' || path.startsWith('/runs?')) return json({ items: [], nextCursor: null });

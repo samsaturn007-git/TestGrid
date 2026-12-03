@@ -44,6 +44,7 @@ public record RunResponse(
       String targetKey,
       Executor executor,
       Engine engine,
+      @ApiNullable String profileKey,
       TargetStatus status,
       int attemptCount,
       int maxAttempts,

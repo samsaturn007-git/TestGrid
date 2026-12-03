@@ -4,6 +4,7 @@ import dev.testgrid.api.artifact.ArtifactRepository;
 import dev.testgrid.api.casehealth.CaseHealthRecorder;
 import dev.testgrid.api.casehealth.CaseHealthRepository;
 import dev.testgrid.api.casehealth.CaseHealthWindow;
+import dev.testgrid.api.cloud.CloudAvailability;
 import dev.testgrid.api.common.Hashing;
 import dev.testgrid.api.common.LogContext;
 import dev.testgrid.api.common.Redactor;
@@ -14,6 +15,7 @@ import dev.testgrid.api.domain.AttemptStatus;
 import dev.testgrid.api.domain.CaseStatus;
 import dev.testgrid.api.domain.ErrorClass;
 import dev.testgrid.api.domain.EventType;
+import dev.testgrid.api.domain.Executor;
 import dev.testgrid.api.domain.TargetOutcome;
 import dev.testgrid.api.domain.TargetStatus;
 import dev.testgrid.api.failure.FailureRecorder;
@@ -65,6 +67,7 @@ public class AttemptService {
   private final ArtifactRepository artifactRows;
   private final FailureRecorder failures;
   private final CaseHealthRecorder caseHealth;
+  private final CloudAvailability cloud;
 
   public AttemptService(
       AttemptRepository attempts,
@@ -74,6 +77,7 @@ public class AttemptService {
       DispatchSignal signal,
       DispatchRepository dispatch,
       ArtifactRepository artifactRows,
+      CloudAvailability cloud,
       FailureRecorder failures,
       CaseHealthRecorder caseHealth) {
     this.attempts = attempts;
@@ -83,6 +87,7 @@ public class AttemptService {
     this.signal = signal;
     this.dispatch = dispatch;
     this.artifactRows = artifactRows;
+    this.cloud = cloud;
     this.failures = failures;
     this.caseHealth = caseHealth;
   }
@@ -207,6 +212,12 @@ public class AttemptService {
         properties.heartbeatIntervalSeconds(),
         new WorkerApi.Suite(target.suiteKey(), target.revision()),
         target.engine(),
+        target.executor(),
+        target.profileKey(),
+        target.executor() == Executor.BROWSERSTACK
+            ? new WorkerApi.CloudBudget(
+                attempts.cloudSessionsToday(), cloud.settings().maxSessionsPerDay())
+            : null,
         attempts.caseKeys(target.suiteId()),
         fixture,
         target.timeoutMs());
@@ -509,6 +520,45 @@ public class AttemptService {
   public LockedAttempt requireLeaseHolder(UUID attemptId, String leaseToken, String operation) {
     return lockForLeaseHolder(attemptId, leaseToken, operation);
   }
+
+  /**
+   * PRD-09 FR-4: records a cloud session the attempt ran on, under its lease (fenced like start,
+   * heartbeat and artifact uploads, so a zombie can't write one). Idempotent per session id: a
+   * retried call returns the row it made.
+   */
+  @Transactional
+  public Recorded recordExternalSession(UUID attemptId, WorkerApi.ExternalSessionRequest request) {
+    LockedAttempt attempt = lockForLeaseHolder(attemptId, request.leaseToken(), "external session");
+    if (request.provider() != Executor.BROWSERSTACK
+        || attempts.executorOf(attempt.id()) != Executor.BROWSERSTACK) {
+      throw new ApiProblemException(
+          ProblemType.INVALID_COMPLETION,
+          "attempt " + attemptId + " is not on a " + request.provider() + " target");
+    }
+    UUID id =
+        attempts
+            .insertExternalSession(
+                attempt.id(), request.provider(), request.buildId(), request.sessionId())
+            .orElse(null);
+    boolean created = id != null;
+    if (!created) {
+      id = attempts.externalSessionId(attempt.id(), request.sessionId());
+    }
+    try (var ctx = context(attempt)) {
+      log.info(
+          "external session {} provider={} buildId={} sessionId={}",
+          created ? "recorded" : "already recorded",
+          request.provider(),
+          request.buildId(),
+          request.sessionId());
+    }
+    return new Recorded(
+        new WorkerApi.ExternalSessionResponse(
+            id, attempt.id(), request.provider(), request.buildId(), request.sessionId()),
+        created);
+  }
+
+  public record Recorded(WorkerApi.ExternalSessionResponse response, boolean created) {}
 
   /** The claimed case keys of an attempt's suite revision. */
   public List<String> claimedCaseKeys(LockedAttempt attempt) {

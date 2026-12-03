@@ -1,7 +1,7 @@
 {
   "project": "TestGrid",
   "version": 2,
-  "updated_at": "2026-11-30T18:52:04+00:00",
+  "updated_at": "2026-12-03T21:55:15+00:00",
   "prds": {
     "PRD-00": {
       "title": "Product definition, ADRs and delivery governance",
@@ -388,7 +388,7 @@
     "PRD-09": {
       "title": "Executor abstraction and BrowserStack Automate adapter (live run optional)",
       "filename": "prds/PRD-09-browserstack-adapter.md",
-      "status": "not_started",
+      "status": "done",
       "deps": [
         "PRD-08"
       ],
@@ -399,34 +399,34 @@
       "tasks": {
         "T1": {
           "label": "Research and document current BrowserStack SDK and REST API from official docs.",
-          "done": false
+          "done": true
         },
         "T2": {
           "label": "Create executor abstraction and refactor local executor; add capability-profile allowlist.",
-          "done": false
+          "done": true
         },
         "T3": {
           "label": "Build HTTP mock and contract tests for success/401/403/429/timeout/partial.",
-          "done": false
+          "done": true
         },
         "T4": {
           "label": "Implement opt-in SDK launch with budget guard and external-session recording.",
-          "done": false
+          "done": true
         },
         "T5": {
           "label": "Implement metadata client with rate limiting/retries and status mapping table.",
-          "done": false
+          "done": true
         },
         "T6": {
           "label": "Add UI profile selector, cloud badge, session links and error messages.",
-          "done": false
+          "done": true
         },
         "T7": {
           "label": "Record live evidence if credentials exist; otherwise mark the live path unverified.",
-          "done": false
+          "done": true
         }
       },
-      "evidence": null,
+      "evidence": "docs/evidence/PRD-09.md",
       "blocker": null
     },
     "PRD-10": {

@@ -2,7 +2,7 @@
 
 > Generated from `progress.json` by `python3 tools/progress.py report`. Status is user/agent-reported and requires independent evidence verification.
 
-**Core PRDs complete:** 9/14  |  **Core checklist progress:** 60/93 tasks (64.5%)
+**Core PRDs complete:** 10/14  |  **Core checklist progress:** 67/93 tasks (72.0%)
 
 | PRD | Status | Task progress | Effort | Dependencies | Evidence |
 |---|---|---:|---|---|---|
@@ -15,7 +15,7 @@
 | [PRD-06](prds/PRD-06-artifacts-and-timeline.md) | done | 6/6 | 12–18 h | PRD-05 | [docs/evidence/PRD-06.md](docs/evidence/PRD-06.md) |
 | [PRD-07](prds/PRD-07-failure-intelligence.md) | done | 7/7 | 16–24 h | PRD-06 | [docs/evidence/PRD-07.md](docs/evidence/PRD-07.md) |
 | [PRD-08](prds/PRD-08-ci-quality-gates.md) | done | 7/7 | 14–20 h | PRD-07 | [docs/evidence/PRD-08.md](docs/evidence/PRD-08.md) |
-| [PRD-09](prds/PRD-09-browserstack-adapter.md) | not_started | 0/7 | 8–14 h | PRD-08 | — |
+| [PRD-09](prds/PRD-09-browserstack-adapter.md) | done | 7/7 | 8–14 h | PRD-08 | [docs/evidence/PRD-09.md](docs/evidence/PRD-09.md) |
 | [PRD-10](prds/PRD-10-chaos-and-recovery.md) | not_started | 0/6 | 12–20 h | PRD-09 | — |
 | [PRD-11](prds/PRD-11-adaptive-scheduler.md) | not_started | 0/7 | 16–24 h | PRD-10 | — |
 | [PRD-12](prds/PRD-12-security-and-deploy.md) | not_started | 0/6 | 16–24 h | PRD-11 | — |
@@ -34,7 +34,7 @@
 - **Optional:** PRD-14 to PRD-15.
 
 ## Next action
-Start [PRD-09](prds/PRD-09-browserstack-adapter.md) and open `CODEX_PLAYBOOK.md`.
+Start [PRD-10](prds/PRD-10-chaos-and-recovery.md) and open `CODEX_PLAYBOOK.md`.
 
 ## Progress update commands
 

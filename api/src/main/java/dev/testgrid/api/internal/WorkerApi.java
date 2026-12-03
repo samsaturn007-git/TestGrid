@@ -73,6 +73,9 @@ public final class WorkerApi {
       int heartbeatIntervalSeconds,
       Suite suite,
       Engine engine,
+      Executor executor,
+      String profileKey,
+      CloudBudget cloudBudget,
       List<String> caseKeys,
       Fixture fixture,
       int timeoutMs) {
@@ -83,6 +86,29 @@ public final class WorkerApi {
       return "ClaimResponse[attemptId=" + attemptId + ", attemptNo=" + attemptNo + "]";
     }
   }
+
+  /**
+   * PRD-09 FR-4 (CONFLICT_REGISTER N45): for a cloud target, the BrowserStack sessions claimed
+   * today (UTC, database clock), this one included, and the daily cap. The cloud executor refuses
+   * with CONFIG when {@code sessionsToday > maxPerDay}. Null for a LOCAL target.
+   */
+  public record CloudBudget(int sessionsToday, int maxPerDay) {}
+
+  /** {@code POST /internal/v1/attempts/{id}/external-session} (PRD-09 FR-4, contracts §7). */
+  public record ExternalSessionRequest(
+      @NotNull @Pattern(regexp = LEASE_TOKEN) String leaseToken,
+      @NotNull Executor provider,
+      @NotNull @Pattern(regexp = "^[0-9a-f]{40}$") String buildId,
+      @NotNull @Pattern(regexp = "^[0-9a-f]{40}$") String sessionId) {
+
+    @Override
+    public String toString() {
+      return "ExternalSessionRequest[provider=" + provider + ", sessionId=" + sessionId + "]";
+    }
+  }
+
+  public record ExternalSessionResponse(
+      UUID id, UUID attemptId, Executor provider, String buildId, String sessionId) {}
 
   public record LeaseRequest(@NotNull @Pattern(regexp = LEASE_TOKEN) String leaseToken) {
 

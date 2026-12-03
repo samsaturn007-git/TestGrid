@@ -73,3 +73,57 @@ describe('loadConfig', () => {
     );
   });
 });
+
+describe('PRD-09 cloud worker config (ADR-006)', () => {
+  const cloud = {
+    ...base,
+    TESTGRID_WORKER_CLOUD: 'browserstack',
+    TESTGRID_WORKER_ENGINES: '',
+    BROWSERSTACK_USERNAME: 'test-only-user',
+    BROWSERSTACK_ACCESS_KEY: 'test-only-access-key-0123456789',
+  };
+
+  it('a default worker is local with no BrowserStack settings', () => {
+    const c = loadConfig(base);
+    assert.equal(c.cloud, false);
+    assert.equal(c.browserstack, null);
+  });
+
+  it('a cloud worker may serve no local engine and reads its credentials from the environment', () => {
+    const c = loadConfig(cloud);
+    assert.equal(c.cloud, true);
+    assert.deepEqual(c.engines, []);
+    assert.deepEqual(c.browserstack, {
+      username: 'test-only-user',
+      accessKey: 'test-only-access-key-0123456789',
+    });
+  });
+
+  it('a cloud worker without credentials loads, and refuses each target later', () => {
+    const c = loadConfig({
+      ...cloud,
+      BROWSERSTACK_USERNAME: undefined,
+      BROWSERSTACK_ACCESS_KEY: undefined,
+    });
+    assert.equal(c.browserstack, null);
+  });
+
+  it('refuses a cloud worker with more than one slot, and a local one with no engine', () => {
+    assert.throws(() => loadConfig({ ...cloud, TESTGRID_WORKER_SLOTS: '2' }), /SLOTS must be 1/);
+    assert.throws(
+      () => loadConfig({ ...base, TESTGRID_WORKER_ENGINES: '' }),
+      /must name an engine/,
+    );
+    assert.throws(() => loadConfig({ ...cloud, TESTGRID_WORKER_CLOUD: 'saucelabs' }));
+    assert.throws(() => loadConfig({ ...cloud, BROWSERSTACK_ACCESS_KEY: 'has a space in it' }));
+  });
+
+  it('credentials are never part of a non-cloud config', () => {
+    const c = loadConfig({
+      ...base,
+      BROWSERSTACK_USERNAME: 'u',
+      BROWSERSTACK_ACCESS_KEY: 'k'.repeat(20),
+    });
+    assert.equal(c.browserstack, null);
+  });
+});

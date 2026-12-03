@@ -1,12 +1,15 @@
 package dev.testgrid.api.run;
 
+import dev.testgrid.api.cloud.CloudAvailability;
 import dev.testgrid.api.config.TestgridProperties;
 import dev.testgrid.api.dispatch.DispatchSignal;
 import dev.testgrid.api.dispatch.SchedulerSettingsRepository;
+import dev.testgrid.api.domain.Engine;
 import dev.testgrid.api.domain.EventType;
 import dev.testgrid.api.domain.Executor;
 import dev.testgrid.api.domain.ShardingMode;
 import dev.testgrid.api.domain.Trigger;
+import dev.testgrid.api.manifest.CapabilityProfiles;
 import dev.testgrid.api.problem.ApiProblemException;
 import dev.testgrid.api.problem.FieldError;
 import dev.testgrid.api.problem.ProblemType;
@@ -34,6 +37,8 @@ public class RunCreationService {
   private final CallerScope scope;
   private final SchedulerSettingsRepository settings;
   private final DispatchSignal signal;
+  private final CapabilityProfiles profiles;
+  private final CloudAvailability cloud;
 
   public RunCreationService(
       RunRepository runs,
@@ -41,13 +46,17 @@ public class RunCreationService {
       JsonMapper mapper,
       CallerScope scope,
       SchedulerSettingsRepository settings,
-      DispatchSignal signal) {
+      DispatchSignal signal,
+      CapabilityProfiles profiles,
+      CloudAvailability cloud) {
     this.runs = runs;
     this.properties = properties;
     this.mapper = mapper;
     this.scope = scope;
     this.settings = settings;
     this.signal = signal;
+    this.profiles = profiles;
+    this.cloud = cloud;
   }
 
   /** {@code replay} is true when the key was already used with the same request. */
@@ -71,6 +80,7 @@ public class RunCreationService {
     if (existing.isPresent()) {
       return replayOrConflict(projectId, request, existing.get(), requestHash);
     }
+    checkCloudAvailable(request);
 
     RunRepository.CurrentSuite suite =
         runs.findCurrentSuite(projectId, request.suiteKey())
@@ -108,7 +118,12 @@ public class RunCreationService {
     List<String> targetKeys = new ArrayList<>();
     for (CreateRunRequest.Target target : request.targets()) {
       String key = targetKey(target);
-      runs.insertTarget(runId, key, target.executor(), target.engine(), maxAttempts);
+      // A cloud target's engine is the one its profile drives (ADR-006); it is never a label.
+      Engine engine =
+          target.executor() == Executor.LOCAL
+              ? target.engine()
+              : Engine.fromWireName(profiles.find(target.profileKey()).orElseThrow().engine());
+      runs.insertTarget(runId, key, target.executor(), engine, target.profileKey(), maxAttempts);
       targetKeys.add(key);
     }
 
@@ -142,15 +157,45 @@ public class RunCreationService {
     return new Result(runs.findRun(projectId, existing.id()).orElseThrow(), true);
   }
 
+  /**
+   * {@code local:<engine>:0} or {@code browserstack:<profileKey>:0} (CONFLICT_REGISTER N39). Shard
+   * index is always 0 until PRD-11 adds sharding.
+   */
   static String targetKey(CreateRunRequest.Target target) {
-    // Shard index is always 0 until PRD-11 adds sharding.
-    return target.executor().name().toLowerCase(Locale.ROOT)
-        + ":"
-        + target.engine().wireName()
-        + ":0";
+    String which =
+        target.executor() == Executor.LOCAL ? target.engine().wireName() : target.profileKey();
+    return target.executor().name().toLowerCase(Locale.ROOT) + ":" + which + ":0";
   }
 
-  private static void checkShape(CreateRunRequest request) {
+  /**
+   * PRD-09 AC-1 (CONFLICT_REGISTER N41): a cloud target on a deployment that can't run it is 422
+   * {@code executor-unavailable}, with the reason. Checked after the idempotency key, like the
+   * manifest checks, so a retry of an accepted request still replays.
+   */
+  private void checkCloudAvailable(CreateRunRequest request) {
+    if (request.targets().stream().noneMatch(t -> t.executor() == Executor.BROWSERSTACK)) {
+      return;
+    }
+    CloudAvailability.Availability browserstack = cloud.browserstack();
+    if (!browserstack.available()) {
+      throw new ApiProblemException(ProblemType.EXECUTOR_UNAVAILABLE, browserstack.reason());
+    }
+    // FR-4 budget guard, per run; the daily cap is counted at claim time (CONFLICT_REGISTER N45).
+    long cloudTargets =
+        request.targets().stream().filter(t -> t.executor() == Executor.BROWSERSTACK).count();
+    int perRun = cloud.settings().maxSessionsPerRun();
+    if (cloudTargets > perRun) {
+      throw new ApiProblemException(
+          ProblemType.EXECUTOR_UNAVAILABLE,
+          "this run asks for "
+              + cloudTargets
+              + " BrowserStack sessions; the per-run budget is "
+              + perRun
+              + " (BROWSERSTACK_MAX_SESSIONS_PER_RUN)");
+    }
+  }
+
+  private void checkShape(CreateRunRequest request) {
     List<FieldError> errors = new ArrayList<>();
     if (request.trigger() == Trigger.RERUN) {
       errors.add(new FieldError("trigger", "RERUN is set by POST /runs/{runId}/rerun (PRD-05)"));
@@ -158,12 +203,31 @@ public class RunCreationService {
     Set<String> seen = new HashSet<>();
     for (int i = 0; i < request.targets().size(); i++) {
       CreateRunRequest.Target target = request.targets().get(i);
-      if (target.executor() != Executor.LOCAL) {
-        errors.add(
-            new FieldError(
-                "targets[" + i + "].executor", "only LOCAL is available (BROWSERSTACK: PRD-09)"));
+      String at = "targets[" + i + "]";
+      int before = errors.size();
+      if (target.executor() == Executor.LOCAL) {
+        if (target.engine() == null) {
+          errors.add(new FieldError(at + ".engine", "is required for a LOCAL target"));
+        }
+        if (target.profileKey() != null) {
+          errors.add(new FieldError(at + ".profileKey", "applies only to a BROWSERSTACK target"));
+        }
+      } else {
+        if (target.profileKey() == null) {
+          errors.add(new FieldError(at + ".profileKey", "is required for a BROWSERSTACK target"));
+        } else if (profiles.find(target.profileKey()).isEmpty()) {
+          errors.add(
+              new FieldError(at + ".profileKey", "is not a capability profile in the manifest"));
+        }
+        if (target.engine() != null) {
+          errors.add(
+              new FieldError(
+                  at + ".engine",
+                  "comes from the profile for a BROWSERSTACK target; leave it out"));
+        }
       }
-      if (!seen.add(targetKey(target))) {
+      // A target with its own field errors has no key to compare; the others still do.
+      if (errors.size() == before && !seen.add(targetKey(target))) {
         errors.add(new FieldError("targets[" + i + "]", "duplicate target"));
       }
     }
@@ -180,6 +244,10 @@ public class RunCreationService {
   private static void checkEngines(CreateRunRequest request, RunRepository.CurrentSuite suite) {
     List<FieldError> errors = new ArrayList<>();
     for (int i = 0; i < request.targets().size(); i++) {
+      // A cloud target's engine comes from its profile, not from the suite's local engines.
+      if (request.targets().get(i).executor() != Executor.LOCAL) {
+        continue;
+      }
       var engine = request.targets().get(i).engine();
       if (!suite.engines().contains(engine)) {
         errors.add(

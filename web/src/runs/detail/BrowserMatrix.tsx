@@ -1,4 +1,4 @@
-import { EngineMark } from '../../components/Engine.tsx';
+import { TargetLabel, targetName } from '../../components/Target.tsx';
 import { LoadingState } from '../../components/States.tsx';
 import { StatusBadge } from '../../components/StatusBadge.tsx';
 import { formatDuration } from '../../lib/time.ts';
@@ -52,8 +52,7 @@ export function BrowserMatrix({
                 <th key={target.id} scope="col" className="py-2.5 pr-4 align-top font-normal">
                   <span className="flex flex-col gap-1">
                     <span className="flex items-center gap-2 font-mono text-mono font-medium">
-                      <EngineMark engine={target.engine} />
-                      {target.engine}
+                      <TargetLabel target={target} />
                       <StatusBadge
                         kind="target"
                         status={target.status}
@@ -98,7 +97,7 @@ export function BrowserMatrix({
                       >
                         {/* The name is the visible text plus context (WCAG 2.5.3, label in name). */}
                         <span className="sr-only">
-                          {row.caseKey} on {columns[i]?.target.engine}:{' '}
+                          {row.caseKey} on {columns[i] ? targetName(columns[i].target) : ''}:{' '}
                         </span>
                         <StatusBadge kind="case" status={cell.result.status} size="dense" />
                         <span className="font-mono text-mono-sm text-text-muted">

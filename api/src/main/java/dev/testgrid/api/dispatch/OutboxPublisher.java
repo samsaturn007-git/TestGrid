@@ -77,7 +77,7 @@ public class OutboxPublisher {
         CorrelationData correlation = new CorrelationData(Long.toString(row.id()));
         rabbit.send(
             Topology.DISPATCH_EXCHANGE,
-            Topology.routingKey(row.engine()),
+            Topology.routingKey(row.executor(), row.engine()),
             message(row),
             correlation);
         inFlight.add(new InFlight(row, correlation));

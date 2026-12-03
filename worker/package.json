@@ -6,7 +6,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "node --test --test-reporter=spec \"test/**/*.test.ts\"",
     "smoke": "playwright test --project=chromium",
-    "start": "node src/main.ts"
+    "start": "node src/main.ts",
+    "test:contract": "node --test --test-reporter=spec \"test/contract/**/*.test.ts\""
   },
   "dependencies": {
     "@playwright/test": "1.65.1",

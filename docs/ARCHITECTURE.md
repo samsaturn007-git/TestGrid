@@ -170,7 +170,7 @@ These are starting values to tune with evidence, not claims. The full PRD-04 lis
   - `edge`: web and API public port
   - `internal: true`: db, mq, workers, demo-shop, API worker port, observability
 - Only `web` and the API public port are bound, to `127.0.0.1`.
-- The worker reaches only the demo-shop (and BrowserStack hosts when that executor is enabled).
+- The worker reaches only the demo-shop (and BrowserStack hosts when that executor is enabled). With BrowserStack enabled, the API also calls `api.browserstack.com` to read session metadata (PRD-09 FR-5); without credentials it calls nothing.
 - Profiles:
   - `default`: db, api, web, demo-shop, worker, and rabbitmq from PRD-04 (CONFLICT_REGISTER N14: dispatch needs the broker, so a separate `queue` profile would leave targets queued forever)
   - `obs`: collector, prometheus, grafana, jaeger

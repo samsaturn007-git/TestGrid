@@ -4,6 +4,7 @@ import dev.testgrid.api.domain.AttemptStatus;
 import dev.testgrid.api.domain.Engine;
 import dev.testgrid.api.domain.ErrorClass;
 import dev.testgrid.api.domain.EventType;
+import dev.testgrid.api.domain.Executor;
 import dev.testgrid.api.domain.FixtureMode;
 import dev.testgrid.api.domain.RunAggregate;
 import dev.testgrid.api.domain.RunStatus;
@@ -39,6 +40,8 @@ public class AttemptRepository {
       UUID targetId,
       UUID runId,
       Engine engine,
+      Executor executor,
+      String profileKey,
       TargetStatus status,
       int attemptCount,
       int dispatchGeneration,
@@ -53,7 +56,8 @@ public class AttemptRepository {
 
   static final String LOCK_FOR_CLAIM =
       """
-      SELECT t.id AS target_id, t.run_id, t.engine, t.status, t.attempt_count,
+      SELECT t.id AS target_id, t.run_id, t.engine, t.executor, t.profile_key, t.status,
+             t.attempt_count,
              t.dispatch_generation, t.dispatched_at IS NOT NULL AS dispatched,
              r.cancel_requested_at IS NOT NULL AS cancel_requested,
              r.fixture_mode, r.fixture_seed,
@@ -77,6 +81,8 @@ public class AttemptRepository {
                 rs.getObject("target_id", UUID.class),
                 rs.getObject("run_id", UUID.class),
                 Engine.fromWireName(rs.getString("engine")),
+                Executor.valueOf(rs.getString("executor")),
+                rs.getString("profile_key"),
                 TargetStatus.valueOf(rs.getString("status")),
                 rs.getInt("attempt_count"),
                 rs.getInt("dispatch_generation"),
@@ -91,6 +97,59 @@ public class AttemptRepository {
                 rs.getString("revision"),
                 rs.getInt("timeout_ms")))
         .optional();
+  }
+
+  /**
+   * PRD-09 budget guard (N45): attempts on BROWSERSTACK targets claimed since midnight UTC, on the
+   * database clock. Served by {@code attempts_claimed_at} (V17).
+   */
+  public int cloudSessionsToday() {
+    return jdbc.sql(
+            """
+            SELECT count(*) FROM attempts a JOIN run_targets t ON t.id = a.target_id
+            WHERE t.executor = 'BROWSERSTACK'
+              AND a.claimed_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
+            """)
+        .query(Integer.class)
+        .single();
+  }
+
+  /** Empty when the session was already recorded for this attempt. */
+  public Optional<UUID> insertExternalSession(
+      UUID attemptId, Executor provider, String buildId, String sessionId) {
+    return jdbc.sql(
+            """
+            INSERT INTO external_sessions (attempt_id, provider, external_build_id,
+                                           external_session_id)
+            VALUES (:a, :p, :b, :s)
+            ON CONFLICT (attempt_id, external_session_id) DO NOTHING
+            RETURNING id
+            """)
+        .param("a", attemptId)
+        .param("p", provider.name())
+        .param("b", buildId)
+        .param("s", sessionId)
+        .query(UUID.class)
+        .optional();
+  }
+
+  public UUID externalSessionId(UUID attemptId, String sessionId) {
+    return jdbc.sql(
+            "SELECT id FROM external_sessions WHERE attempt_id = :a AND external_session_id = :s")
+        .param("a", attemptId)
+        .param("s", sessionId)
+        .query(UUID.class)
+        .single();
+  }
+
+  /** The executor of an attempt's target. */
+  public Executor executorOf(UUID attemptId) {
+    return jdbc.sql(
+            "SELECT t.executor FROM attempts a JOIN run_targets t ON t.id = a.target_id"
+                + " WHERE a.id = :a")
+        .param("a", attemptId)
+        .query((rs, i) -> Executor.valueOf(rs.getString("executor")))
+        .single();
   }
 
   public List<String> caseKeys(UUID suiteId) {

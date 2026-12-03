@@ -90,6 +90,14 @@ services:
       TESTGRID_ARTIFACT_LINK_KEY: ${TESTGRID_ARTIFACT_LINK_KEY:?set TESTGRID_ARTIFACT_LINK_KEY in .env (copy .env.example)}
       # PRD-06 AC-4 drill (scripts/scan-canary.sh): the API masks this value in stored error text.
       TESTGRID_CANARY_SECRET: ${TESTGRID_CANARY_SECRET:-}
+      # PRD-09 (ADR-006): cloud targets are refused (422 executor-unavailable) unless this is true
+      # and both credentials are set. Credentials come only from the developer's environment.
+      TESTGRID_BROWSERSTACK_ENABLED: ${TESTGRID_BROWSERSTACK_ENABLED:-false}
+      BROWSERSTACK_USERNAME: ${BROWSERSTACK_USERNAME:-}
+      BROWSERSTACK_ACCESS_KEY: ${BROWSERSTACK_ACCESS_KEY:-}
+      # Budget guard (CONFLICT_REGISTER N45): sessions per run (1..3) and per UTC day (0..500).
+      BROWSERSTACK_MAX_SESSIONS_PER_RUN: ${BROWSERSTACK_MAX_SESSIONS_PER_RUN:-2}
+      BROWSERSTACK_MAX_SESSIONS_PER_DAY: ${BROWSERSTACK_MAX_SESSIONS_PER_DAY:-4}
     volumes:
       - artifacts:/var/lib/testgrid/artifacts
     ports:
@@ -164,6 +172,7 @@ services:
     build:
       context: ../..
       dockerfile: worker/Dockerfile
+      target: worker
     image: testgrid/worker:dev
     environment:
       TESTGRID_API_URL: http://api:8081
@@ -209,10 +218,65 @@ services:
     cpus: 1.5
     pids_limit: 512
 
+  # PRD-09 (ADR-006, N44): the opt-in cloud worker. Only `--profile cloud` starts it; its image
+  # is the only one with the BrowserStack SDK. It runs no local browsers: it consumes
+  # tg.targets.browserstack and launches each attempt on BrowserStack Automate.
+  worker-cloud:
+    profiles: [cloud]
+    build:
+      context: ../..
+      dockerfile: worker/Dockerfile
+      target: worker-cloud
+    image: testgrid/worker-cloud:dev
+    environment:
+      TESTGRID_API_URL: http://api:8081
+      TESTGRID_WORKER_TOKEN: ${TESTGRID_WORKER_TOKEN:?set TESTGRID_WORKER_TOKEN in .env (copy .env.example)}
+      TESTGRID_WORKER_CLOUD: browserstack
+      # No local engines: the engine comes from each claim's manifest profile.
+      TESTGRID_WORKER_ENGINES: ''
+      # One BrowserStack Local tunnel per worker, so one attempt at a time (config enforces it).
+      TESTGRID_WORKER_SLOTS: '1'
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: ${RABBITMQ_USER:-testgrid}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?set RABBITMQ_PASSWORD in .env (copy .env.example)}
+      TESTGRID_PROFILE: ${TESTGRID_PROFILE:-}
+      # Without both, every cloud attempt ends INFRA_ERROR/CONFIG; nothing reaches BrowserStack.
+      BROWSERSTACK_USERNAME: ${BROWSERSTACK_USERNAME:-}
+      BROWSERSTACK_ACCESS_KEY: ${BROWSERSTACK_ACCESS_KEY:-}
+      # The tunnel exposes this origin to the remote browser; nothing else is reachable through it.
+      DEMO_SHOP_INTERNAL: http://demo-shop:4173
+    depends_on:
+      api:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      demo-shop:
+        condition: service_healthy
+    init: true
+    stop_grace_period: 40s
+    <<: *hardening
+    read_only: true
+    # HOME is a tmpfs: the BrowserStack Local binary is downloaded at runtime into
+    # ~/.browserstack (N43), so each new container fetches it again. Docker mounts tmpfs noexec,
+    # so that one folder is its own exec tmpfs, while ~/.browserstack/cli, where the SDK puts its
+    # optional "Binary CLI", stays noexec: the SDK then uses its documented direct flow (PRD-09 T7).
+    tmpfs:
+      - /tmp
+      - /home/pwuser:uid=1001,gid=1001,mode=0700
+      - /home/pwuser/.browserstack:uid=1001,gid=1001,mode=0700,exec
+      - /home/pwuser/.browserstack/cli:uid=1001,gid=1001,mode=0700,noexec
+    # internal: the API and demo-shop. cloud-egress: BrowserStack's REST API, hub and tunnel.
+    networks: [internal, cloud-egress]
+    mem_limit: 1024m
+    cpus: 1.0
+    pids_limit: 256
+
 networks:
   edge: {}
   internal:
     internal: true
+  # Outbound internet for worker-cloud only (PRD-09). No service publishes a port on it.
+  cloud-egress: {}
 
 volumes:
   pgdata: {}

@@ -42,6 +42,8 @@ const WorkerState = z.looseObject({ id: z.uuid(), state: WORKER_STATE });
 export interface Registration {
   name: string;
   version: string;
+  /** PRD-09: a cloud-only worker registers as BROWSERSTACK. */
+  executor?: 'LOCAL' | 'BROWSERSTACK';
   engines: readonly string[];
   slots: number;
 }
@@ -112,7 +114,7 @@ export class WorkerApiClient {
   async register(registration: Registration, traceId: string): Promise<Registered> {
     const r = await this.post(
       '/internal/v1/workers/register',
-      { ...registration, executor: 'LOCAL' },
+      { ...registration, executor: registration.executor ?? 'LOCAL' },
       traceId,
     );
     return Registered.parse(await r.json());
@@ -159,6 +161,24 @@ export class WorkerApiClient {
       traceId,
     );
     return Heartbeat.parse(await r.json());
+  }
+
+  /**
+   * PRD-09 FR-4: records a BrowserStack session the attempt ran on, under the lease. The ids are
+   * BrowserStack's 40-hex ids; a repeat of the same session is a harmless 200.
+   */
+  async recordExternalSession(
+    attemptId: string,
+    leaseToken: string,
+    session: { buildId: string; sessionId: string },
+    traceId: string,
+  ): Promise<void> {
+    const r = await this.post(
+      `/internal/v1/attempts/${attemptId}/external-session`,
+      { leaseToken, provider: 'BROWSERSTACK', ...session },
+      traceId,
+    );
+    await r.body?.cancel();
   }
 
   /**

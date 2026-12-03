@@ -59,8 +59,9 @@ class TopologyTest extends DispatchTestBase {
 
   @Test
   void theEngineQueuesHaveExactlyTheContractArguments() {
-    for (String engine : List.of("chromium", "firefox", "webkit")) {
-      JsonNode queue = management("/api/queues/%2F/tg.targets." + engine);
+    // PRD-09: the cloud queue has the same arguments as the engine queues.
+    for (String name : List.of("chromium", "firefox", "webkit", "browserstack")) {
+      JsonNode queue = management("/api/queues/%2F/tg.targets." + name);
       assertThat(queue.get("type").asString()).isEqualTo("quorum");
       assertThat(queue.get("durable").asBoolean()).isTrue();
       assertThat(queue.get("auto_delete").asBoolean()).isFalse();
@@ -99,9 +100,13 @@ class TopologyTest extends DispatchTestBase {
       assertThat(bindings.size()).as(engine).isEqualTo(1);
       assertThat(bindings.get(0).get("routing_key").asString()).isEqualTo("engine." + engine);
     }
+    // PRD-09: every BROWSERSTACK target, whatever its engine, goes to the cloud queue.
+    JsonNode cloud = management("/api/bindings/%2F/e/tg.dispatch/q/tg.targets.browserstack");
+    assertThat(cloud.size()).isEqualTo(1);
+    assertThat(cloud.get(0).get("routing_key").asString()).isEqualTo("executor.browserstack");
     assertThat(management("/api/bindings/%2F/e/tg.dlx/q/tg.targets.dead").size()).isEqualTo(1);
     // Nothing else is bound to the dispatch exchange: the retry queue is reached by name only.
-    assertThat(management("/api/exchanges/%2F/tg.dispatch/bindings/source").size()).isEqualTo(3);
+    assertThat(management("/api/exchanges/%2F/tg.dispatch/bindings/source").size()).isEqualTo(4);
   }
 
   /**

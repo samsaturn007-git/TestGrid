@@ -14,6 +14,17 @@ const Env = z.object({
   TESTGRID_WORKER_TOKEN: z.string().min(32),
   TESTGRID_WORKER_ID: z.string().regex(WORKER_ID).optional(),
   TESTGRID_WORKER_ENGINES: z.string().default('chromium'),
+  // PRD-09 (ADR-006): `browserstack` makes this a cloud worker: it consumes tg.targets.browserstack
+  // and runs cloud targets through the SDK. Its credentials come only from the environment (FR-9).
+  TESTGRID_WORKER_CLOUD: z.enum(['', 'browserstack']).default(''),
+  BROWSERSTACK_USERNAME: z
+    .string()
+    .regex(/^[A-Za-z0-9._@-]{1,100}$/)
+    .optional(),
+  BROWSERSTACK_ACCESS_KEY: z
+    .string()
+    .regex(/^[\x21-\x7e]{8,256}$/)
+    .optional(),
   // Shown in the registry (GET /api/v1/workers); the image build can set it.
   TESTGRID_WORKER_VERSION: z
     .string()
@@ -69,6 +80,10 @@ export interface WorkerConfig {
   browserLaunchFault: boolean;
   /** The AC-4 canary, put into the page by the spec support; null outside a drill. */
   canary: string | null;
+  /** PRD-09: a cloud worker consumes tg.targets.browserstack and runs the BrowserStack executor. */
+  cloud: boolean;
+  /** From the environment only; null when not a cloud worker or not both set. Never logged. */
+  browserstack: { username: string; accessKey: string } | null;
 }
 
 export interface AmqpConfig {
@@ -99,13 +114,22 @@ export function loadConfig(env: NodeJS.ProcessEnv): WorkerConfig {
   if (api.username || api.password || api.search || api.hash || api.pathname !== '/') {
     throw new Error('TESTGRID_API_URL must be a bare origin');
   }
-  const engines = [...new Set(e.TESTGRID_WORKER_ENGINES.split(',').map((s) => s.trim()))].map(
-    (s) => {
-      const engine = ENGINE.safeParse(s);
-      if (!engine.success) throw new Error(`TESTGRID_WORKER_ENGINES: unknown engine "${s}"`);
-      return engine.data;
-    },
+  const cloud = e.TESTGRID_WORKER_CLOUD === 'browserstack';
+  if (cloud && e.TESTGRID_WORKER_SLOTS !== 1) {
+    // One BrowserStack Local tunnel per worker: one cloud attempt at a time.
+    throw new Error('TESTGRID_WORKER_SLOTS must be 1 for a cloud worker');
+  }
+  const named = [...new Set(e.TESTGRID_WORKER_ENGINES.split(',').map((s) => s.trim()))].filter(
+    (s) => s !== '',
   );
+  if (named.length === 0 && !cloud) {
+    throw new Error('TESTGRID_WORKER_ENGINES must name an engine unless this is a cloud worker');
+  }
+  const engines = named.map((s) => {
+    const engine = ENGINE.safeParse(s);
+    if (!engine.success) throw new Error(`TESTGRID_WORKER_ENGINES: unknown engine "${s}"`);
+    return engine.data;
+  });
   // Same allowlist the spec support applies: baseUrlRef DEMO_SHOP_INTERNAL → this origin.
   const baseUrl = parseFixtureEnv({ TG_BASE_URL: e.DEMO_SHOP_INTERNAL }).baseUrl;
   const fallbackId = `worker-${hostname()}`.replace(/[^A-Za-z0-9._-]/g, '-').slice(0, 64);
@@ -128,5 +152,10 @@ export function loadConfig(env: NodeJS.ProcessEnv): WorkerConfig {
     browserLaunchFault: e.TG_FAULT === 'browser_launch',
     shutdownGraceMs: e.TESTGRID_SHUTDOWN_GRACE_MS,
     canary: e.TESTGRID_CANARY_SECRET === '' ? null : e.TESTGRID_CANARY_SECRET,
+    cloud,
+    browserstack:
+      cloud && e.BROWSERSTACK_USERNAME && e.BROWSERSTACK_ACCESS_KEY
+        ? { username: e.BROWSERSTACK_USERNAME, accessKey: e.BROWSERSTACK_ACCESS_KEY }
+        : null,
   };
 }

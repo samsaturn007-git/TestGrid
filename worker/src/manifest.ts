@@ -66,10 +66,11 @@ function sha256Hex(data: string | Buffer): string {
   return createHash('sha256').update(data).digest('hex');
 }
 
-export function loadManifest(
-  workerRoot: string = DEFAULT_WORKER_ROOT,
-  schemaPath: string = DEFAULT_SCHEMA_PATH,
-): LoadedSuite[] {
+/** Reads the manifest and checks it against the JSON Schema; the callers check the rest. */
+function readValidated(
+  workerRoot: string,
+  schemaPath: string,
+): { root: string; file: string; tree: unknown } {
   const root = realpathSync(workerRoot);
   const file = path.join(root, 'manifest', 'suites.json');
   const schema = JSON.parse(readBounded(schemaPath, 'manifest schema').toString('utf8')) as object;
@@ -94,7 +95,14 @@ export function loadManifest(
       `${file} does not match the manifest schema (${errors.length} errors):\n${details}`,
     );
   }
+  return { root, file, tree };
+}
 
+export function loadManifest(
+  workerRoot: string = DEFAULT_WORKER_ROOT,
+  schemaPath: string = DEFAULT_SCHEMA_PATH,
+): LoadedSuite[] {
+  const { root, file, tree } = readValidated(workerRoot, schemaPath);
   // The schema just proved the shape; the rest are rules JSON Schema can't express.
   const manifest = tree as { suites: ManifestSuite[] };
   const seenSuites = new Set<string>();
@@ -142,6 +150,59 @@ function readSpec(where: string, root: string, suitesDir: string, spec: string):
     );
   }
   return readBounded(real, 'spec file');
+}
+
+/** A PRD-09 capability profile (CONFLICT_REGISTER N39, N40). */
+export interface Profile {
+  profileKey: string;
+  provider: 'BROWSERSTACK';
+  displayName: string;
+  /** The Playwright engine the profile drives: used to launch it, never to label it. */
+  engine: Engine;
+  os: 'Windows' | 'OS X';
+  osVersion: string;
+  browserName:
+    'chrome' | 'edge' | 'playwright-chromium' | 'playwright-firefox' | 'playwright-webkit';
+  browserVersion?: string;
+}
+
+const ENGINE_OF_BROWSER: Record<Profile['browserName'], Engine> = {
+  chrome: 'chromium',
+  edge: 'chromium',
+  'playwright-chromium': 'chromium',
+  'playwright-firefox': 'firefox',
+  'playwright-webkit': 'webkit',
+};
+
+/**
+ * The manifest's cloud profiles, with the checks the API also makes: unique keys, a browser that
+ * drives the declared engine, and a version only for the branded browsers that take one.
+ */
+export function loadProfiles(
+  workerRoot: string = DEFAULT_WORKER_ROOT,
+  schemaPath: string = DEFAULT_SCHEMA_PATH,
+): Profile[] {
+  const { file, tree } = readValidated(workerRoot, schemaPath);
+  const profiles = (tree as { profiles?: Profile[] }).profiles ?? [];
+  const seen = new Set<string>();
+  for (const p of profiles) {
+    const where = `${file} profile ${p.profileKey}`;
+    if (seen.has(p.profileKey)) throw new InvalidManifestError(`${where}: duplicate profileKey`);
+    seen.add(p.profileKey);
+    const engine = ENGINE_OF_BROWSER[p.browserName];
+    if (p.engine !== engine) {
+      throw new InvalidManifestError(
+        `${where}: browserName ${p.browserName} drives ${engine}, not ${p.engine}`,
+      );
+    }
+    const branded = p.browserName === 'chrome' || p.browserName === 'edge';
+    if (!branded && p.browserVersion !== undefined) {
+      throw new InvalidManifestError(
+        `${where}: browserVersion applies only to chrome and edge, not ${p.browserName}`,
+      );
+    }
+  }
+  return profiles;
 }
 
 export function suiteByKey(suites: readonly LoadedSuite[], suiteKey: string): LoadedSuite {
