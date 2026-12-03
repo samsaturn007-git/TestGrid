@@ -116,7 +116,7 @@ A Safari profile on BrowserStack's Playwright grid is `playwright-webkit`, Playw
 - **Routing.** Every BROWSERSTACK target goes to `tg.targets.browserstack` (routing key `executor.browserstack`); only the cloud worker consumes it, so a default worker never sees one.
 - **One attempt.** The executor checks, in order: the claim's profile and engine, the daily budget (`cloudBudget`, N45), the credentials and the SDK, and completes `INFRA_ERROR`/`CONFIG` on the first that fails, before anything is launched. It then writes `browserstack.yml` (mode 0600, no credentials) into a fresh temp folder, runs the SDK's runner there with `playwright test --config=<absolute path> …` (the same arguments as a local run), and deletes the folder afterwards. Credentials go to the child through its environment only, and the access key is added to the redactor's secrets.
 - **Session ids.** With `TG_BROWSERSTACK_SESSIONS_FILE` set, the shop suites' test fixture asks the remote browser for its session details (`browserstack_executor: getSessionDetails`) and appends `{hashed_id, build_hashed_id}` to that file. After the run the executor records each new session with `POST /internal/v1/attempts/{id}/external-session` (contracts §7) and marks it passed or failed through the REST client. Both steps are best effort: a failure is logged and never changes the attempt's result.
-- **Still to confirm live (T7):** the SDK's literal yml keys (`buildName`, `projectName`), how `--project=<engine>` combines with the yml `platforms`, whether the SDK also marks status itself, and the Local binary's download on first start.
+- **Still to confirm live (T7):** the SDK's literal yml keys (`buildName`, `projectName`), how `--project=<engine>` combines with the yml `platforms`, whether the SDK also marks status itself, and the Local binary's download on first start. What T7 found is in §11.
 
 ## 9. The metadata sync (PRD-09 T5)
 
@@ -135,6 +135,33 @@ A Safari profile on BrowserStack's Playwright grid is `playwright-webkit`, Playw
 - **Cloud sessions** (run detail, only for a run with a cloud target): one row per recorded session with BrowserStack's status as it said it, TestGrid's status (contracts §2.5), and "Open in BrowserStack" (new tab, `noopener noreferrer`) only when the session is verified. While an ended attempt's session hasn't been read yet, the list refreshes every 15 s for up to 10 minutes.
 - **Error messages** (`web/src/runs/cloudErrors.ts`): the API's `422 executor-unavailable` details and the cloud worker's error messages are sorted into credentials (401/403, missing keys), budget (per-run, per-day, parallel limits), rate limit (429), worker setup and "off on this deployment", each with what to do. They are shown in the dialog's error and under the failed attempt.
 - **Tests:** Vitest component tests with a mocked API (`CloudNewRun.test.tsx`, `CloudRunDetail.test.tsx`, `cloudErrors.test.ts`, `newRunForm.test.ts`) and a live Playwright spec on the stack without credentials (`web/e2e/cloud.spec.ts`, CLOUD-001), both with axe.
+
+## 11. Live findings (PRD-09 T7, 2026-12-03)
+
+Four live attempts with the developer's own account, 1 session per run and 4 per UTC day (N45). None reached a test, so **no browser session was opened**; BrowserStack shows three TestHub (Observability) builds without sessions. Logs, with the username removed: `docs/evidence/raw/prd-09-live/`.
+
+| Attempt | What the SDK did | Cause and fix (commit `654336c`) |
+|---|---|---|
+| 1 (`TIMED_OUT`) | Downloaded the Local binary into `~/.browserstack`, then `spawnSync … EACCES`, retried until the suite timeout | Docker mounts tmpfs `noexec`. `~/.browserstack` is now its own exec tmpfs; `~/.browserstack/cli` stays `noexec` |
+| 2 (`INFRA_ERROR`) | "Local binary started successfully", TestHub started, then `EROFS … /app/worker/browserstackSetupConfig.json` | The SDK writes beside the Playwright config it is given; the worker root is read-only. Each attempt now gets a wrapper config (absolute `testDir`s, `workers: 1`) and a `package.json` in its own folder |
+| 3 (`INFRA_ERROR`) | Ran `npx playwright` from that folder; npm reported `playwright@1.65.2` "will be installed", then `sh: playwright: Permission denied` | No `node_modules` there, so npx fetched Playwright from the registry; the noexec `HOME` stopped it running. `node_modules` is now linked into the folder (the pinned 1.65.1), and the SDK runs with `npm_config_offline=true`, so npm can never fetch (checked offline in the image: with the link 1.65.1, without it `ENOTCACHED`) |
+| 4 (`INFRA_ERROR`, `CONFIG`) | Playwright 1.65.1 started; the SDK rewrote the config into `playwright-browserstack-sdk.config.ts` (disabling video and trace for remote sessions), then `Error: No tests found` | **Open.** The SDK's rewrite of the wrapper config loses the test files or filters. Next step: reproduce the rewrite and compare its projects and `testDir` with the wrapper's |
+
+Also learned:
+
+- **Two downloaded binaries, not one.** Besides the Local binary, the SDK downloads an optional "Binary CLI" (`binary-linuxstatic-arm64`) from `sdk-assets.browserstack.com` into `~/.browserstack/cli`. It is kept `noexec`; the SDK then logs "running in direct flow", its documented fallback.
+- **Every Playwright worker is a BrowserStack session.** The worker's config runs 3 workers; the wrapper forces 1, so an attempt normally opens one session (a retried test may restart the worker, and with it the session).
+- **Setup time:** the SDK and the tunnel take about 25 s before the first test, so cloud attempts get `CLOUD_STARTUP_MS` (60 s) on top of the suite timeout.
+- **What worked live:** the credentials (TestHub builds were created), the Local tunnel, `browserstack.yml` being read from the attempt folder, the access key masked as `[REDACTED]` in the SDK's own output, and the budget guard: a fifth claim was refused with `CONFIG` ("4 of 4 used today") without starting the SDK.
+- **Not seen live:** a test on a remote browser, `getSessionDetails`, session recording and marking, and the API's verification and link (covered by the mocked tests only).
+
+### Steps to verify the rest live
+
+1. Fix the open item above: in the worker-cloud image, run the SDK once with the attempt folder kept (comment out the `rmSync` locally) and read `playwright-browserstack-sdk.config.ts`.
+2. Export the credentials in your own shell (never `.env`), then start the API and cloud worker: `TESTGRID_BROWSERSTACK_ENABLED=true BROWSERSTACK_MAX_SESSIONS_PER_RUN=1 BROWSERSTACK_MAX_SESSIONS_PER_DAY=4 docker compose -f infra/compose/compose.yaml --env-file .env --profile cloud up -d --wait api worker-cloud`.
+3. Create one run with `{"executor":"BROWSERSTACK","profileKey":"bs-win11-chrome-latest"}` and `fixture PASS`.
+4. Expect: the target `PASSED`; `GET /runs/{id}/external-sessions` lists one session with `remoteStatus` `passed`, `verified: true` and a `https://automate.browserstack.com/builds/…/sessions/…` link (within 15 s of the end); the BrowserStack dashboard shows build `testgrid-<runId>` with that session.
+5. Scan for the key afterwards (database dump, all container logs, artifacts, repository) and remove the credentials from the stack (`docker compose … rm -sf worker-cloud`, then recreate `api` without them).
 
 [sdk-integrate]: https://www.browserstack.com/docs/automate/playwright/getting-started/nodejs/integrate-your-tests
 [sdk-local]: https://www.browserstack.com/docs/automate/playwright/getting-started/nodejs/local-testing
