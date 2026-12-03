@@ -1,7 +1,7 @@
 {
   "project": "TestGrid",
   "version": 2,
-  "updated_at": "2026-12-03T22:15:17+00:00",
+  "updated_at": "2026-12-03T22:27:21+00:00",
   "prds": {
     "PRD-00": {
       "title": "Product definition, ADRs and delivery governance",
@@ -447,7 +447,7 @@
         },
         "T2": {
           "label": "Implement drills D1–D5 (worker kill, duplicates, ack crash, broker restart).",
-          "done": false
+          "done": true
         },
         "T3": {
           "label": "Implement drills D6–D10 (API/DB restart, zombie worker, store down, launch failure).",
