@@ -1,7 +1,7 @@
 {
   "project": "TestGrid",
   "version": 2,
-  "updated_at": "2026-12-03T17:12:24+00:00",
+  "updated_at": "2026-12-03T19:27:28+00:00",
   "prds": {
     "PRD-00": {
       "title": "Product definition, ADRs and delivery governance",
@@ -415,7 +415,7 @@
         },
         "T5": {
           "label": "Implement metadata client with rate limiting/retries and status mapping table.",
-          "done": false
+          "done": true
         },
         "T6": {
           "label": "Add UI profile selector, cloud badge, session links and error messages.",
