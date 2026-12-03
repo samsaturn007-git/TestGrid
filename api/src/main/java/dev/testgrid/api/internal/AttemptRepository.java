@@ -99,6 +99,59 @@ public class AttemptRepository {
         .optional();
   }
 
+  /**
+   * PRD-09 budget guard (N45): attempts on BROWSERSTACK targets claimed since midnight UTC, on the
+   * database clock. Served by {@code attempts_claimed_at} (V17).
+   */
+  public int cloudSessionsToday() {
+    return jdbc.sql(
+            """
+            SELECT count(*) FROM attempts a JOIN run_targets t ON t.id = a.target_id
+            WHERE t.executor = 'BROWSERSTACK'
+              AND a.claimed_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
+            """)
+        .query(Integer.class)
+        .single();
+  }
+
+  /** Empty when the session was already recorded for this attempt. */
+  public Optional<UUID> insertExternalSession(
+      UUID attemptId, Executor provider, String buildId, String sessionId) {
+    return jdbc.sql(
+            """
+            INSERT INTO external_sessions (attempt_id, provider, external_build_id,
+                                           external_session_id)
+            VALUES (:a, :p, :b, :s)
+            ON CONFLICT (attempt_id, external_session_id) DO NOTHING
+            RETURNING id
+            """)
+        .param("a", attemptId)
+        .param("p", provider.name())
+        .param("b", buildId)
+        .param("s", sessionId)
+        .query(UUID.class)
+        .optional();
+  }
+
+  public UUID externalSessionId(UUID attemptId, String sessionId) {
+    return jdbc.sql(
+            "SELECT id FROM external_sessions WHERE attempt_id = :a AND external_session_id = :s")
+        .param("a", attemptId)
+        .param("s", sessionId)
+        .query(UUID.class)
+        .single();
+  }
+
+  /** The executor of an attempt's target. */
+  public Executor executorOf(UUID attemptId) {
+    return jdbc.sql(
+            "SELECT t.executor FROM attempts a JOIN run_targets t ON t.id = a.target_id"
+                + " WHERE a.id = :a")
+        .param("a", attemptId)
+        .query((rs, i) -> Executor.valueOf(rs.getString("executor")))
+        .single();
+  }
+
   public List<String> caseKeys(UUID suiteId) {
     return jdbc.sql("SELECT case_key FROM test_cases WHERE suite_id = :s ORDER BY case_key")
         .param("s", suiteId)

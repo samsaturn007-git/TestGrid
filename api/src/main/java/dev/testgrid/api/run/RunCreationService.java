@@ -4,6 +4,7 @@ import dev.testgrid.api.cloud.CloudAvailability;
 import dev.testgrid.api.config.TestgridProperties;
 import dev.testgrid.api.dispatch.DispatchSignal;
 import dev.testgrid.api.dispatch.SchedulerSettingsRepository;
+import dev.testgrid.api.domain.Engine;
 import dev.testgrid.api.domain.EventType;
 import dev.testgrid.api.domain.Executor;
 import dev.testgrid.api.domain.ShardingMode;
@@ -117,7 +118,12 @@ public class RunCreationService {
     List<String> targetKeys = new ArrayList<>();
     for (CreateRunRequest.Target target : request.targets()) {
       String key = targetKey(target);
-      runs.insertTarget(runId, key, target.executor(), target.engine(), maxAttempts);
+      // A cloud target's engine is the one its profile drives (ADR-006); it is never a label.
+      Engine engine =
+          target.executor() == Executor.LOCAL
+              ? target.engine()
+              : Engine.fromWireName(profiles.find(target.profileKey()).orElseThrow().engine());
+      runs.insertTarget(runId, key, target.executor(), engine, target.profileKey(), maxAttempts);
       targetKeys.add(key);
     }
 
@@ -173,6 +179,19 @@ public class RunCreationService {
     CloudAvailability.Availability browserstack = cloud.browserstack();
     if (!browserstack.available()) {
       throw new ApiProblemException(ProblemType.EXECUTOR_UNAVAILABLE, browserstack.reason());
+    }
+    // FR-4 budget guard, per run; the daily cap is counted at claim time (CONFLICT_REGISTER N45).
+    long cloudTargets =
+        request.targets().stream().filter(t -> t.executor() == Executor.BROWSERSTACK).count();
+    int perRun = cloud.settings().maxSessionsPerRun();
+    if (cloudTargets > perRun) {
+      throw new ApiProblemException(
+          ProblemType.EXECUTOR_UNAVAILABLE,
+          "this run asks for "
+              + cloudTargets
+              + " BrowserStack sessions; the per-run budget is "
+              + perRun
+              + " (BROWSERSTACK_MAX_SESSIONS_PER_RUN)");
     }
   }
 

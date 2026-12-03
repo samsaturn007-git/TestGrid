@@ -1195,6 +1195,7 @@ export interface components {
             latestAttempt: components["schemas"]["AttemptSummary"] | null;
             /** Format: int32 */
             maxAttempts: number;
+            profileKey: string | null;
             /** Format: date-time */
             queuedAt: string;
             /** @enum {string} */

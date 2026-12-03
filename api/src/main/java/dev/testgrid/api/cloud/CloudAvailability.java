@@ -4,7 +4,9 @@ import org.springframework.stereotype.Component;
 
 /**
  * Whether this deployment can run a BROWSERSTACK target, and if not, a sentence saying why (PRD-09
- * AC-1, FR-8, CONFLICT_REGISTER N41). The reason names settings, never their values.
+ * AC-1, FR-8, CONFLICT_REGISTER N41). The reason names settings, never their values. Available does
+ * not mean a cloud worker is running: like a local engine nobody serves, an unclaimed cloud target
+ * ends INFRA_ERROR (WORKER_LOST) after the dispatch timeout.
  */
 @Component
 public class CloudAvailability {
@@ -12,16 +14,14 @@ public class CloudAvailability {
   /** The answer for one provider. {@code reason} is null exactly when it is available. */
   public record Availability(boolean available, String reason) {}
 
-  /**
-   * The cloud launch itself (SDK, external sessions, budget guard) arrives in PRD-09 T4; until then
-   * a fully configured deployment still refuses, and says so.
-   */
-  static final boolean LAUNCH_IMPLEMENTED = false;
-
   private final BrowserStackProperties properties;
 
   public CloudAvailability(BrowserStackProperties properties) {
     this.properties = properties;
+  }
+
+  public BrowserStackProperties settings() {
+    return properties;
   }
 
   public Availability browserstack() {
@@ -32,10 +32,6 @@ public class CloudAvailability {
     if (!properties.hasCredentials()) {
       return new Availability(
           false, "BROWSERSTACK_USERNAME and BROWSERSTACK_ACCESS_KEY are not both set on the API.");
-    }
-    if (!LAUNCH_IMPLEMENTED) {
-      return new Availability(
-          false, "Launching on BrowserStack is not implemented yet (PRD-09 T4).");
     }
     return new Availability(true, null);
   }

@@ -1,6 +1,7 @@
 package dev.testgrid.api.dispatch;
 
 import dev.testgrid.api.domain.Engine;
+import dev.testgrid.api.domain.Executor;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -22,6 +23,7 @@ public class OutboxRepository {
       UUID targetId,
       UUID runId,
       Engine engine,
+      Executor executor,
       String payload,
       String traceparent,
       int publishAttempts) {}
@@ -29,7 +31,7 @@ public class OutboxRepository {
   static final String LOCK_BATCH =
       """
       SELECT o.id, o.aggregate_id, o.payload::text AS payload, o.traceparent,
-             o.publish_attempts, t.run_id, t.engine
+             o.publish_attempts, t.run_id, t.engine, t.executor
       FROM outbox_events o
       JOIN run_targets t ON t.id = o.aggregate_id
       WHERE o.published_at IS NULL AND o.next_attempt_at <= now()
@@ -52,6 +54,7 @@ public class OutboxRepository {
                 rs.getObject("aggregate_id", UUID.class),
                 rs.getObject("run_id", UUID.class),
                 Engine.fromWireName(rs.getString("engine")),
+                Executor.valueOf(rs.getString("executor")),
                 rs.getString("payload"),
                 rs.getString("traceparent"),
                 rs.getInt("publish_attempts")))

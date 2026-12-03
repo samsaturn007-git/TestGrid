@@ -136,15 +136,28 @@ public class RunRepository {
 
   public void insertTarget(
       UUID runId, String targetKey, Executor executor, Engine engine, int maxAttempts) {
+    insertTarget(runId, targetKey, executor, engine, null, maxAttempts);
+  }
+
+  /** {@code profileKey} is set exactly for a BROWSERSTACK target (ADR-006). */
+  public void insertTarget(
+      UUID runId,
+      String targetKey,
+      Executor executor,
+      Engine engine,
+      String profileKey,
+      int maxAttempts) {
     jdbc.sql(
             """
-            INSERT INTO run_targets (run_id, target_key, executor, engine, status, max_attempts)
-            VALUES (:run, :key, :executor, :engine, 'QUEUED', :maxAttempts)
+            INSERT INTO run_targets (run_id, target_key, executor, engine, profile_key, status,
+                                     max_attempts)
+            VALUES (:run, :key, :executor, :engine, :profile, 'QUEUED', :maxAttempts)
             """)
         .param("run", runId)
         .param("key", targetKey)
         .param("executor", executor.name())
         .param("engine", engine.wireName())
+        .param("profile", profileKey)
         .param("maxAttempts", maxAttempts)
         .update();
   }
@@ -340,6 +353,7 @@ public class RunRepository {
         rs.getString("target_key"),
         Executor.valueOf(rs.getString("executor")),
         Engine.fromWireName(rs.getString("engine")),
+        rs.getString("profile_key"),
         TargetStatus.valueOf(rs.getString("status")),
         rs.getInt("attempt_count"),
         rs.getInt("max_attempts"),

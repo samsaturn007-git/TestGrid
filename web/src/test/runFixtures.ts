@@ -31,6 +31,7 @@ export function target(
     targetKey: `local:${engine}:0`,
     executor: 'LOCAL',
     engine,
+    profileKey: null,
     status,
     attemptCount: status === 'QUEUED' ? 0 : 1,
     maxAttempts: 3,

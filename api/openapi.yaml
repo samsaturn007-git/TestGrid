@@ -3206,6 +3206,10 @@ components:
         maxAttempts:
           type: integer
           format: int32
+        profileKey:
+          type:
+          - string
+          - "null"
         queuedAt:
           type: string
           format: date-time
@@ -3230,6 +3234,7 @@ components:
       - id
       - latestAttempt
       - maxAttempts
+      - profileKey
       - queuedAt
       - status
       - targetKey

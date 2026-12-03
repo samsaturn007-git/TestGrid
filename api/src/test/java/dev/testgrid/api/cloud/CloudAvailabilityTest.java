@@ -30,10 +30,20 @@ class CloudAvailabilityTest {
   }
 
   @Test
-  void configuredStillRefusesUntilTheLaunchExists() {
+  void enabledWithBothCredentialsIsAvailable() {
     var a = of(true, "someone", KEY);
-    assertThat(a.available()).isEqualTo(CloudAvailability.LAUNCH_IMPLEMENTED);
-    assertThat(a.reason()).contains("PRD-09 T4").doesNotContain(KEY).doesNotContain("someone");
+    assertThat(a.available()).isTrue();
+    assertThat(a.reason()).isNull();
+  }
+
+  @Test
+  void budgetsAreBounded() {
+    org.assertj.core.api.Assertions.assertThatThrownBy(
+            () -> new BrowserStackProperties(true, "u", KEY, 0, 4))
+        .hasMessageContaining("BROWSERSTACK_MAX_SESSIONS_PER_RUN");
+    org.assertj.core.api.Assertions.assertThatThrownBy(
+            () -> new BrowserStackProperties(true, "u", KEY, 2, -1))
+        .hasMessageContaining("BROWSERSTACK_MAX_SESSIONS_PER_DAY");
   }
 
   @Test

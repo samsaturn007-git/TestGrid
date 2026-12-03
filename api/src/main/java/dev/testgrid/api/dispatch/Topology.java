@@ -1,6 +1,7 @@
 package dev.testgrid.api.dispatch;
 
 import dev.testgrid.api.domain.Engine;
+import dev.testgrid.api.domain.Executor;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.amqp.core.Binding;
@@ -45,6 +46,18 @@ public class Topology {
     return "engine." + engine.wireName();
   }
 
+  /**
+   * PRD-09 (ADR-006): cloud targets have one queue of their own, consumed only by a worker with the
+   * cloud executor; their engine is a launch detail and never picks a queue.
+   */
+  public static final String BROWSERSTACK_QUEUE = "tg.targets.browserstack";
+
+  public static final String BROWSERSTACK_ROUTING_KEY = "executor.browserstack";
+
+  public static String routingKey(Executor executor, Engine engine) {
+    return executor == Executor.BROWSERSTACK ? BROWSERSTACK_ROUTING_KEY : routingKey(engine);
+  }
+
   @Bean
   Declarables dispatchTopology() {
     List<Declarable> all = new ArrayList<>();
@@ -63,6 +76,14 @@ public class Topology {
       all.add(queue);
       all.add(binding);
     }
+    Queue cloud =
+        QueueBuilder.durable(BROWSERSTACK_QUEUE)
+            .quorum()
+            .deliveryLimit(DELIVERY_LIMIT)
+            .deadLetterExchange(DEAD_LETTER_EXCHANGE)
+            .build();
+    all.add(cloud);
+    all.add(BindingBuilder.bind(cloud).to(dispatch).with(BROWSERSTACK_ROUTING_KEY));
     // Messages wait here for their per-message TTL, then go back through tg.dispatch.
     all.add(
         QueueBuilder.durable(RETRY_QUEUE).quorum().deadLetterExchange(DISPATCH_EXCHANGE).build());
