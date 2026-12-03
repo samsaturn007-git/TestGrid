@@ -99,6 +99,12 @@ A Safari profile on BrowserStack's Playwright grid is `playwright-webkit`, Playw
 - **Mock server (FR-7):** model the endpoints in §4 with the documented shapes, plus the undocumented cases (`403`, `429` with and without `Retry-After`, a timeout, a partial session list).
 - **Open questions for T4/T5:** the literal names of `buildName`, `projectName` and the debug keys; how the SDK reports session IDs to the wrapped process; whether it marks status itself; how `browserstack-local` obtains its binary.
 
+## 7. Mock and contract tests (PRD-09 T3)
+
+- **Mock** (`worker/test/mocks/browserstack/server.ts`): a local HTTP server for the paths in §4, answering with `fixtures/*.json`, shaped exactly like the documented examples (re-read 2026-12-03: lists are arrays of `{"automation_build": …}` / `{"automation_session": …}`, one build is `{"build": {"automation_build": …, "sessions": […]}}`, one session `{"automation_session": …}`, the plan flat). Every value is fake; `public_url` carries a fake `auth_token`. Scenarios: `success`, `unauthorized` (the documented 401 body), `forbidden`, `rate-limited` (429 with `Retry-After: 1`, then success), `rate-limited-no-header`, `server-error` (503, then success), `timeout` (never answers) and `partial` (the build lists 3 sessions, the list returns 2, one still `running` with nulls). It checks basic auth and supports `limit` / `offset`.
+- **Client** (`worker/src/browserstack/rest-client.ts`): basic auth only in the header; ids must be 40 hex before they enter a path; a token bucket (burst 5, 4 per second, under the published 1600 per 5 minutes); 10 s per attempt; up to 4 attempts for 429 (waiting `Retry-After` when sent, giving up at once if it asks for more than 60 s; otherwise 1, 2, 4 s ±20 %), 5xx, network errors and timeouts; 401 and 403 are `CONFIG` and never retried; `public_url` is dropped while parsing; `browser_url` is kept only on `https://automate.browserstack.com/`.
+- **Contract tests** (`worker/test/contract/browserstack.contract.test.ts`, `pnpm --filter worker test:contract`, also part of `make test` and CI): one test per scenario plus `Retry-After` parsing, the long-`Retry-After` refusal and the token bucket. They run against the mock only, never BrowserStack.
+
 [sdk-integrate]: https://www.browserstack.com/docs/automate/playwright/getting-started/nodejs/integrate-your-tests
 [sdk-local]: https://www.browserstack.com/docs/automate/playwright/getting-started/nodejs/local-testing
 [project-config]: https://www.browserstack.com/docs/automate/playwright/project-config
