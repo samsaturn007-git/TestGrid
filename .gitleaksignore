@@ -12,3 +12,5 @@ ea41bb89a34e952885991f3761f81ad1a356ff55:worker/test/config.test.ts:generic-api-
 2872bf094f61d5a32841ac94ba96ee38bb8b0e90:docs/API_AND_DATA_CONTRACTS.md:generic-api-key:166
 # This file's own first wording of the comment above, in commit be4873c.
 be4873ca2a5ba00566c544911c0033053397d18f:.gitleaksignore:generic-api-key:7
+# PRD-09 T3: the deliberately wrong fake access key in the BrowserStack 401 contract test.
+a3a09114fc3ad7a3a82595e0d3e70fc1242656ef:worker/test/contract/browserstack.contract.test.ts:generic-api-key:111
