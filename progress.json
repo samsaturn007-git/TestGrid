@@ -1,7 +1,7 @@
 {
   "project": "TestGrid",
   "version": 2,
-  "updated_at": "2026-12-03T20:43:52+00:00",
+  "updated_at": "2026-12-03T21:55:15+00:00",
   "prds": {
     "PRD-00": {
       "title": "Product definition, ADRs and delivery governance",
@@ -388,7 +388,7 @@
     "PRD-09": {
       "title": "Executor abstraction and BrowserStack Automate adapter (live run optional)",
       "filename": "prds/PRD-09-browserstack-adapter.md",
-      "status": "in_progress",
+      "status": "done",
       "deps": [
         "PRD-08"
       ],
@@ -426,7 +426,7 @@
           "done": true
         }
       },
-      "evidence": null,
+      "evidence": "docs/evidence/PRD-09.md",
       "blocker": null
     },
     "PRD-10": {
