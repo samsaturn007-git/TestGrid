@@ -5,7 +5,8 @@
 #   after_claim: the worker SIGKILLs itself right after the claim. The restarted worker's claim
 #     of the redelivered message answers 409; the lease runs out, the reaper abandons attempt 1
 #     and attempt 2 runs to PASSED.
-# Needs TESTGRID_PROFILE=local in .env (the fault points are refused otherwise).
+# Needs TESTGRID_PROFILE=local in .env; the worker gets TESTGRID_CHAOS=enabled while a fault point
+# is armed (the chaos gate, CONFLICT_REGISTER N46).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 COMPOSE=(docker compose -f infra/compose/compose.yaml --env-file .env)
@@ -16,7 +17,8 @@ sql() {
   "${COMPOSE[@]}" exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At -F" | " -v ON_ERROR_STOP=1 -c "$1"' sh "$1"
 }
 worker_with() {
-  TG_FAULT_WORKER="$1" "${COMPOSE[@]}" up -d --force-recreate --no-deps --wait worker >/dev/null 2>&1
+  local chaos=""; [ -n "$1" ] && chaos=enabled
+  TESTGRID_CHAOS="$chaos" TG_FAULT_WORKER="$1" "${COMPOSE[@]}" up -d --force-recreate --no-deps --wait worker >/dev/null 2>&1
 }
 worker_state() {
   docker inspect -f '{{.State.Status}} {{.State.ExitCode}}' "$("${COMPOSE[@]}" ps -aq worker | head -1)"
