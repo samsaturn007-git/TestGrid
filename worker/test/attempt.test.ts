@@ -24,6 +24,7 @@ function claim(mode: NonNullable<Claim['fixture']>['mode'], seed = 42): Claim {
     engine: 'chromium',
     executor: 'LOCAL',
     profileKey: null,
+    cloudBudget: null,
     caseKeys: [
       'add-to-cart',
       'apply-coupon',

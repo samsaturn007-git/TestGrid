@@ -18,6 +18,8 @@ export interface TargetSpec {
 
 export interface ExecutionContext {
   claim: Claim;
+  /** The delivery's trace, for any API call the executor makes (PRD-09: external sessions). */
+  traceId?: string;
   /** Uploads the attempt's evidence under the lease, before the completion (PRD-06). */
   onEvidence?: EvidenceHook;
 }

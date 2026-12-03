@@ -1,3 +1,5 @@
+import { appendFileSync } from 'node:fs';
+import path from 'node:path';
 import { expect, test as base } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { parseFixtureEnv } from './fixture-env.ts';
@@ -17,7 +19,7 @@ const CANARY = /^[A-Za-z0-9._-]{16,128}$/.test(process.env.TG_CANARY ?? '')
  * each try deterministically: the same TG_FIXTURE_SEED always gives the same
  * late/on-time pattern across retries (AUTOMATION_FLAKE).
  */
-export const test = base.extend<{ fixtureSession: void }>({
+const shopTest = base.extend<{ fixtureSession: void }>({
   fixtureSession: [
     async ({ context }, use, testInfo) => {
       const res = await context.request.post('/__fixture/session', {
@@ -43,6 +45,51 @@ export const test = base.extend<{ fixtureSession: void }>({
     { auto: true },
   ],
 });
+
+// PRD-09 FR-4: on a BrowserStack run the cloud executor names a file here; after each test the
+// fixture asks BrowserStack for the session's ids (`browserstack_executor: getSessionDetails`,
+// docs/integrations/browserstack.md §4) and appends them as one JSON line. Never set for a local
+// run, so local tests don't get this fixture at all. A failure here never fails the test.
+const SESSIONS_FILE = process.env.TG_BROWSERSTACK_SESSIONS_FILE;
+const HEX40 = /^[0-9a-f]{40}$/;
+
+export const test: typeof shopTest =
+  SESSIONS_FILE !== undefined && path.isAbsolute(SESSIONS_FILE)
+    ? shopTest.extend<{ browserstackSession: void }>({
+        browserstackSession: [
+          async ({ page }, use) => {
+            await use();
+            try {
+              const raw = await page.evaluate(
+                () => {},
+                `browserstack_executor: ${JSON.stringify({ action: 'getSessionDetails' })}`,
+              );
+              const details = JSON.parse(String(raw)) as {
+                hashed_id?: unknown;
+                build_hashed_id?: unknown;
+              };
+              if (
+                typeof details.hashed_id === 'string' &&
+                typeof details.build_hashed_id === 'string' &&
+                HEX40.test(details.hashed_id) &&
+                HEX40.test(details.build_hashed_id)
+              ) {
+                appendFileSync(
+                  SESSIONS_FILE,
+                  JSON.stringify({
+                    hashed_id: details.hashed_id,
+                    build_hashed_id: details.build_hashed_id,
+                  }) + '\n',
+                );
+              }
+            } catch {
+              console.warn('[browserstack] could not read the session details');
+            }
+          },
+          { auto: true },
+        ],
+      })
+    : shopTest;
 
 export { expect };
 

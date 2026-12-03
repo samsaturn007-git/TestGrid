@@ -34,6 +34,14 @@ export const Claim = z.strictObject({
     .max(64)
     .nullable()
     .default(null),
+  // PRD-09 budget guard (N45): today's BrowserStack sessions, this one included, and the cap.
+  cloudBudget: z
+    .strictObject({
+      sessionsToday: z.number().int().min(0),
+      maxPerDay: z.number().int().min(0),
+    })
+    .nullable()
+    .default(null),
   caseKeys: z.array(z.string().regex(KEY).max(64)).min(1).max(500),
   fixture: z.strictObject({ mode: FIXTURE_MODE, seed: z.number().int().min(0) }).nullable(),
   timeoutMs: z.number().int().min(1000),

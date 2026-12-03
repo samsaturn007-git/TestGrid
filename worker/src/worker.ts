@@ -193,7 +193,7 @@ async function runAttempt(deps: DeliveryDeps, claim: Claim, traceId: string): Pr
     const executor = pickExecutor(executors, target);
     if (!executor) log.error(target, 'no executor on this worker supports the claimed target');
     completion = executor
-      ? await executor.execute({ claim, onEvidence: evidence }, abort.signal)
+      ? await executor.execute({ claim, onEvidence: evidence, traceId }, abort.signal)
       : unsupported(target);
   } finally {
     clearInterval(heartbeat);
