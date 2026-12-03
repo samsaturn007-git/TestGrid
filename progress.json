@@ -1,7 +1,7 @@
 {
   "project": "TestGrid",
   "version": 2,
-  "updated_at": "2026-12-03T19:27:28+00:00",
+  "updated_at": "2026-12-03T19:46:06+00:00",
   "prds": {
     "PRD-00": {
       "title": "Product definition, ADRs and delivery governance",
@@ -419,7 +419,7 @@
         },
         "T6": {
           "label": "Add UI profile selector, cloud badge, session links and error messages.",
-          "done": false
+          "done": true
         },
         "T7": {
           "label": "Record live evidence if credentials exist; otherwise mark the live path unverified.",
