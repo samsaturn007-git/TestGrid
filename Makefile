@@ -18,7 +18,7 @@ FIXTURE_SEED ?= 42
 export TG_FIXTURE_MODE := $(FIXTURE_MODE)
 export TG_FIXTURE_SEED := $(FIXTURE_SEED)
 
-.PHONY: help env install up down reset logs ps check format lint typecheck test test-node test-api contracts contracts-check restart-check smoke fixture-checks modes e2e dashboard-e2e kill-check crash-check eval-failures stuck-runs dlq dlq-replay sigterm-check scan-canary doctor health clean
+.PHONY: chaos chaos-all help env install up down reset logs ps check format lint typecheck test test-node test-api contracts contracts-check restart-check smoke fixture-checks modes e2e dashboard-e2e kill-check crash-check eval-failures stuck-runs dlq dlq-replay sigterm-check scan-canary doctor health clean
 
 help: ## List the available commands
 	@awk 'BEGIN {FS = ":.*## "} /^[a-z-]+:.*## / {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -99,6 +99,13 @@ kill-check: ## kill -9 the worker mid-run; attempt 1 ABANDONED and kept, attempt
 
 crash-check: ## Real worker with TG_FAULT after_complete_before_ack and after_claim (PRD-04 AC-3, AC-4)
 	@bash scripts/crash-check.sh
+
+chaos: env ## PRD-10 chaos drills on the local stack (DRILL=d01…|all, REPEAT=10); needs TESTGRID_PROFILE=local
+	TESTGRID_CHAOS=enabled $(COMPOSE) up -d --build --wait --wait-timeout 180
+	node chaos/src/main.ts --drill $(or $(DRILL),all) --repeat $(or $(REPEAT),10)
+
+chaos-all: ## Every chaos drill REPEAT times (default 10): PRD-10 T6
+	$(MAKE) chaos DRILL=all REPEAT=$(or $(REPEAT),10)
 
 eval-failures: ## Failure classifier vs labelled scenarios; needs a clean stack (make reset, then make up). PRD-07 FR-8
 	node scripts/eval-failures.ts $(EVAL_ARGS)
