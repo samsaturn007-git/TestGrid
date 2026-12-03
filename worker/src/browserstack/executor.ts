@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -50,33 +50,36 @@ export function resolveSdkCli(workerRoot: string): string | null {
 }
 
 /**
- * A Playwright config for one attempt's own folder that re-exports the worker's config with every
- * `testDir` made absolute. Found live (PRD-09 T7): the SDK writes `browserstackSetupConfig.json`
- * (and temporary configs) into the project folder of the config it is given, and the worker root
- * is read-only; given this copy, it writes beside the copy instead. Tests, support files and
- * `node_modules` still resolve from the worker root, exactly as in a local run.
- */
-/**
  * Added to the suite timeout for a cloud attempt only. Found live (PRD-09 T7): the SDK spends
  * about 25 s on its own setup and starting the BrowserStack Local tunnel before the first test,
  * and that time is not the suite's.
  */
 export const CLOUD_STARTUP_MS = 60_000;
 
+/** The folder the suites live in, relative to the worker root (and to the attempt folder). */
+export const SUITES_DIR = 'suites';
+
+/**
+ * A Playwright config for one attempt's own folder that re-exports the worker's config.
+ *
+ * Found live (PRD-09 T7): the SDK writes its own files beside the config it is given (the worker
+ * root is read-only), and rebuilds the projects and their test files relative to that config's
+ * folder; with the tests outside it, its rewrite found none. So the attempt folder is laid out
+ * like an ordinary project: a copy of the worker's `suites`, a link to its `node_modules`, and a
+ * config that keeps the original relative `testDir`. Only the browser projects are kept (not the demo shop's
+ * fixture checks), with one Playwright worker, since each worker is its own BrowserStack session
+ * (budget, N45).
+ */
 export function wrapperConfig(realConfigPath: string): string {
-  const root = path.dirname(realConfigPath);
   return [
     '// Generated per attempt by the BrowserStack executor; deleted with the attempt folder.',
-    "import path from 'node:path';",
     `import base from ${JSON.stringify(realConfigPath)};`,
-    `const root = ${JSON.stringify(root)};`,
-    'const abs = (dir) => (dir ? path.resolve(root, dir) : dir);',
+    `const suites = ${JSON.stringify('./' + SUITES_DIR)};`,
     'export default {',
     '  ...base,',
-    '  ...(base.testDir ? { testDir: abs(base.testDir) } : {}),',
-    '  // One Playwright worker: each worker is its own BrowserStack session (budget, N45).',
+    '  testDir: suites,',
     '  workers: 1,',
-    '  projects: (base.projects ?? []).map((p) => (p.testDir ? { ...p, testDir: abs(p.testDir) } : p)),',
+    '  projects: (base.projects ?? []).filter((p) => p.testDir === suites),',
     '};',
     '',
   ].join('\n');
@@ -201,14 +204,15 @@ export class BrowserStackExecutor implements Executor {
     });
     writeFileSync(configPath, wrapperConfig(this.#deps.attemptDeps.configPath));
     writeFileSync(path.join(dir, 'package.json'), '{"private":true,"type":"module"}\n');
-    // Found live (T7): the SDK starts Playwright with `npx playwright` from this folder. The link
-    // makes npx find the worker's pinned Playwright; npm's offline mode (below) makes sure nothing
-    // is ever fetched from the registry instead.
-    symlinkSync(
-      path.join(this.#deps.attemptDeps.workerRoot, 'node_modules'),
-      path.join(dir, 'node_modules'),
-      'dir',
-    );
+    // Found live (T7): the SDK starts Playwright with `npx playwright` from this folder, and finds
+    // the tests relative to it. The node_modules link makes npx find the worker's pinned
+    // Playwright, the suites copy puts the tests under this folder, and npm's offline mode (below)
+    // makes sure nothing is ever fetched instead.
+    const root = this.#deps.attemptDeps.workerRoot;
+    symlinkSync(path.join(root, 'node_modules'), path.join(dir, 'node_modules'), 'dir');
+    // A copy, not a link: Playwright resolves a linked testDir to its real path, which would put
+    // the tests outside this folder again.
+    cpSync(path.join(root, SUITES_DIR), path.join(dir, SUITES_DIR), { recursive: true });
     let completion: Completion;
     try {
       completion = await (this.#deps.run ?? executeAttempt)(

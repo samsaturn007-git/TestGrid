@@ -128,7 +128,8 @@ no leaks found
 
 ## Known limitations and deferred improvements
 
-- **Open:** the SDK's rewrite of the wrapper config finds no tests (attempt 4). Until it is fixed, a cloud run ends `INFRA_ERROR` without a session.
+- **Not yet seen live:** attempt 4's "No tests found". The likely cause (the SDK finds tests relative to the config's folder, and the wrapper pointed outside it) is fixed in the follow-up commit by copying `suites` into the attempt folder; offline in the image the layout lists exactly the 6 tests, but only a live run can confirm the SDK accepts it.
+- Failure frames of a cloud attempt point into the attempt's copy of `suites`, outside the worker root, so `errorFrames` are dropped for cloud attempts and their fingerprints are less specific.
 - The SDK uploads test events to BrowserStack's Observability by default ("Project and debug logs are captured by default"); turning it off is untested.
 - The daily budget counts claimed attempts, not BrowserStack sessions; a retried test can restart the Playwright worker and open a second session within one attempt.
 - Each new `worker-cloud` container downloads the Local binary again (tmpfs `HOME`), with no checksum.

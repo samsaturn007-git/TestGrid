@@ -192,6 +192,7 @@ describe('BrowserStackExecutor', () => {
       cwd: string;
       npmOffline: string | null;
       nodeModulesLinked: boolean;
+      suitesCopied: boolean;
       configDirFiles: { dir: string; wrapper: string | null; packageJson: boolean };
     };
     assert.deepEqual(seen.argv.slice(0, 2), ['playwright', 'test']);
@@ -207,6 +208,12 @@ describe('BrowserStackExecutor', () => {
     // T7: `npx playwright` finds the worker's pinned Playwright, and npm never fetches anything.
     assert.ok(seen.nodeModulesLinked, 'node_modules is linked into the attempt folder');
     assert.equal(seen.npmOffline, 'true');
+    // T7: the tests live under the config's folder (a copy; Playwright resolves links).
+    assert.ok(seen.suitesCopied, 'suites is copied into the attempt folder');
+    assert.ok(
+      seen.configDirFiles.wrapper?.includes('testDir: suites,'),
+      seen.configDirFiles.wrapper ?? '',
+    );
     assert.ok(
       seen.configDirFiles.wrapper?.includes('workers: 1,'),
       'one Playwright worker, one session',

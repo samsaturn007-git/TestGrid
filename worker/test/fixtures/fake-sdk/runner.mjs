@@ -2,7 +2,14 @@
 // test …` the way the cloud executor launches `browserstack-node-sdk playwright test …`. It records
 // what it was given (argv, the browserstack.yml it found in cwd, which credentials were present),
 // writes one session line as the spec support would, then replays a recorded Playwright report.
-import { appendFileSync, copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  copyFileSync,
+  existsSync,
+  lstatSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
 import path from 'node:path';
 
 const out = process.env.PLAYWRIGHT_JSON_OUTPUT_FILE;
@@ -18,6 +25,9 @@ writeFileSync(
     cwd: process.cwd(),
     npmOffline: process.env.npm_config_offline ?? null,
     nodeModulesLinked: existsSync(path.join(process.cwd(), 'node_modules', '@playwright', 'test')),
+    suitesCopied:
+      existsSync(path.join(process.cwd(), 'suites', 'checkout-smoke.spec.ts')) &&
+      !lstatSync(path.join(process.cwd(), 'suites')).isSymbolicLink(),
     // PRD-09 T7: the real SDK writes beside the config it is given; record what is there.
     configDirFiles: (() => {
       const arg = process.argv.find((a) => a.startsWith('--config='));
