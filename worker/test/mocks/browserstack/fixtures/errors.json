@@ -1,0 +1,8 @@
+{
+  "unauthorized": {
+    "message": "Unauthorized"
+  },
+  "buildNotFound": {
+    "message": "Build b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0x does not exist. Please check the build id and try again."
+  }
+}

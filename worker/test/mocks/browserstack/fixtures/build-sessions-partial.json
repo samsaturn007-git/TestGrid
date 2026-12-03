@@ -1,0 +1,42 @@
+[
+  {
+    "automation_session": {
+      "name": "checkout-smoke cart-total 1",
+      "duration": 41,
+      "os": "Windows",
+      "os_version": "11",
+      "browser_version": "131.0",
+      "browser": "chrome",
+      "device": null,
+      "status": "done",
+      "hashed_id": "5e55100100000000000000000000000000000000",
+      "reason": "CLIENT_STOPPED_SESSION",
+      "build_name": "testgrid-run-0001",
+      "project_name": "testgrid",
+      "build_hashed_id": "b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0",
+      "test_priority": null,
+      "logs": "https://automate.browserstack.com/builds/b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0/sessions/5e55100100000000000000000000000000000000/logs",
+      "browser_url": "https://automate.browserstack.com/builds/b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0/sessions/5e55100100000000000000000000000000000000",
+      "public_url": "https://automate.browserstack.com/builds/b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0/sessions/5e55100100000000000000000000000000000000?auth_token=FAKE-PUBLIC-TOKEN-must-never-be-kept",
+      "video_url": "https://automate.browserstack.com/sessions/5e55100100000000000000000000000000000000/video"
+    }
+  },
+  {
+    "automation_session": {
+      "name": null,
+      "duration": null,
+      "os": "OS X",
+      "os_version": "Sequoia",
+      "browser_version": null,
+      "browser": "playwright-webkit",
+      "device": null,
+      "status": "running",
+      "hashed_id": "5e55100200000000000000000000000000000000",
+      "reason": null,
+      "build_name": "testgrid-run-0001",
+      "project_name": "testgrid",
+      "build_hashed_id": "b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0",
+      "test_priority": null
+    }
+  }
+]

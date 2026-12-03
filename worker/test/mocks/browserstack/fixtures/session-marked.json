@@ -1,0 +1,18 @@
+{
+  "automation_session": {
+    "name": "checkout-smoke cart-total 1",
+    "duration": 41,
+    "os": "Windows",
+    "os_version": "11",
+    "browser_version": "131.0",
+    "browser": "chrome",
+    "device": null,
+    "status": "passed",
+    "hashed_id": "5e55100100000000000000000000000000000000",
+    "reason": "all cases passed",
+    "build_name": "testgrid-run-0001",
+    "project_name": "testgrid",
+    "build_hashed_id": "b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0",
+    "test_priority": null
+  }
+}
