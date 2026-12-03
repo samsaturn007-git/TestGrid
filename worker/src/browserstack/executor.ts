@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -47,6 +47,39 @@ export function resolveSdkCli(workerRoot: string): string | null {
     }
   }
   return null;
+}
+
+/**
+ * A Playwright config for one attempt's own folder that re-exports the worker's config with every
+ * `testDir` made absolute. Found live (PRD-09 T7): the SDK writes `browserstackSetupConfig.json`
+ * (and temporary configs) into the project folder of the config it is given, and the worker root
+ * is read-only; given this copy, it writes beside the copy instead. Tests, support files and
+ * `node_modules` still resolve from the worker root, exactly as in a local run.
+ */
+/**
+ * Added to the suite timeout for a cloud attempt only. Found live (PRD-09 T7): the SDK spends
+ * about 25 s on its own setup and starting the BrowserStack Local tunnel before the first test,
+ * and that time is not the suite's.
+ */
+export const CLOUD_STARTUP_MS = 60_000;
+
+export function wrapperConfig(realConfigPath: string): string {
+  const root = path.dirname(realConfigPath);
+  return [
+    '// Generated per attempt by the BrowserStack executor; deleted with the attempt folder.',
+    "import path from 'node:path';",
+    `import base from ${JSON.stringify(realConfigPath)};`,
+    `const root = ${JSON.stringify(root)};`,
+    'const abs = (dir) => (dir ? path.resolve(root, dir) : dir);',
+    'export default {',
+    '  ...base,',
+    '  ...(base.testDir ? { testDir: abs(base.testDir) } : {}),',
+    '  // One Playwright worker: each worker is its own BrowserStack session (budget, N45).',
+    '  workers: 1,',
+    '  projects: (base.projects ?? []).map((p) => (p.testDir ? { ...p, testDir: abs(p.testDir) } : p)),',
+    '};',
+    '',
+  ].join('\n');
 }
 
 function refuse(message: string): Completion {
@@ -157,18 +190,29 @@ export class BrowserStackExecutor implements Executor {
       );
     }
 
-    // The SDK reads browserstack.yml from its working directory: this attempt's own folder, so
-    // the worker root stays read-only and nothing outlives the attempt. Playwright gets the
-    // absolute config path, so the suites resolve exactly as in a local run.
+    // The SDK reads browserstack.yml from its working directory and writes its own files beside
+    // the Playwright config: both are this attempt's folder, so the worker root stays read-only
+    // and nothing outlives the attempt. The wrapper config keeps every path on the worker root.
     const dir = mkdtempSync(path.join(tmpdir(), 'tg-bs-'));
     const sessionsFile = path.join(dir, 'sessions.jsonl');
+    const configPath = path.join(dir, 'playwright.config.ts');
     writeFileSync(path.join(dir, 'browserstack.yml'), browserstackYml(profile, claim.runId), {
       mode: 0o600,
     });
+    writeFileSync(configPath, wrapperConfig(this.#deps.attemptDeps.configPath));
+    writeFileSync(path.join(dir, 'package.json'), '{"private":true,"type":"module"}\n');
+    // Found live (T7): the SDK starts Playwright with `npx playwright` from this folder. The link
+    // makes npx find the worker's pinned Playwright; npm's offline mode (below) makes sure nothing
+    // is ever fetched from the registry instead.
+    symlinkSync(
+      path.join(this.#deps.attemptDeps.workerRoot, 'node_modules'),
+      path.join(dir, 'node_modules'),
+      'dir',
+    );
     let completion: Completion;
     try {
       completion = await (this.#deps.run ?? executeAttempt)(
-        claim,
+        { ...claim, timeoutMs: claim.timeoutMs + CLOUD_STARTUP_MS },
         {
           ...this.#deps.attemptDeps,
           cliPath: sdk,
@@ -177,9 +221,11 @@ export class BrowserStackExecutor implements Executor {
             BROWSERSTACK_USERNAME: credentials.username,
             BROWSERSTACK_ACCESS_KEY: credentials.accessKey,
             TG_BROWSERSTACK_SESSIONS_FILE: sessionsFile,
+            npm_config_offline: 'true',
           },
           secrets: [...this.#deps.attemptDeps.secrets, credentials.accessKey],
           runCwd: dir,
+          configPath,
         },
         signal,
         ctx.onEvidence,

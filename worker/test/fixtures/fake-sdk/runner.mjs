@@ -15,6 +15,20 @@ writeFileSync(
     username: process.env.BROWSERSTACK_USERNAME ?? null,
     hasAccessKey: Boolean(process.env.BROWSERSTACK_ACCESS_KEY),
     sessionsFile: process.env.TG_BROWSERSTACK_SESSIONS_FILE ?? null,
+    cwd: process.cwd(),
+    npmOffline: process.env.npm_config_offline ?? null,
+    nodeModulesLinked: existsSync(path.join(process.cwd(), 'node_modules', '@playwright', 'test')),
+    // PRD-09 T7: the real SDK writes beside the config it is given; record what is there.
+    configDirFiles: (() => {
+      const arg = process.argv.find((a) => a.startsWith('--config='));
+      if (!arg) return null;
+      const config = arg.slice('--config='.length);
+      return {
+        dir: path.dirname(config),
+        wrapper: existsSync(config) ? readFileSync(config, 'utf8') : null,
+        packageJson: existsSync(path.join(path.dirname(config), 'package.json')),
+      };
+    })(),
   }),
 );
 if (process.env.TG_BROWSERSTACK_SESSIONS_FILE) {

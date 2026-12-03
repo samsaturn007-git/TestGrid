@@ -256,11 +256,15 @@ services:
     stop_grace_period: 40s
     <<: *hardening
     read_only: true
-    # HOME is a tmpfs: the BrowserStack Local binary is downloaded there at runtime (N43), so
-    # each new container fetches it again.
+    # HOME is a tmpfs: the BrowserStack Local binary is downloaded at runtime into
+    # ~/.browserstack (N43), so each new container fetches it again. Docker mounts tmpfs noexec,
+    # so that one folder is its own exec tmpfs, while ~/.browserstack/cli, where the SDK puts its
+    # optional "Binary CLI", stays noexec: the SDK then uses its documented direct flow (PRD-09 T7).
     tmpfs:
       - /tmp
       - /home/pwuser:uid=1001,gid=1001,mode=0700
+      - /home/pwuser/.browserstack:uid=1001,gid=1001,mode=0700,exec
+      - /home/pwuser/.browserstack/cli:uid=1001,gid=1001,mode=0700,noexec
     # internal: the API and demo-shop. cloud-egress: BrowserStack's REST API, hub and tunnel.
     networks: [internal, cloud-egress]
     mem_limit: 1024m

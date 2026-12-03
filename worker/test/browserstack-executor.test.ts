@@ -18,6 +18,7 @@ import { executeAttempt } from '../src/attempt.ts';
 import {
   BrowserStackExecutor,
   browserstackYml,
+  CLOUD_STARTUP_MS,
   readSessions,
   resolveSdkCli,
 } from '../src/browserstack/executor.ts';
@@ -78,6 +79,7 @@ function setup(overrides: Partial<ConstructorParameters<typeof BrowserStackExecu
   const recorded: unknown[] = [];
   const marked: unknown[] = [];
   const seenDeps: AttemptDeps[] = [];
+  const seenTimeouts: number[] = [];
   let sdkReport: Record<string, unknown> | null = null;
   const executor = new BrowserStackExecutor({
     attemptDeps,
@@ -99,6 +101,7 @@ function setup(overrides: Partial<ConstructorParameters<typeof BrowserStackExecu
     sdkCliPath: FAKE_SDK,
     run: async (c, deps, signal, onEvidence) => {
       seenDeps.push(deps);
+      seenTimeouts.push(c.timeoutMs);
       const result = await executeAttempt(c, { ...deps, onSpawn: () => {} }, signal, onEvidence);
       return result;
     },
@@ -109,6 +112,7 @@ function setup(overrides: Partial<ConstructorParameters<typeof BrowserStackExecu
     recorded,
     marked,
     seenDeps,
+    seenTimeouts,
     sdk: () => sdkReport,
     capture: (file: string) => {
       sdkReport = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
@@ -139,7 +143,7 @@ describe('BrowserStackExecutor', () => {
   });
 
   it('runs the SDK around the same Playwright command, records the session once and marks it', async () => {
-    const { executor, recorded, marked, seenDeps } = setup();
+    const { executor, recorded, marked, seenDeps, seenTimeouts } = setup();
     const done = await executor.execute({ claim: claim(), traceId: 't'.repeat(32) }, signal);
     assert.equal(done.status, 'COMPLETED_WITH_RESULTS');
     assert.ok(!done.caseResults.some((c) => c.status === 'FAILED' || c.status === 'TIMED_OUT'));
@@ -151,6 +155,8 @@ describe('BrowserStackExecutor', () => {
     assert.equal(deps.extraEnv?.BROWSERSTACK_USERNAME, USER);
     assert.equal(deps.extraEnv?.BROWSERSTACK_ACCESS_KEY, KEY);
     assert.ok(deps.secrets.includes(KEY), 'the access key is redacted from every output');
+    // T7: the SDK's setup and the tunnel get their own allowance on top of the suite timeout.
+    assert.deepEqual(seenTimeouts, [claim().timeoutMs + CLOUD_STARTUP_MS]);
 
     assert.deepEqual(recorded, [
       {
@@ -183,12 +189,30 @@ describe('BrowserStackExecutor', () => {
       yml: string | null;
       username: string | null;
       hasAccessKey: boolean;
+      cwd: string;
+      npmOffline: string | null;
+      nodeModulesLinked: boolean;
+      configDirFiles: { dir: string; wrapper: string | null; packageJson: boolean };
     };
     assert.deepEqual(seen.argv.slice(0, 2), ['playwright', 'test']);
     assert.ok(seen.argv.includes('--project=chromium'), seen.argv.join(' '));
     assert.equal(seen.yml, browserstackYml(profiles[0]!, claim().runId));
     assert.equal(seen.username, USER);
     assert.equal(seen.hasAccessKey, true);
+    // T7: the SDK gets a wrapper config in its own (writable) folder, never the worker root's.
+    // Same folder (cwd is the realpath; the folder itself is gone after the attempt).
+    assert.equal(path.basename(seen.configDirFiles.dir), path.basename(seen.cwd));
+    assert.match(path.basename(seen.cwd), /^tg-bs-/);
+    assert.ok(seen.configDirFiles.packageJson);
+    // T7: `npx playwright` finds the worker's pinned Playwright, and npm never fetches anything.
+    assert.ok(seen.nodeModulesLinked, 'node_modules is linked into the attempt folder');
+    assert.equal(seen.npmOffline, 'true');
+    assert.ok(
+      seen.configDirFiles.wrapper?.includes('workers: 1,'),
+      'one Playwright worker, one session',
+    );
+    const realConfig = JSON.stringify(path.join(DEFAULT_WORKER_ROOT, 'playwright.config.ts'));
+    assert.ok(seen.configDirFiles.wrapper?.includes(realConfig), seen.configDirFiles.wrapper ?? '');
   });
 
   it('writes only documented keys, profile values and the run id into browserstack.yml', () => {
