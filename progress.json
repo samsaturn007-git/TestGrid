@@ -1,7 +1,7 @@
 {
   "project": "TestGrid",
   "version": 2,
-  "updated_at": "2026-12-03T19:46:06+00:00",
+  "updated_at": "2026-12-03T20:43:52+00:00",
   "prds": {
     "PRD-00": {
       "title": "Product definition, ADRs and delivery governance",
@@ -423,7 +423,7 @@
         },
         "T7": {
           "label": "Record live evidence if credentials exist; otherwise mark the live path unverified.",
-          "done": false
+          "done": true
         }
       },
       "evidence": null,
