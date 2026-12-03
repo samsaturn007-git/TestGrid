@@ -35,8 +35,8 @@ test.describe('dashboard end to end (PRD-05)', () => {
       await page.getByRole('button', { name: 'New run' }).click();
       const dialog = page.getByRole('dialog', { name: 'New run' });
       await dialog.getByLabel('Suite').selectOption('checkout-smoke');
-      await dialog.getByRole('checkbox', { name: 'firefox' }).uncheck();
-      await dialog.getByRole('checkbox', { name: 'webkit' }).uncheck();
+      await dialog.getByRole('checkbox', { name: 'firefox', exact: true }).uncheck();
+      await dialog.getByRole('checkbox', { name: 'webkit', exact: true }).uncheck();
       await dialog.getByRole('radio', { name: new RegExp(`^${mode}`) }).check();
       await dialog.getByRole('button', { name: 'Start run' }).click();
 
