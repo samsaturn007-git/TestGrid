@@ -1,7 +1,7 @@
 {
   "project": "TestGrid",
   "version": 2,
-  "updated_at": "2026-12-07T16:41:49+00:00",
+  "updated_at": "2026-12-07T17:23:02+00:00",
   "prds": {
     "PRD-00": {
       "title": "Product definition, ADRs and delivery governance",
@@ -487,7 +487,7 @@
         },
         "T2": {
           "label": "Implement FIFO and LPT_AGING schedulers with a documented max-wait bound.",
-          "done": false
+          "done": true
         },
         "T3": {
           "label": "Unit/property tests: ordering, starvation bound, cap and lease invariants unchanged, priority inversion.",
