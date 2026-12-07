@@ -39,4 +39,31 @@ On macOS, `make chaos` runs the runner under `caffeinate -i`, so the Mac doesn't
 
 D7 uses `docker pause` rather than `kill -s SIGSTOP`: the worker's PID 1 is `tini` (Compose `init: true`), and a stopped `tini` would leave the worker itself running.
 
-The I1–I9 validator and the scoreboard files arrive in T4.
+## Invariants (FR-3)
+
+`src/validate.ts` checks I1–I9 (ARCHITECTURE §5) against the whole database, **before** every iteration (after the reset) and **after** its teardown. Each check returns `{invariant, ok, violatingRows}`, and a violating row names the run, target or attempt involved. An iteration passes only if the drill's own checks pass **and** every invariant holds afterwards. A violation that was already there shows up in the "before" result, so it isn't blamed on the drill.
+
+| | What is checked |
+|---|---|
+| I1 | no target has two `CLAIMED`/`RUNNING` attempts |
+| I2 | no terminal run, target or attempt changed status during the drill (snapshot compared); no target or run finished twice (events); `finished_at` is set exactly when the status is terminal |
+| I3 | attempt numbers are 1..n per target, without gaps |
+| I4 | a `PASSED`/`FAILED`/`TIMED_OUT` target has exactly one attempt with that status; no case results on an `ABANDONED` attempt |
+| I5 | active attempts ≤ `global_max_sessions` (sampled) |
+| I6 | every run's stored status equals the truth table of its targets (contracts §2.3, the same rule as `RunAggregate`) |
+| I7 | no dispatch row left unpublished for 2 minutes; every open dispatched target has its dispatch row |
+| I8 | no unfinished run past `max_attempts × (lease_ttl + 60 s) + suite timeout`. This is stricter than I8's wording: a run listed by the stuck-runs query still fails here |
+| I9 | no quality `PASS` with a required target missing or `INFRA_ERROR` |
+
+`make chaos-selftest` proves each check can fail. It copies the database into a throwaway database (`tg_chaos_selftest`) and checks the copy is clean. It then plants one violation per invariant in the copy, with triggers bypassed and the I1 unique index dropped (in the copy only), asserts that every check flags its own planted row, and drops the copy. The stack's own data is only read.
+
+## Report (FR-4, FR-5)
+
+Every `make chaos` writes `docs/evidence/chaos/<date>/` (`<date>-2`, `-3`… for later runs that day):
+
+- `scoreboard.md`: passes per drill, invariant results, whether every repeat gave the same invariant result (AC-4), median and max recovery time, each failure with its cause, and the environment (CPU, RAM, OS, Node, Docker, commit, timings);
+- `results.json`: everything above, plus every iteration's checks and its invariants before and after;
+- `iterations/<drill>/<n>/`:
+  - `log.txt`: the runner's lines, plus the API and worker log lines that mention the iteration's runs or attempts;
+  - `timeline.json`: the runs' events, `FAULT_INJECTED` included;
+  - `invariants.json`.

@@ -15,3 +15,6 @@ packages/contracts/src/api.ts
 
 # Recorded Playwright reports are kept byte-for-byte (one is deliberately truncated).
 worker/test/fixtures/
+
+# Written by the chaos runner (PRD-10 FR-5); raw evidence kept exactly as written.
+docs/evidence/chaos/
