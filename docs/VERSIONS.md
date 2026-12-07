@@ -125,6 +125,12 @@ Source: `https://registry.npmjs.org/<name>` (`dist-tags.latest`, `time.modified`
 
 Source: `npm view browserstack-node-sdk@1.81.0`, `npm view browserstack-local`; the docs read are listed in `docs/integrations/browserstack.md`.
 
+### 1.7 PRD-11 test libraries (checked 2026-12-07)
+
+| Component | Pin | Source and note |
+|---|---|---|
+| jqwik | **not used** | Maven Central `latest` is 1.10.2 (2026-10-10), built against JUnit Platform 1.14; this repo runs JUnit 6.0.3 (Boot 4.1.2 BOM). Since 1.10 the project's user guide says it is not meant for AI coding agents. Property tests use the in-repo `PropertyCheck` harness instead (CONFLICT_REGISTER N60). |
+
 ## 2. Development machine (measured 2026-11-19)
 
 | Item | Value | How measured |

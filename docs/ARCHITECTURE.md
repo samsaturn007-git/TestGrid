@@ -107,18 +107,40 @@ While x waits, every tick fills every free slot, otherwise x would be picked. So
 - **The weight is the knob.** A larger `w` shrinks Δ towards FIFO. A smaller `w` widens it towards pure LPT, which packs the makespan better but makes short targets wait longer.
 - **Example:** with `P_MAX` = 30 s (an XL target) and `w = 1`, nothing that arrives more than 30 s after x goes first.
 
-**Tested.** `LptAgingSchedulerTest.everyTargetStartsWithinTheDocumentedBound` simulates the dispatcher event by event, with τ = 0. It uses 300 seeded workloads with:
+**Tested (PRD-11 T3).** `SchedulerPropertiesTest` runs properties through `PropertyCheck`, a seeded plain-JUnit harness with shrinking (CONFLICT_REGISTER N60), against `DispatchModel`, a model of this dispatcher. Each simulated workload has:
 
 - 1–4 slots;
-- `w` ∈ {0.25, 0.5, 1, 2, 4};
-- heavy-tailed predictions, some missing;
+- a window from the cap to the cap + 8;
+- ticks on every event (τ = 0) or on a 250 ms, 1 s or 5 s timer alone;
+- dyadic weights from 1/64 to 16;
+- predictions that are missing, a duration class, or arbitrary;
 - real durations ±50 % off the prediction.
 
-It checks `c·W_x ≤ R_x + Σ_{S_x} d_j` for every target, and that no target from beyond `a_x + Δ_x` starts before x. T3 restates both as jqwik properties.
+The properties:
+
+- **Order:** `select` returns the first `free` of the documented total order, for both policies, and that order never changes while targets wait.
+- **The bound:** `c·W_x ≤ c·τ + R_x + Σ_{S_x}(d_j + τ)` holds for every target, nothing from beyond `a_x + Δ_x` starts before x, and the slots in use never exceed c.
+- **No priority inversion:** no tick releases a target while a better-ranked one in the window waits, and no free slot is left while the window has targets.
+- **SCHED-002:** with no history the prediction is deterministic (case order and map type don't matter), and the bound holds on those predictions.
+
+Planting a bug shows the properties have teeth. Each of these fails a property and is shrunk to a 1–5-target counterexample:
+
+- the aging sign flipped;
+- the weight ignored;
+- the tie-break reversed;
+- the τ terms dropped from the bound.
+
+`LptAgingSchedulerTest` keeps the worked examples. `DispatchPolicyInvariantsTest` checks, against PostgreSQL and for both policies:
+
+- the cap, I7 and dispatch generations through a random walk of claims, completions and lost leases;
+- concurrent ticks;
+- lease fencing on a retry.
+
+The window must be at least the cap, otherwise a tick could leave a slot idle while targets wait outside it. 500 ≥ 64 holds.
 
 **Outside the bound:**
 
-- A target skipped because a claim, the reaper or a cancel held its row lock (`SKIP LOCKED`). That wait is one tick.
+- A target skipped because a claim, the reaper or a cancel held its row lock (`SKIP LOCKED`). That wait is one tick. Its slot stays empty for that tick: the dispatcher does not promote the next-ranked target in its place, so a lock never causes a priority inversion (`DispatchPolicyInvariantsTest.aLockedPickKeepsItsSlotRatherThanPromotingAWorseRankedTarget`).
 - Retry backoff (`not_before`). A retried target keeps its `queued_at`, so it ages from its first arrival.
 - Cloud targets, which have their own cap (PRD-09).
 
