@@ -55,3 +55,7 @@ progress.json.tmp
 /gate.json
 /gate-artifacts/
 /gate-scenarios/
+
+# PRD-11 analysis environment (make bench-setup)
+bench/.venv/
+__pycache__/

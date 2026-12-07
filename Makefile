@@ -18,7 +18,7 @@ FIXTURE_SEED ?= 42
 export TG_FIXTURE_MODE := $(FIXTURE_MODE)
 export TG_FIXTURE_SEED := $(FIXTURE_SEED)
 
-.PHONY: bench bench-quick bench-workload bench-workload-check chaos chaos-all chaos-selftest help env install up down reset logs ps check format lint typecheck test test-node test-api contracts contracts-check restart-check smoke fixture-checks modes e2e dashboard-e2e kill-check crash-check eval-failures stuck-runs dlq dlq-replay sigterm-check scan-canary doctor health clean
+.PHONY: bench bench-setup bench-analyze bench-quick bench-workload bench-workload-check chaos chaos-all chaos-selftest help env install up down reset logs ps check format lint typecheck test test-node test-api contracts contracts-check restart-check smoke fixture-checks modes e2e dashboard-e2e kill-check crash-check eval-failures stuck-runs dlq dlq-replay sigterm-check scan-canary doctor health clean
 
 help: ## List the available commands
 	@awk 'BEGIN {FS = ":.*## "} /^[a-z-]+:.*## / {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -114,6 +114,13 @@ chaos-selftest: ## PRD-10 T4: plant one violation per invariant in a throwaway c
 
 chaos-all: ## Every chaos drill REPEAT times (default 10): PRD-10 T6
 	$(MAKE) chaos DRILL=all REPEAT=$(or $(REPEAT),10)
+
+bench-setup: ## PRD-11 FR-7: the analysis venv (bench/.venv) with the pinned matplotlib, wheels only
+	python3 -m venv bench/.venv
+	bench/.venv/bin/pip install --quiet --disable-pip-version-check --only-binary=:all: -r bench/requirements.txt
+
+bench-analyze: ## PRD-11 FR-7: tables and plots from RESULTS_DIR (default: the newest bench/results/*)
+	bench/.venv/bin/python bench/analyze.py $(RESULTS_DIR)
 
 bench-workload: ## PRD-11 FR-5: regenerate the synthetic suites and workload from SEED (default 42); rebuild the stack after
 	node bench/src/workload.ts --seed $(or $(SEED),42)
