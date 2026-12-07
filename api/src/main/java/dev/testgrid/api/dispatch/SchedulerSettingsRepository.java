@@ -2,6 +2,10 @@ package dev.testgrid.api.dispatch;
 
 import dev.testgrid.api.domain.SchedulerPolicy;
 import dev.testgrid.api.internal.InternalApiProperties;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -53,19 +57,72 @@ public class SchedulerSettingsRepository {
     return find().orElseThrow();
   }
 
+  /** The row with its version, for {@code GET /scheduler}; seeds it like {@link #current()}. */
+  public Stored stored() {
+    current();
+    return read("");
+  }
+
+  /**
+   * The row locked against a concurrent {@code PUT /scheduler}, inside the caller's transaction.
+   */
+  public Stored lockForUpdate() {
+    current();
+    return read(" FOR UPDATE");
+  }
+
+  /**
+   * Writes policy, weight and cap, bumps {@code version}. The caller holds {@link #lockForUpdate}.
+   */
+  public Stored update(SchedulerPolicy policy, double agingWeight, int globalMaxSessions) {
+    jdbc.sql(
+            """
+            UPDATE scheduler_settings
+            SET policy = :policy, aging_weight = :w, global_max_sessions = :cap,
+                version = version + 1, updated_at = now()
+            """)
+        .param("policy", policy.name())
+        .param("w", agingWeight)
+        .param("cap", globalMaxSessions)
+        .update();
+    return read("");
+  }
+
+  /** {@link SchedulerSettings} plus the bookkeeping {@code PUT /scheduler} reports. */
+  public record Stored(SchedulerSettings settings, int version, Instant updatedAt) {}
+
+  private Stored read(String lock) {
+    return jdbc.sql(
+            """
+            SELECT global_max_sessions, policy, aging_weight, max_attempts, lease_ttl_s, version,
+                   updated_at
+            FROM scheduler_settings
+            """
+                + lock)
+        .query((rs, i) ->
+            new Stored(
+                settings(rs),
+                rs.getInt("version"),
+                rs.getObject("updated_at", OffsetDateTime.class).toInstant()))
+        .single();
+  }
+
+  private static SchedulerSettings settings(ResultSet rs) throws SQLException {
+    return new SchedulerSettings(
+        rs.getInt("global_max_sessions"),
+        SchedulerPolicy.valueOf(rs.getString("policy")),
+        rs.getDouble("aging_weight"),
+        rs.getInt("max_attempts"),
+        rs.getInt("lease_ttl_s"));
+  }
+
   private Optional<SchedulerSettings> find() {
     return jdbc.sql(
             """
             SELECT global_max_sessions, policy, aging_weight, max_attempts, lease_ttl_s
             FROM scheduler_settings
             """)
-        .query((rs, i) ->
-            new SchedulerSettings(
-                rs.getInt("global_max_sessions"),
-                SchedulerPolicy.valueOf(rs.getString("policy")),
-                rs.getDouble("aging_weight"),
-                rs.getInt("max_attempts"),
-                rs.getInt("lease_ttl_s")))
+        .query((rs, i) -> settings(rs))
         .optional();
   }
 }

@@ -528,6 +528,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/scheduler": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The scheduling policy, aging weight and global session cap in force */
+        get: operations["getScheduler"];
+        /**
+         * Change the policy, aging weight and cap (local profile only)
+         * @description Applies from the next dispatch tick. LPT_AGING needs agingWeight above 0. Audited as SCHEDULER_CHANGED with the reason; sending the settings already in force changes nothing. 403 outside TESTGRID_PROFILE=local, and for any API token, until PRD-12.
+         */
+        put: operations["putScheduler"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/suites/{suiteId}": {
         parameters: {
             query?: never;
@@ -1394,6 +1415,31 @@ export interface components {
             /** @enum {string} */
             status: "QUEUED" | "RUNNING" | "PASSED" | "FAILED" | "TIMED_OUT" | "INFRA_ERROR" | "CANCELLED";
             targets: components["schemas"]["TimelineTarget"][];
+        };
+        SchedulerUpdateRequest: {
+            /** Format: double */
+            agingWeight: number;
+            /** Format: int32 */
+            globalMaxSessions: number;
+            /** @enum {string} */
+            policy: "FIFO" | "LPT_AGING";
+            reason: string;
+        };
+        SchedulerView: {
+            /** Format: double */
+            agingWeight: number;
+            /** Format: int32 */
+            globalMaxSessions: number;
+            /** Format: int32 */
+            leaseTtlSeconds: number;
+            /** Format: int32 */
+            maxAttempts: number;
+            /** @enum {string} */
+            policy: "FIFO" | "LPT_AGING";
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int32 */
+            version: number;
         };
         Sharding: {
             /** @enum {string} */
@@ -2737,6 +2783,68 @@ export interface operations {
             };
             /** @description not-found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getScheduler: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchedulerView"];
+                };
+            };
+        };
+    };
+    putScheduler: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SchedulerUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description The settings now in force */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchedulerView"];
+                };
+            };
+            /** @description validation-failed */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

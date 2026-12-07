@@ -168,6 +168,15 @@ class ApiTokenApiTest extends WorkerApiTestBase {
     assertThat(put.statusCode()).as(put.body()).isEqualTo(403);
     var post = call("POST", quarantinePath, quarantine, "Bearer " + CI);
     assertThat(post.statusCode()).as(post.body()).isEqualTo(403);
+    // PRD-11 N54: nor change who waits.
+    var scheduler =
+        call(
+            "PUT",
+            "/api/v1/scheduler",
+            "{\"policy\":\"FIFO\",\"agingWeight\":0,\"globalMaxSessions\":64,\"reason\":\"ci\"}",
+            "Bearer " + CI);
+    assertThat(scheduler.statusCode()).as(scheduler.body()).isEqualTo(403);
+    assertThat(count("SELECT global_max_sessions FROM scheduler_settings")).isEqualTo(3);
     assertThat(count("SELECT count(*) FROM quality_policies")).isEqualTo(1);
     assertThat(count("SELECT count(*) FROM quarantines")).isZero();
     // The same calls without a token are the dashboard's, open until PRD-12.
