@@ -137,6 +137,7 @@ export async function executeAttempt(
         suite: loaded.suite,
         engine: claim.engine,
         caseKeys: claim.caseKeys,
+        shard: claim.shard,
         configPath: deps.configPath,
         outputDir: path.join(dir, 'output'),
       });
@@ -166,7 +167,14 @@ export async function executeAttempt(
     const outputDir = path.join(dir, 'output');
     const { completion, cases } = outcome.stoppedBy
       ? { completion: STOPPED[outcome.stoppedBy](claim.timeoutMs), cases: [] }
-      : fromReport(claim, outcome, reportFile, deps.secrets, deps.workerRoot);
+      : fromReport(
+          claim,
+          outcome,
+          reportFile,
+          deps.secrets,
+          deps.workerRoot,
+          loaded.suite.cases.map((c) => c.caseKey),
+        );
     if (onEvidence) {
       try {
         await onEvidence({ outputDir, cases, logTail: outcome.logTail }, completion);
@@ -186,8 +194,9 @@ function fromReport(
   reportFile: string,
   secrets: readonly string[],
   workerRoot: string,
+  suiteCaseKeys: readonly string[],
 ): { completion: Completion; cases: CaseEvidence[] } {
-  const read = readReport(claim, outcome, reportFile, secrets, workerRoot);
+  const read = readReport(claim, outcome, reportFile, secrets, workerRoot, suiteCaseKeys);
   // Early exits (no report, unreadable report, nothing ran) are a bare completion with no files.
   return 'completion' in read ? read : { completion: read, cases: [] };
 }
@@ -198,6 +207,7 @@ function readReport(
   reportFile: string,
   secrets: readonly string[],
   workerRoot: string,
+  suiteCaseKeys: readonly string[],
 ): Completion | { completion: Completion; cases: CaseEvidence[] } {
   let text: string;
   try {
@@ -212,10 +222,23 @@ function readReport(
   }
   let mapped;
   try {
-    mapped = mapReport(parseReport(text), claim.engine, claim.caseKeys, workerRoot);
+    mapped = mapReport(parseReport(text), claim.engine, claim.caseKeys, workerRoot, suiteCaseKeys);
   } catch (e) {
     if (!(e instanceof ReportError)) throw e;
     return infra('UNKNOWN', `${e.message} (exit code ${outcome.exitCode})`, secrets);
+  }
+  // PRD-11 N56: a native shard must run exactly the split the API recorded. Anything else would
+  // drop a case between shards or run one twice, so it is a CONFIG error, never a silent loss.
+  if (
+    claim.shard?.mode === 'PLAYWRIGHT_NATIVE' &&
+    (mapped.unclaimed.length > 0 || mapped.missing.length > 0)
+  ) {
+    const which = `${claim.shard.index + 1}/${claim.shard.count}`;
+    return infra(
+      'CONFIG',
+      `Playwright's --shard=${which} split differs from the claim: ran unclaimed [${mapped.unclaimed.join(', ')}], did not run claimed [${mapped.missing.join(', ')}]`,
+      secrets,
+    );
   }
   const executed = mapped.cases.filter((c) => c.status !== 'SKIPPED');
   if (executed.length === 0) {

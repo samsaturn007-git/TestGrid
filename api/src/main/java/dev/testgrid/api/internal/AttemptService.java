@@ -16,6 +16,7 @@ import dev.testgrid.api.domain.CaseStatus;
 import dev.testgrid.api.domain.ErrorClass;
 import dev.testgrid.api.domain.EventType;
 import dev.testgrid.api.domain.Executor;
+import dev.testgrid.api.domain.ShardingMode;
 import dev.testgrid.api.domain.TargetOutcome;
 import dev.testgrid.api.domain.TargetStatus;
 import dev.testgrid.api.duration.DurationProperties;
@@ -226,9 +227,13 @@ public class AttemptService {
             ? new WorkerApi.CloudBudget(
                 attempts.cloudSessionsToday(), cloud.settings().maxSessionsPerDay())
             : null,
-        attempts.caseKeys(target.suiteId()),
+        attempts.caseKeys(target.targetId(), target.suiteId()),
         fixture,
-        target.timeoutMs());
+        target.timeoutMs(),
+        // PRD-11 FR-3: only a PLAYWRIGHT_NATIVE shard needs Playwright's --shard.
+        target.shardingMode() == ShardingMode.NONE
+            ? null
+            : new WorkerApi.Shard(target.shardingMode(), target.shardIndex(), target.shardCount()));
   }
 
   /** CLAIMED → RUNNING. A repeated start by the lease holder is answered, not applied twice. */
@@ -298,7 +303,7 @@ public class AttemptService {
         throw rejected(attempt, "complete", ProblemType.LEASE_EXPIRED, "the lease has expired");
       }
 
-      List<String> claimed = attempts.caseKeys(attempt.suiteId());
+      List<String> claimed = attempts.caseKeys(attempt.targetId(), attempt.suiteId());
       validate(attempt, claimed, request);
       Result result = resultOf(attempt, request);
       // Before the first event insert: see AttemptRepository.lockRun (a deadlock otherwise when
@@ -577,9 +582,9 @@ public class AttemptService {
 
   public record Recorded(WorkerApi.ExternalSessionResponse response, boolean created) {}
 
-  /** The claimed case keys of an attempt's suite revision. */
+  /** The case keys an attempt claimed: its target's assignments, or its whole suite revision. */
   public List<String> claimedCaseKeys(LockedAttempt attempt) {
-    return attempts.caseKeys(attempt.suiteId());
+    return attempts.caseKeys(attempt.targetId(), attempt.suiteId());
   }
 
   /** Start and heartbeat: the token must match and the attempt must hold a live lease. */

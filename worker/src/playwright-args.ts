@@ -9,12 +9,20 @@ export class ArgumentError extends Error {
   override name = 'ArgumentError';
 }
 
+export interface ShardInput {
+  mode: 'PLAYWRIGHT_NATIVE' | 'DURATION_BALANCED';
+  index: number;
+  count: number;
+}
+
 export interface ArgsInput {
   suite: ManifestSuite;
   engine: string;
   caseKeys: readonly string[];
   configPath: string;
   outputDir: string;
+  /** PRD-11 FR-3; null or absent for an unsharded run. */
+  shard?: ShardInput | null;
 }
 
 const SPEC_FILE = /^suites\/([a-z0-9-]+\/)*[a-z0-9-]+\.spec\.ts$/;
@@ -43,15 +51,35 @@ export function buildPlaywrightArgs(input: ArgsInput): string[] {
     throw new ArgumentError('a claim must name at least one case');
   }
   const byKey = new Map(suite.cases.map((c) => [c.caseKey, c]));
-  const tags = caseKeys.map((key) => {
+  const tagOf = (key: string): string => {
     const found = byKey.get(key);
     if (!found) throw new ArgumentError(`case ${key} is not in suite ${suite.suiteKey}`);
     if (!TAG.test(found.tag)) throw new ArgumentError(`case ${key} has an invalid tag`);
     return found.tag;
-  });
+  };
+  const claimedTags = caseKeys.map(tagOf);
   if (new Set(caseKeys).size !== caseKeys.length) {
     throw new ArgumentError('duplicate case key in claim');
   }
+  const shard = input.shard ?? null;
+  if (
+    shard &&
+    !(
+      Number.isInteger(shard.index) &&
+      Number.isInteger(shard.count) &&
+      shard.count >= 1 &&
+      shard.count <= 4 &&
+      shard.index >= 0 &&
+      shard.index < shard.count
+    )
+  ) {
+    throw new ArgumentError('invalid shard');
+  }
+  // PLAYWRIGHT_NATIVE (N56): Playwright splits the whole suite itself, so the grep selects every
+  // case and --shard picks this shard's part; the claim lists what that part should be, and the
+  // attempt checks the report against it. Otherwise the grep selects exactly the claimed cases.
+  const native = shard?.mode === 'PLAYWRIGHT_NATIVE';
+  const tags = native ? suite.cases.map((c) => tagOf(c.caseKey)) : claimedTags;
   for (const spec of suite.specFiles) {
     if (!SPEC_FILE.test(spec)) throw new ArgumentError(`invalid spec path ${spec}`);
   }
@@ -66,6 +94,7 @@ export function buildPlaywrightArgs(input: ArgsInput): string[] {
     `--output=${input.outputDir}`,
     `--retries=${suite.playwrightRetries}`,
     `--grep=${grepFor(tags)}`,
+    ...(native && shard ? [`--shard=${shard.index + 1}/${shard.count}`] : []),
     // Positional filters are regexes over the file path; anchor them at the end.
     ...suite.specFiles.map((spec) => `${escapeRegex(spec)}$`),
   ];

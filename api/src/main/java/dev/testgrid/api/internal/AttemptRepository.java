@@ -8,6 +8,7 @@ import dev.testgrid.api.domain.Executor;
 import dev.testgrid.api.domain.FixtureMode;
 import dev.testgrid.api.domain.RunAggregate;
 import dev.testgrid.api.domain.RunStatus;
+import dev.testgrid.api.domain.ShardingMode;
 import dev.testgrid.api.domain.TargetStatus;
 import dev.testgrid.api.quality.QualitySignal;
 import java.sql.ResultSet;
@@ -52,7 +53,10 @@ public class AttemptRepository {
       UUID suiteId,
       String suiteKey,
       String revision,
-      int timeoutMs) {}
+      int timeoutMs,
+      ShardingMode shardingMode,
+      int shardIndex,
+      int shardCount) {}
 
   static final String LOCK_FOR_CLAIM =
       """
@@ -61,7 +65,8 @@ public class AttemptRepository {
              t.dispatch_generation, t.dispatched_at IS NOT NULL AS dispatched,
              r.cancel_requested_at IS NOT NULL AS cancel_requested,
              r.fixture_mode, r.fixture_seed,
-             s.id AS suite_id, s.suite_key, s.revision, s.timeout_ms
+             s.id AS suite_id, s.suite_key, s.revision, s.timeout_ms,
+             r.sharding_mode, t.shard_index, t.shard_count
       FROM run_targets t
       JOIN runs r ON r.id = t.run_id
       JOIN suites s ON s.id = r.suite_id
@@ -95,7 +100,10 @@ public class AttemptRepository {
                 rs.getObject("suite_id", UUID.class),
                 rs.getString("suite_key"),
                 rs.getString("revision"),
-                rs.getInt("timeout_ms")))
+                rs.getInt("timeout_ms"),
+                ShardingMode.valueOf(rs.getString("sharding_mode")),
+                rs.getInt("shard_index"),
+                rs.getInt("shard_count")))
         .optional();
   }
 
@@ -152,7 +160,21 @@ public class AttemptRepository {
         .single();
   }
 
-  public List<String> caseKeys(UUID suiteId) {
+  /**
+   * The cases a target runs, sorted: its {@code target_case_assignments} when it has any (a shard,
+   * or a FAILED_CASES rerun, PRD-11), otherwise every case of its suite revision.
+   */
+  public List<String> caseKeys(UUID targetId, UUID suiteId) {
+    List<String> assigned =
+        jdbc.sql(
+                "SELECT case_key FROM target_case_assignments WHERE target_id = :t"
+                    + " ORDER BY case_key")
+            .param("t", targetId)
+            .query(String.class)
+            .list();
+    if (!assigned.isEmpty()) {
+      return assigned;
+    }
     return jdbc.sql("SELECT case_key FROM test_cases WHERE suite_id = :s ORDER BY case_key")
         .param("s", suiteId)
         .query(String.class)

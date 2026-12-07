@@ -45,5 +45,16 @@ export const Claim = z.strictObject({
   caseKeys: z.array(z.string().regex(KEY).max(64)).min(1).max(500),
   fixture: z.strictObject({ mode: FIXTURE_MODE, seed: z.number().int().min(0) }).nullable(),
   timeoutMs: z.number().int().min(1000),
+  // PRD-11 FR-3: the target's shard of its engine, or null for an unsharded run. For
+  // PLAYWRIGHT_NATIVE, caseKeys is the split Playwright's --shard makes (CONFLICT_REGISTER N56).
+  shard: z
+    .strictObject({
+      mode: z.enum(['PLAYWRIGHT_NATIVE', 'DURATION_BALANCED']),
+      index: z.number().int().min(0).max(3),
+      count: z.number().int().min(1).max(4),
+    })
+    .refine((s) => s.index < s.count, { message: 'shard index must be below the count' })
+    .nullable()
+    .default(null),
 });
 export type Claim = z.infer<typeof Claim>;

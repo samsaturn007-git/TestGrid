@@ -193,6 +193,11 @@ export interface MappedResults {
   missing: string[];
   /** Report-level errors, e.g. a config or global setup failure. */
   globalErrors: string[];
+  /**
+   * Case keys of the suite that ran for this engine although not claimed (PRD-11: a
+   * PLAYWRIGHT_NATIVE shard whose split differs from the claim). Only keys in `suiteCaseKeys`.
+   */
+  unclaimed: string[];
 }
 
 /**
@@ -205,16 +210,21 @@ export function mapReport(
   engine: string,
   caseKeys: readonly string[],
   workerRoot: string,
+  suiteCaseKeys: readonly string[] = [],
 ): MappedResults {
   const claimed = new Set(caseKeys);
+  const ofSuite = new Set(suiteCaseKeys);
+  const unclaimed = new Set<string>();
   const found = new Map<string, Omit<CaseResult, 'startOffsetMs'>>();
   const started = new Map<string, number>();
   const files = new Map<string, CaseEvidence>();
   const visit = (node: SuiteNode): void => {
     for (const spec of node.specs ?? []) {
-      const keys = spec.tags.map((t) => t.replace(/^@/, '')).filter((k) => claimed.has(k));
+      const all = spec.tags.map((t) => t.replace(/^@/, ''));
+      const keys = all.filter((k) => claimed.has(k));
       for (const test of spec.tests) {
         if (test.projectName !== engine) continue;
+        for (const k of all) if (ofSuite.has(k) && !claimed.has(k)) unclaimed.add(k);
         for (const key of keys) {
           if (found.has(key)) throw new ReportError(`case ${key} appears twice in the report`);
           found.set(key, caseResult(key, test, workerRoot));
@@ -253,5 +263,5 @@ export function mapReport(
     .map((e) => shortMessage(e.message))
     .filter((m): m is string => m !== null);
   const evidence = caseKeys.flatMap((k) => files.get(k) ?? []);
-  return { cases, missing, globalErrors, evidence };
+  return { cases, missing, globalErrors, evidence, unclaimed: [...unclaimed].sort() };
 }
