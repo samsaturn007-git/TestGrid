@@ -60,7 +60,7 @@ To be ratified as **ADR-004** in PRD-00.
 - **The dispatcher**
   - Runs as a scheduled loop of about 250 ms, plus a nudge on `RUN_CREATED` and on every completion.
   - Under a `pg_advisory_xact_lock`, it computes `free = global_max_sessions − active_attempts − dispatched_unclaimed`.
-  - It selects up to `free` eligible targets using the active policy:
+  - It selects up to `free` eligible targets using the active policy (PRD-11 FR-2: a `Scheduler` picks from a window of the 500 oldest eligible targets, read without locking; only the picked rows are then locked, `SKIP LOCKED`, with the conditions checked again):
     - `FIFO` in PRD-04
     - `LPT_AGING` in PRD-11
   - For each one it sets `dispatched_at`, increments `dispatch_generation`, and writes `outbox_events`, all in one transaction.
