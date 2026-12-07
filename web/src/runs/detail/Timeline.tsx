@@ -1,10 +1,10 @@
-import type { CaseStatus, RunTimeline, TimelineTarget } from '../../api/types.ts';
+import type { CaseStatus, RunTimeline, TimelineEvent, TimelineTarget } from '../../api/types.ts';
 import { EngineMark } from '../../components/Engine.tsx';
 import { CloudBadge, isCloudTargetKey } from '../../components/Target.tsx';
 import { ErrorState, LoadingState } from '../../components/States.tsx';
 import { StatusBadge } from '../../components/StatusBadge.tsx';
 import { formatClock, formatDuration } from '../../lib/time.ts';
-import { layoutTarget, type Track } from './timelineModel.ts';
+import { layoutTarget, type FaultMarker, type Track } from './timelineModel.ts';
 
 // PRD-06 FR-7: one block per target, one track per attempt (oldest first, so an ABANDONED attempt
 // stays above its retry). The drawing is decorative (aria-hidden); every fact in it is also in
@@ -36,7 +36,7 @@ const pos = (left: number, width?: number) => ({
   ...(width === undefined ? {} : { width: `${width}%` }),
 });
 
-function Legend() {
+function Legend({ faults }: { faults: boolean }) {
   const item = 'inline-flex items-center gap-1.5';
   return (
     <ul
@@ -75,6 +75,12 @@ function Legend() {
         <span aria-hidden="true" className="size-2 rotate-45 bg-info" />
         artifact stored
       </li>
+      {faults ? (
+        <li className={item}>
+          <span aria-hidden="true" className="h-3 w-0.5 bg-danger" />
+          fault injected (chaos drill)
+        </li>
+      ) : null}
     </ul>
   );
 }
@@ -104,7 +110,7 @@ function trackSummary(track: Track): string {
   return parts.join(' · ');
 }
 
-function TrackRow({ track }: { track: Track }) {
+function TrackRow({ track, faults }: { track: Track; faults: FaultMarker[] }) {
   const s = track.attempt.attempt;
   return (
     <li className="grid grid-cols-[9rem_minmax(0,1fr)] items-start gap-3">
@@ -149,6 +155,14 @@ function TrackRow({ track }: { track: Track }) {
               style={pos(at)}
             />
           ))}
+          {faults.map((f) => (
+            <span
+              key={f.occurredAt + f.label}
+              title={`fault injected: ${f.label}`}
+              className="absolute inset-y-0 w-0.5 bg-danger"
+              style={pos(f.at)}
+            />
+          ))}
           {track.artifacts.map(({ at, artifact }) => (
             <span
               key={artifact.id}
@@ -168,8 +182,16 @@ function TrackRow({ track }: { track: Track }) {
   );
 }
 
-function TargetBlock({ target, serverNow }: { target: TimelineTarget; serverNow: string }) {
-  const layout = layoutTarget(target, serverNow);
+function TargetBlock({
+  target,
+  serverNow,
+  runEvents,
+}: {
+  target: TimelineTarget;
+  serverNow: string;
+  runEvents: readonly TimelineEvent[];
+}) {
+  const layout = layoutTarget(target, serverNow, 5, runEvents);
   const headingId = `timeline-${target.id}`;
   return (
     <article
@@ -185,6 +207,17 @@ function TargetBlock({ target, serverNow }: { target: TimelineTarget; serverNow:
         {target.targetKey}
         <StatusBadge kind="target" status={target.status} size="dense" animate={false} />
       </h3>
+      {layout.faults.length > 0 ? (
+        <ul className="flex flex-col gap-0.5 text-body-sm text-danger" aria-label="Injected faults">
+          {layout.faults.map((f) => (
+            <li key={f.occurredAt + f.label}>
+              Fault injected at{' '}
+              <time dateTime={f.occurredAt}>{formatClock(f.occurredAt).slice(0, 8)}</time>:{' '}
+              <span className="font-mono">{f.label}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {layout.tracks.length === 0 ? (
         <p className="text-body-sm text-text-muted">No attempt yet, so nothing to draw.</p>
       ) : (
@@ -208,7 +241,7 @@ function TargetBlock({ target, serverNow }: { target: TimelineTarget; serverNow:
             aria-label={`Attempts of ${target.targetKey}, oldest first`}
           >
             {layout.tracks.map((track) => (
-              <TrackRow key={track.attempt.attempt.id} track={track} />
+              <TrackRow key={track.attempt.attempt.id} track={track} faults={layout.faults} />
             ))}
           </ol>
         </>
@@ -242,9 +275,18 @@ export function Timeline({
       </div>
       {timeline ? (
         <>
-          <Legend />
+          <Legend
+            faults={[...timeline.runEvents, ...timeline.targets.flatMap((t) => t.events)].some(
+              (e) => e.type === 'FAULT_INJECTED',
+            )}
+          />
           {timeline.targets.map((target) => (
-            <TargetBlock key={target.id} target={target} serverNow={timeline.serverNow} />
+            <TargetBlock
+              key={target.id}
+              target={target}
+              serverNow={timeline.serverNow}
+              runEvents={timeline.runEvents}
+            />
           ))}
         </>
       ) : loading ? (

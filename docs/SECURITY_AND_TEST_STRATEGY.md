@@ -30,7 +30,7 @@
 | Gate bypass | Abusing quarantine or editing the policy | Scopes, expiry ≤ 30 days, `maxActive` cap, audit, `QUARANTINED_FAIL` always reported (QUA-001/002) |
 | Fork PR attack | Malicious PR reading secrets | `pull_request` trigger only, `contents: read`, no secrets needed, SHA-pinned actions |
 | Resource exhaustion | Job floods, SSE floods | Rate limits, global session cap, emitter cap, bounded artifacts and timeouts |
-| Chaos misuse | Fault hooks enabled outside local | Startup refusal test (CHAOS-004) |
+| Chaos misuse | Fault hooks enabled outside local | One gate for every fault hook, `TESTGRID_PROFILE=local` and `TESTGRID_CHAOS=enabled` (N46); the API and the worker refuse to start otherwise (`ChaosStartupTest`, worker `config.test.ts`, CHAOS-004); chaos endpoints are internal-only and `404` when off |
 | Supply chain | npm, Maven or image changes | Lockfiles, pinned images, Dependabot, Trivy, dependency audit, SBOM |
 
 ## Fixture and fault scenarios (ground truth for PRD-07)

@@ -122,3 +122,36 @@ describe('timeline layout', () => {
     expect(layout.tracks[0]!.lanes).toBe(3);
   });
 });
+
+describe('fault markers (PRD-10 FR-6, N48)', () => {
+  const fault = (s: number, data: Record<string, unknown>) => ({
+    eventId: s,
+    type: 'FAULT_INJECTED',
+    occurredAt: at(s),
+    data,
+  });
+
+  it("places the target's faults and the run's, and widens the span to a fault before the claim", () => {
+    const withFault = {
+      ...target([timelineAttempt({})]),
+      events: [fault(50, { drill: 'd07-zombie-worker', fault: 'freeze-worker', iteration: 3 })],
+    };
+    const layout = layoutTarget(withFault, at(100), 5, [
+      fault(-100, { drill: 'd05-broker-restart', fault: 'restart-rabbitmq', iteration: 1 }),
+    ]);
+    // The span now runs from the run-wide fault (-100 s) to the attempt's end (100 s).
+    expect(layout.faults).toEqual([
+      { at: 0, occurredAt: at(-100), label: 'restart-rabbitmq (d05-broker-restart #1)' },
+      { at: 75, occurredAt: at(50), label: 'freeze-worker (d07-zombie-worker #3)' },
+    ]);
+    expect(layout.tracks[0]?.span.left).toBe(50);
+  });
+
+  it('ignores other events and draws nothing without a fault', () => {
+    const quiet = {
+      ...target([timelineAttempt({})]),
+      events: [{ eventId: 1, type: 'TARGET_DISPATCHED', occurredAt: at(0), data: {} }],
+    };
+    expect(layoutTarget(quiet, at(100)).faults).toEqual([]);
+  });
+});

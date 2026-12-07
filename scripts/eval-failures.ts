@@ -153,7 +153,12 @@ function worker(fault: string) {
       '--wait',
       'worker',
     ],
-    { cwd: ROOT, env: { ...process.env, TG_FAULT_WORKER: fault }, encoding: 'utf8' },
+    {
+      cwd: ROOT,
+      // A fault point needs the chaos gate (CONFLICT_REGISTER N46); off again without one.
+      env: { ...process.env, TG_FAULT_WORKER: fault, TESTGRID_CHAOS: fault ? 'enabled' : '' },
+      encoding: 'utf8',
+    },
   );
   if (res.status !== 0) throw new Error(`docker compose up worker failed: ${res.stderr}`);
 }

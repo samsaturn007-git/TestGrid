@@ -8,6 +8,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -118,6 +120,39 @@ public class OutboxPublisher {
       log.info("published {} outbox row(s), {} failed", confirmed.size(), failures.size());
     }
     return new BatchResult(rows.size(), confirmed.size(), failures.size());
+  }
+
+  /** What a chaos republish sent: the message's identity and how many copies were confirmed. */
+  public record Republished(String messageId, int dispatchGeneration, int confirmed) {}
+
+  /**
+   * PRD-10 D3 (chaos only; the caller checks the gate): sends the target's latest published
+   * dispatch message again, byte for byte, {@code copies} times, each with a publisher confirm. The
+   * copies carry the same {@code messageId} and {@code dispatchGeneration}, so they are exactly the
+   * duplicates at-least-once delivery can produce; the outbox row is not touched.
+   */
+  public Optional<Republished> republishLatest(UUID targetId, int copies) {
+    return outbox
+        .latestPublished(targetId)
+        .map(row -> {
+          JsonNode body = mapper.readTree(row.payload());
+          int confirmed = 0;
+          long deadline =
+              System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(properties.confirmTimeoutMs());
+          for (int i = 1; i <= copies; i++) {
+            CorrelationData correlation = new CorrelationData("chaos-" + row.id() + "-" + i);
+            rabbit.send(
+                Topology.DISPATCH_EXCHANGE,
+                Topology.routingKey(row.executor(), row.engine()),
+                message(row),
+                correlation);
+            if (awaitConfirm(correlation, deadline) == null) {
+              confirmed++;
+            }
+          }
+          return new Republished(
+              body.get("messageId").asString(), body.get("dispatchGeneration").asInt(), confirmed);
+        });
   }
 
   /** {@code null} when the broker took responsibility for the message, else the reason. */

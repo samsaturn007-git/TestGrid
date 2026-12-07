@@ -1,7 +1,7 @@
 {
   "project": "TestGrid",
   "version": 2,
-  "updated_at": "2026-12-03T21:55:15+00:00",
+  "updated_at": "2026-12-07T15:56:23+00:00",
   "prds": {
     "PRD-00": {
       "title": "Product definition, ADRs and delivery governance",
@@ -432,7 +432,7 @@
     "PRD-10": {
       "title": "Chaos lab: prove recovery from real failures",
       "filename": "prds/PRD-10-chaos-and-recovery.md",
-      "status": "not_started",
+      "status": "done",
       "deps": [
         "PRD-09"
       ],
@@ -443,30 +443,30 @@
       "tasks": {
         "T1": {
           "label": "Add fault injection hooks and profile safety gate with a negative test.",
-          "done": false
+          "done": true
         },
         "T2": {
           "label": "Implement drills D1–D5 (worker kill, duplicates, ack crash, broker restart).",
-          "done": false
+          "done": true
         },
         "T3": {
           "label": "Implement drills D6–D10 (API/DB restart, zombie worker, store down, launch failure).",
-          "done": false
+          "done": true
         },
         "T4": {
           "label": "Build invariant validator I1–I9 and repeat-each-drill runner with recovery timing.",
-          "done": false
+          "done": true
         },
         "T5": {
           "label": "Expose chaos scoreboard/timeline in UI and exported report.",
-          "done": false
+          "done": true
         },
         "T6": {
           "label": "Run every drill ≥10 times (or document resource limits), store raw logs and write evidence.",
-          "done": false
+          "done": true
         }
       },
-      "evidence": null,
+      "evidence": "docs/evidence/PRD-10.md",
       "blocker": null
     },
     "PRD-11": {

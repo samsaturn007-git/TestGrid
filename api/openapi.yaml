@@ -203,6 +203,50 @@ paths:
       summary: A case's recent results and health label per engine
       tags:
       - cases
+  /api/v1/chaos/reports:
+    get:
+      operationId: listChaosReports
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChaosReportList"
+          description: The reports
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: not-found (chaos is not enabled)
+      summary: "Chaos drill reports, newest first (local profile with chaos enabled)"
+      tags:
+      - chaos
+  /api/v1/chaos/reports/{id}:
+    get:
+      operationId: getChaosReport
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChaosReport"
+          description: The report
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: not-found
+      summary: "One chaos report: scoreboard, environment and every iteration"
+      tags:
+      - chaos
   /api/v1/failure-groups:
     get:
       description: "category matches the shown category (override, else rule) and\
@@ -1353,10 +1397,13 @@ components:
       properties:
         browserstack:
           $ref: "#/components/schemas/CloudCapability"
+        chaos:
+          type: boolean
         fixturesAllowed:
           type: boolean
       required:
       - browserstack
+      - chaos
       - fixturesAllowed
     CapabilityProfile:
       type: object
@@ -1631,6 +1678,212 @@ components:
       - retryCount
       - startOffsetMs
       - status
+    ChaosCheck:
+      type: object
+      properties:
+        detail:
+          type: string
+        name:
+          type: string
+        ok:
+          type: boolean
+      required:
+      - detail
+      - name
+      - ok
+    ChaosDrillSummary:
+      type: object
+      properties:
+        consistent:
+          type: boolean
+        drill:
+          type: string
+        failures:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChaosFailure"
+        iterations:
+          type: integer
+          format: int32
+        passed:
+          type: integer
+          format: int32
+        recoveryMaxMs:
+          type:
+          - integer
+          - "null"
+          format: int64
+        recoveryMedianMs:
+          type:
+          - integer
+          - "null"
+          format: int64
+        violations:
+          type: object
+          additionalProperties:
+            type: integer
+            format: int32
+      required:
+      - consistent
+      - drill
+      - failures
+      - iterations
+      - passed
+      - recoveryMaxMs
+      - recoveryMedianMs
+      - violations
+    ChaosFailure:
+      type: object
+      properties:
+        cause:
+          type: string
+        iteration:
+          type: integer
+          format: int32
+      required:
+      - cause
+      - iteration
+    ChaosInvariant:
+      type: object
+      properties:
+        invariant:
+          type: string
+        ok:
+          type: boolean
+        title:
+          type: string
+        violations:
+          type: integer
+          format: int32
+      required:
+      - invariant
+      - ok
+      - title
+      - violations
+    ChaosIteration:
+      type: object
+      properties:
+        checks:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChaosCheck"
+        drill:
+          type: string
+        error:
+          type:
+          - string
+          - "null"
+        invariants:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChaosInvariant"
+        iteration:
+          type: integer
+          format: int32
+        ok:
+          type: boolean
+        runs:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChaosRunRecovery"
+        seconds:
+          type: integer
+          format: int32
+      required:
+      - checks
+      - drill
+      - error
+      - invariants
+      - iteration
+      - ok
+      - runs
+      - seconds
+    ChaosReport:
+      type: object
+      properties:
+        command:
+          type: string
+        drills:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChaosDrillSummary"
+        environment:
+          type: object
+          additionalProperties:
+            type: string
+        finishedAt:
+          type: string
+          format: date-time
+        id:
+          type: string
+        iterations:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChaosIteration"
+        startedAt:
+          type: string
+          format: date-time
+      required:
+      - command
+      - drills
+      - environment
+      - finishedAt
+      - id
+      - iterations
+      - startedAt
+    ChaosReportList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChaosReportSummary"
+      required:
+      - items
+    ChaosReportSummary:
+      type: object
+      properties:
+        command:
+          type: string
+        drills:
+          type: integer
+          format: int32
+        finishedAt:
+          type: string
+          format: date-time
+        id:
+          type: string
+        iterations:
+          type: integer
+          format: int32
+        passed:
+          type: integer
+          format: int32
+        startedAt:
+          type: string
+          format: date-time
+      required:
+      - command
+      - drills
+      - finishedAt
+      - id
+      - iterations
+      - passed
+      - startedAt
+    ChaosRunRecovery:
+      type: object
+      properties:
+        recoveryMs:
+          type:
+          - integer
+          - "null"
+          format: int64
+        runId:
+          type: string
+          format: uuid
+      required:
+      - recoveryMs
+      - runId
     CloudCapability:
       type: object
       properties:

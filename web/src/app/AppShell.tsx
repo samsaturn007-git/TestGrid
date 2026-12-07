@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
-import { useCurrentProject } from '../api/queries.ts';
+import { useCapabilities, useCurrentProject } from '../api/queries.ts';
 import { NewRunButton } from '../runs/NewRunButton.tsx';
 import { NewRunProvider } from '../runs/NewRunProvider.tsx';
 import { ThemeToggle } from './ThemeToggle.tsx';
@@ -13,6 +13,7 @@ const NAV_ICONS = {
   failures: 'M8 2.5l6 11H2zM8 6.5v3.5M8 12h.01',
   policy: 'M8 2l5 2v4c0 3-2.2 5.2-5 6-2.8-.8-5-3-5-6V4zM5.8 8l1.6 1.6L10.4 6.6',
   quarantines: 'M8 2.5a5.5 5.5 0 1 1 0 11a5.5 5.5 0 1 1 0-11zM4.2 4.2l7.6 7.6',
+  chaos: 'M9 1.5L3.5 9H8l-1 5.5L12.5 7H8z',
 };
 
 function NavItem({ to, icon, label }: { to: string; icon: string; label: string }) {
@@ -63,6 +64,7 @@ function Logo() {
 
 export function AppShell() {
   const { project } = useCurrentProject();
+  const capabilities = useCapabilities();
   const location = useLocation();
   const mainRef = useRef<HTMLElement>(null);
   const firstRender = useRef(true);
@@ -111,6 +113,10 @@ export function AppShell() {
             />
             <NavItem to="/quarantines" icon={NAV_ICONS.quarantines} label="Quarantines" />
             <NavItem to="/workers" icon={NAV_ICONS.workers} label="Workers" />
+            {/* PRD-10: only where the chaos reports are served (local profile, chaos enabled). */}
+            {capabilities.data?.chaos ? (
+              <NavItem to="/chaos" icon={NAV_ICONS.chaos} label="Chaos" />
+            ) : null}
           </div>
         </nav>
 

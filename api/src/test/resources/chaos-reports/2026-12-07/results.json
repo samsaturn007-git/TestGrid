@@ -1,0 +1,1707 @@
+{
+  "id": "2026-12-07",
+  "command": "make chaos DRILL=all REPEAT=1",
+  "startedAt": "2026-12-07T12:17:02.366Z",
+  "finishedAt": "2026-12-07T12:24:12.531Z",
+  "environment": {
+    "CPU": "Apple M4, 10 cores",
+    "RAM": "16 GiB",
+    "OS": "Darwin 27.2.0 (arm64)",
+    "Node": "v26.13.1",
+    "Docker": "29.8.2 (linux/arm64)",
+    "Docker engine": "orbstack: 10 CPUs, 8392671232 bytes",
+    "Commit": "3b5b941",
+    "Timings": "lease 30 s, heartbeat 10 s, reaper 5 s, backoff 2 s × 2ⁿ⁻¹ ±20 % (max 60 s), max attempts 3"
+  },
+  "summaries": [
+    {
+      "drill": "d01-worker-kill-claimed",
+      "iterations": 1,
+      "passed": 1,
+      "violations": {},
+      "recoveryMs": {
+        "median": 36138,
+        "max": 36138
+      },
+      "consistent": true,
+      "failures": []
+    },
+    {
+      "drill": "d02-worker-kill-running",
+      "iterations": 1,
+      "passed": 1,
+      "violations": {},
+      "recoveryMs": {
+        "median": 77531,
+        "max": 77531
+      },
+      "consistent": true,
+      "failures": []
+    },
+    {
+      "drill": "d03-duplicate-delivery",
+      "iterations": 1,
+      "passed": 1,
+      "violations": {},
+      "recoveryMs": {
+        "median": 2177,
+        "max": 2177
+      },
+      "consistent": true,
+      "failures": []
+    },
+    {
+      "drill": "d04-complete-before-ack-crash",
+      "iterations": 1,
+      "passed": 1,
+      "violations": {},
+      "recoveryMs": {
+        "median": 2455,
+        "max": 2455
+      },
+      "consistent": true,
+      "failures": []
+    },
+    {
+      "drill": "d05-broker-restart",
+      "iterations": 1,
+      "passed": 1,
+      "violations": {},
+      "recoveryMs": {
+        "median": 43818,
+        "max": 45045
+      },
+      "consistent": true,
+      "failures": []
+    },
+    {
+      "drill": "d06-api-restart",
+      "iterations": 1,
+      "passed": 1,
+      "violations": {},
+      "recoveryMs": {
+        "median": 32461,
+        "max": 32461
+      },
+      "consistent": true,
+      "failures": []
+    },
+    {
+      "drill": "d07-zombie-worker",
+      "iterations": 1,
+      "passed": 1,
+      "violations": {},
+      "recoveryMs": {
+        "median": 77337,
+        "max": 77337
+      },
+      "consistent": true,
+      "failures": []
+    },
+    {
+      "drill": "d08-artifact-store-down",
+      "iterations": 1,
+      "passed": 1,
+      "violations": {},
+      "recoveryMs": {
+        "median": 12463,
+        "max": 12463
+      },
+      "consistent": true,
+      "failures": []
+    },
+    {
+      "drill": "d09-postgres-restart",
+      "iterations": 1,
+      "passed": 1,
+      "violations": {},
+      "recoveryMs": {
+        "median": 32339,
+        "max": 32339
+      },
+      "consistent": true,
+      "failures": []
+    },
+    {
+      "drill": "d10-browser-launch-failure",
+      "iterations": 1,
+      "passed": 1,
+      "violations": {},
+      "recoveryMs": {
+        "median": 2236,
+        "max": 2236
+      },
+      "consistent": true,
+      "failures": []
+    }
+  ],
+  "iterations": [
+    {
+      "drill": "d01-worker-kill-claimed",
+      "iteration": 1,
+      "ok": true,
+      "checks": [
+        {
+          "name": "the worker died at the claim (SIGKILL)",
+          "ok": true,
+          "detail": "exited 137"
+        },
+        {
+          "name": "attempt 1 kept as ABANDONED (LEASE_EXPIRED)",
+          "ok": true,
+          "detail": "attempt 1 ABANDONED LEASE_EXPIRED"
+        },
+        {
+          "name": "no case results on the abandoned attempt (I4)",
+          "ok": true,
+          "detail": "case results: 0"
+        },
+        {
+          "name": "a replacement attempt decided the target, or it ended INFRA_ERROR within budget",
+          "ok": true,
+          "detail": "target PASSED; attempts 1:ABANDONED:LEASE_EXPIRED, 2:PASSED:-"
+        },
+        {
+          "name": "no active attempt left (I1)",
+          "ok": true,
+          "detail": "0 active"
+        },
+        {
+          "name": "recovery time recorded",
+          "ok": true,
+          "detail": "36138 ms"
+        }
+      ],
+      "before": [
+        {
+          "invariant": "I1",
+          "title": "at most one active attempt per target",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I2",
+          "title": "terminal statuses never change",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I3",
+          "title": "attempt numbers are 1..n with no gaps",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I4",
+          "title": "one attempt carries a P/F/T target status; no results on ABANDONED",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I5",
+          "title": "active sessions never exceed global_max_sessions",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I6",
+          "title": "run status equals the truth table of its targets",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I7",
+          "title": "every dispatch is in the outbox and published",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I8",
+          "title": "every run finishes within its bound",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I9",
+          "title": "quality PASS never with a missing or INFRA_ERROR required target",
+          "ok": true,
+          "violatingRows": []
+        }
+      ],
+      "after": [
+        {
+          "invariant": "I1",
+          "title": "at most one active attempt per target",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I2",
+          "title": "terminal statuses never change",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I3",
+          "title": "attempt numbers are 1..n with no gaps",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I4",
+          "title": "one attempt carries a P/F/T target status; no results on ABANDONED",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I5",
+          "title": "active sessions never exceed global_max_sessions",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I6",
+          "title": "run status equals the truth table of its targets",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I7",
+          "title": "every dispatch is in the outbox and published",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I8",
+          "title": "every run finishes within its bound",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I9",
+          "title": "quality PASS never with a missing or INFRA_ERROR required target",
+          "ok": true,
+          "violatingRows": []
+        }
+      ],
+      "runs": [
+        "fdf2a5aa-ee44-4892-b3ca-a6cc0295bc61"
+      ],
+      "recoveryMs": [
+        36138
+      ],
+      "error": null,
+      "seconds": 41,
+      "startedAt": "2026-12-07T12:17:05.244Z"
+    },
+    {
+      "drill": "d02-worker-kill-running",
+      "iteration": 1,
+      "ok": true,
+      "checks": [
+        {
+          "name": "attempt 1 kept as ABANDONED (LEASE_EXPIRED)",
+          "ok": true,
+          "detail": "attempt 1 ABANDONED LEASE_EXPIRED"
+        },
+        {
+          "name": "no case results on the abandoned attempt (I4)",
+          "ok": true,
+          "detail": "case results: 0"
+        },
+        {
+          "name": "a replacement attempt decided the target, or it ended INFRA_ERROR within budget",
+          "ok": true,
+          "detail": "target TIMED_OUT; attempts 1:ABANDONED:LEASE_EXPIRED, 2:TIMED_OUT:TEST_TIMEOUT"
+        },
+        {
+          "name": "no active attempt left (I1)",
+          "ok": true,
+          "detail": "0 active"
+        },
+        {
+          "name": "the abandoned attempt keeps its heartbeats (N50)",
+          "ok": true,
+          "detail": "1 heartbeats kept, 1 at the kill"
+        },
+        {
+          "name": "the abandoned attempt keeps its events (N50)",
+          "ok": true,
+          "detail": "TARGET_CLAIMED, TARGET_STARTED, ATTEMPT_ABANDONED"
+        },
+        {
+          "name": "recovery time recorded",
+          "ok": true,
+          "detail": "77531 ms"
+        }
+      ],
+      "before": [
+        {
+          "invariant": "I1",
+          "title": "at most one active attempt per target",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I2",
+          "title": "terminal statuses never change",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I3",
+          "title": "attempt numbers are 1..n with no gaps",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I4",
+          "title": "one attempt carries a P/F/T target status; no results on ABANDONED",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I5",
+          "title": "active sessions never exceed global_max_sessions",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I6",
+          "title": "run status equals the truth table of its targets",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I7",
+          "title": "every dispatch is in the outbox and published",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I8",
+          "title": "every run finishes within its bound",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I9",
+          "title": "quality PASS never with a missing or INFRA_ERROR required target",
+          "ok": true,
+          "violatingRows": []
+        }
+      ],
+      "after": [
+        {
+          "invariant": "I1",
+          "title": "at most one active attempt per target",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I2",
+          "title": "terminal statuses never change",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I3",
+          "title": "attempt numbers are 1..n with no gaps",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I4",
+          "title": "one attempt carries a P/F/T target status; no results on ABANDONED",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I5",
+          "title": "active sessions never exceed global_max_sessions",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I6",
+          "title": "run status equals the truth table of its targets",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I7",
+          "title": "every dispatch is in the outbox and published",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I8",
+          "title": "every run finishes within its bound",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I9",
+          "title": "quality PASS never with a missing or INFRA_ERROR required target",
+          "ok": true,
+          "violatingRows": []
+        }
+      ],
+      "runs": [
+        "0db41f44-ead3-4b5b-850a-e4be513de347"
+      ],
+      "recoveryMs": [
+        77531
+      ],
+      "error": null,
+      "seconds": 91,
+      "startedAt": "2026-12-07T12:17:49.344Z"
+    },
+    {
+      "drill": "d03-duplicate-delivery",
+      "iteration": 1,
+      "ok": true,
+      "checks": [
+        {
+          "name": "the broker confirmed every copy",
+          "ok": true,
+          "detail": "3/3"
+        },
+        {
+          "name": "exactly one attempt (CHAOS-002)",
+          "ok": true,
+          "detail": "1:PASSED"
+        },
+        {
+          "name": "one claim and one finish event",
+          "ok": true,
+          "detail": "TARGET_CLAIMED 1, TARGET_FINISHED 1"
+        },
+        {
+          "name": "the target status is its one attempt's",
+          "ok": true,
+          "detail": "target PASSED, attempt PASSED"
+        },
+        {
+          "name": "no active attempt left (I1)",
+          "ok": true,
+          "detail": "checked"
+        },
+        {
+          "name": "no message left on the queue",
+          "ok": true,
+          "detail": "tg.targets.chromium"
+        },
+        {
+          "name": "recovery time recorded",
+          "ok": true,
+          "detail": "2177 ms"
+        }
+      ],
+      "before": [
+        {
+          "invariant": "I1",
+          "title": "at most one active attempt per target",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I2",
+          "title": "terminal statuses never change",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I3",
+          "title": "attempt numbers are 1..n with no gaps",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I4",
+          "title": "one attempt carries a P/F/T target status; no results on ABANDONED",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I5",
+          "title": "active sessions never exceed global_max_sessions",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I6",
+          "title": "run status equals the truth table of its targets",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I7",
+          "title": "every dispatch is in the outbox and published",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I8",
+          "title": "every run finishes within its bound",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I9",
+          "title": "quality PASS never with a missing or INFRA_ERROR required target",
+          "ok": true,
+          "violatingRows": []
+        }
+      ],
+      "after": [
+        {
+          "invariant": "I1",
+          "title": "at most one active attempt per target",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I2",
+          "title": "terminal statuses never change",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I3",
+          "title": "attempt numbers are 1..n with no gaps",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I4",
+          "title": "one attempt carries a P/F/T target status; no results on ABANDONED",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I5",
+          "title": "active sessions never exceed global_max_sessions",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I6",
+          "title": "run status equals the truth table of its targets",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I7",
+          "title": "every dispatch is in the outbox and published",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I8",
+          "title": "every run finishes within its bound",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I9",
+          "title": "quality PASS never with a missing or INFRA_ERROR required target",
+          "ok": true,
+          "violatingRows": []
+        }
+      ],
+      "runs": [
+        "1de775da-6b0c-446f-a55d-f8e75561a44a"
+      ],
+      "recoveryMs": [
+        2177
+      ],
+      "error": null,
+      "seconds": 6,
+      "startedAt": "2026-12-07T12:19:23.767Z"
+    },
+    {
+      "drill": "d04-complete-before-ack-crash",
+      "iteration": 1,
+      "ok": true,
+      "checks": [
+        {
+          "name": "the worker died after completing (SIGKILL)",
+          "ok": true,
+          "detail": "exited 137"
+        },
+        {
+          "name": "exactly one attempt (CHAOS-002)",
+          "ok": true,
+          "detail": "1:PASSED"
+        },
+        {
+          "name": "the run status never changed after the crash",
+          "ok": true,
+          "detail": "PASSED at the crash, PASSED now"
+        },
+        {
+          "name": "one claim and one finish event",
+          "ok": true,
+          "detail": "TARGET_CLAIMED 1, TARGET_FINISHED 1"
+        },
+        {
+          "name": "no message left on the queue",
+          "ok": true,
+          "detail": "tg.targets.chromium"
+        },
+        {
+          "name": "recovery time recorded",
+          "ok": true,
+          "detail": "2455 ms"
+        }
+      ],
+      "before": [
+        {
+          "invariant": "I1",
+          "title": "at most one active attempt per target",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I2",
+          "title": "terminal statuses never change",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I3",
+          "title": "attempt numbers are 1..n with no gaps",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I4",
+          "title": "one attempt carries a P/F/T target status; no results on ABANDONED",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I5",
+          "title": "active sessions never exceed global_max_sessions",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I6",
+          "title": "run status equals the truth table of its targets",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I7",
+          "title": "every dispatch is in the outbox and published",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I8",
+          "title": "every run finishes within its bound",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I9",
+          "title": "quality PASS never with a missing or INFRA_ERROR required target",
+          "ok": true,
+          "violatingRows": []
+        }
+      ],
+      "after": [
+        {
+          "invariant": "I1",
+          "title": "at most one active attempt per target",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I2",
+          "title": "terminal statuses never change",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I3",
+          "title": "attempt numbers are 1..n with no gaps",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I4",
+          "title": "one attempt carries a P/F/T target status; no results on ABANDONED",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I5",
+          "title": "active sessions never exceed global_max_sessions",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I6",
+          "title": "run status equals the truth table of its targets",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I7",
+          "title": "every dispatch is in the outbox and published",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I8",
+          "title": "every run finishes within its bound",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I9",
+          "title": "quality PASS never with a missing or INFRA_ERROR required target",
+          "ok": true,
+          "violatingRows": []
+        }
+      ],
+      "runs": [
+        "72cfd93c-3ebc-4fca-b7e0-1809dca27bbe"
+      ],
+      "recoveryMs": [
+        2455
+      ],
+      "error": null,
+      "seconds": 9,
+      "startedAt": "2026-12-07T12:19:32.981Z"
+    },
+    {
+      "drill": "d05-broker-restart",
+      "iteration": 1,
+      "ok": true,
+      "checks": [
+        {
+          "name": "every target reached a terminal status (none lost)",
+          "ok": true,
+          "detail": "TIMED_OUT, PASSED"
+        },
+        {
+          "name": "each target's status is its last attempt's",
+          "ok": true,
+          "detail": "TIMED_OUT<-TIMED_OUT, PASSED<-PASSED"
+        },
+        {
+          "name": "no active attempt left (I1)",
+          "ok": true,
+          "detail": "checked"
+        },
+        {
+          "name": "every dispatch row published (I7)",
+          "ok": true,
+          "detail": "0 unpublished"
+        },
+        {
+          "name": "recovery time recorded",
+          "ok": true,
+          "detail": "42590 ms, 45045 ms"
+        }
+      ],
+      "before": [
+        {
+          "invariant": "I1",
+          "title": "at most one active attempt per target",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I2",
+          "title": "terminal statuses never change",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I3",
+          "title": "attempt numbers are 1..n with no gaps",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I4",
+          "title": "one attempt carries a P/F/T target status; no results on ABANDONED",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I5",
+          "title": "active sessions never exceed global_max_sessions",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I6",
+          "title": "run status equals the truth table of its targets",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I7",
+          "title": "every dispatch is in the outbox and published",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I8",
+          "title": "every run finishes within its bound",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I9",
+          "title": "quality PASS never with a missing or INFRA_ERROR required target",
+          "ok": true,
+          "violatingRows": []
+        }
+      ],
+      "after": [
+        {
+          "invariant": "I1",
+          "title": "at most one active attempt per target",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I2",
+          "title": "terminal statuses never change",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I3",
+          "title": "attempt numbers are 1..n with no gaps",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I4",
+          "title": "one attempt carries a P/F/T target status; no results on ABANDONED",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I5",
+          "title": "active sessions never exceed global_max_sessions",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I6",
+          "title": "run status equals the truth table of its targets",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I7",
+          "title": "every dispatch is in the outbox and published",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I8",
+          "title": "every run finishes within its bound",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I9",
+          "title": "quality PASS never with a missing or INFRA_ERROR required target",
+          "ok": true,
+          "violatingRows": []
+        }
+      ],
+      "runs": [
+        "ce4387d8-2e03-4ea8-b03b-b008b6725fce",
+        "6b6f8bec-e7f5-42d1-90ac-c366cb959836"
+      ],
+      "recoveryMs": [
+        42590,
+        45045
+      ],
+      "error": null,
+      "seconds": 52,
+      "startedAt": "2026-12-07T12:19:44.721Z"
+    },
+    {
+      "drill": "d06-api-restart",
+      "iteration": 1,
+      "ok": true,
+      "checks": [
+        {
+          "name": "the API was unavailable during the restart, then ready",
+          "ok": true,
+          "detail": "readiness seen: 200, 0"
+        },
+        {
+          "name": "the target is terminal with its last attempt's status (or INFRA_ERROR in budget)",
+          "ok": true,
+          "detail": "target TIMED_OUT; attempts 1:TIMED_OUT:TEST_TIMEOUT"
+        },
+        {
+          "name": "an abandoned attempt lost its lease and kept no results (I4)",
+          "ok": true,
+          "detail": "none abandoned"
+        },
+        {
+          "name": "no active attempt left (I1)",
+          "ok": true,
+          "detail": "0 active"
+        },
+        {
+          "name": "the lease resumed (heartbeats after the restart) or expired honestly",
+          "ok": true,
+          "detail": "attempt 1 TIMED_OUT, 3 heartbeats after the restart"
+        },
+        {
+          "name": "recovery time recorded",
+          "ok": true,
+          "detail": "32461 ms"
+        }
+      ],
+      "before": [
+        {
+          "invariant": "I1",
+          "title": "at most one active attempt per target",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I2",
+          "title": "terminal statuses never change",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I3",
+          "title": "attempt numbers are 1..n with no gaps",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I4",
+          "title": "one attempt carries a P/F/T target status; no results on ABANDONED",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I5",
+          "title": "active sessions never exceed global_max_sessions",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I6",
+          "title": "run status equals the truth table of its targets",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I7",
+          "title": "every dispatch is in the outbox and published",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I8",
+          "title": "every run finishes within its bound",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I9",
+          "title": "quality PASS never with a missing or INFRA_ERROR required target",
+          "ok": true,
+          "violatingRows": []
+        }
+      ],
+      "after": [
+        {
+          "invariant": "I1",
+          "title": "at most one active attempt per target",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I2",
+          "title": "terminal statuses never change",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I3",
+          "title": "attempt numbers are 1..n with no gaps",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I4",
+          "title": "one attempt carries a P/F/T target status; no results on ABANDONED",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I5",
+          "title": "active sessions never exceed global_max_sessions",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I6",
+          "title": "run status equals the truth table of its targets",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I7",
+          "title": "every dispatch is in the outbox and published",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I8",
+          "title": "every run finishes within its bound",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I9",
+          "title": "quality PASS never with a missing or INFRA_ERROR required target",
+          "ok": true,
+          "violatingRows": []
+        }
+      ],
+      "runs": [
+        "1ab13d97-afe4-4b5f-b1d1-ad1b0871fb06"
+      ],
+      "recoveryMs": [
+        32461
+      ],
+      "error": null,
+      "seconds": 47,
+      "startedAt": "2026-12-07T12:20:39.259Z"
+    },
+    {
+      "drill": "d07-zombie-worker",
+      "iteration": 1,
+      "ok": true,
+      "checks": [
+        {
+          "name": "the zombie's late callback was refused and logged with its attempt id (CHAOS-003)",
+          "ok": true,
+          "detail": "{\"@timestamp\":\"2026-12-07T12:22:07.402129161Z\",\"@version\":\"1\",\"message\":\"rejected late or invalid heartbeat: the lease was lost (attempt status ABANDONED)\",\"logger_name\":\"dev.testgrid.api.internal.AttemptService\",\"thread_name\":\"http-nio-808"
+        },
+        {
+          "name": "the zombie saw 410 for its attempt",
+          "ok": true,
+          "detail": "{\"level\":\"error\",\"time\":\"2026-12-07T12:22:07.423Z\",\"service\":\"testgrid-worker\",\"workerId\":\"worker-4e4811ce194b\",\"runId\":\"98d259d3-5c4c-42ec-9845-b7957820dba5\",\"targetId\":\"7b40ccc5-9a3b-430d-a12b-cda7eb2d6055\",\"attemptId\":\"4eb67d26-c8c7-4539"
+        },
+        {
+          "name": "attempt 1 stays ABANDONED (LEASE_EXPIRED); the late callback changed nothing",
+          "ok": true,
+          "detail": "attempt 1 ABANDONED LEASE_EXPIRED"
+        },
+        {
+          "name": "the newer attempt is authoritative",
+          "ok": true,
+          "detail": "target TIMED_OUT; attempts 1:ABANDONED, 2:TIMED_OUT"
+        },
+        {
+          "name": "recovery time recorded",
+          "ok": true,
+          "detail": "77337 ms"
+        }
+      ],
+      "before": [
+        {
+          "invariant": "I1",
+          "title": "at most one active attempt per target",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I2",
+          "title": "terminal statuses never change",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I3",
+          "title": "attempt numbers are 1..n with no gaps",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I4",
+          "title": "one attempt carries a P/F/T target status; no results on ABANDONED",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I5",
+          "title": "active sessions never exceed global_max_sessions",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I6",
+          "title": "run status equals the truth table of its targets",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I7",
+          "title": "every dispatch is in the outbox and published",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I8",
+          "title": "every run finishes within its bound",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I9",
+          "title": "quality PASS never with a missing or INFRA_ERROR required target",
+          "ok": true,
+          "violatingRows": []
+        }
+      ],
+      "after": [
+        {
+          "invariant": "I1",
+          "title": "at most one active attempt per target",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I2",
+          "title": "terminal statuses never change",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I3",
+          "title": "attempt numbers are 1..n with no gaps",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I4",
+          "title": "one attempt carries a P/F/T target status; no results on ABANDONED",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I5",
+          "title": "active sessions never exceed global_max_sessions",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I6",
+          "title": "run status equals the truth table of its targets",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I7",
+          "title": "every dispatch is in the outbox and published",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I8",
+          "title": "every run finishes within its bound",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I9",
+          "title": "quality PASS never with a missing or INFRA_ERROR required target",
+          "ok": true,
+          "violatingRows": []
+        }
+      ],
+      "runs": [
+        "98d259d3-5c4c-42ec-9845-b7957820dba5"
+      ],
+      "recoveryMs": [
+        77337
+      ],
+      "error": null,
+      "seconds": 85,
+      "startedAt": "2026-12-07T12:21:28.914Z"
+    },
+    {
+      "drill": "d08-artifact-store-down",
+      "iteration": 1,
+      "ok": true,
+      "checks": [
+        {
+          "name": "the result is recorded as without the fault (FAILED with case results)",
+          "ok": true,
+          "detail": "target FAILED, 6 case results"
+        },
+        {
+          "name": "no artifact was stored for the attempt (N52)",
+          "ok": true,
+          "detail": "0 artifacts"
+        },
+        {
+          "name": "the worker logged an ARTIFACT_STORE warning for the attempt",
+          "ok": true,
+          "detail": "3 warnings"
+        },
+        {
+          "name": "recovery time recorded",
+          "ok": true,
+          "detail": "12463 ms"
+        }
+      ],
+      "before": [
+        {
+          "invariant": "I1",
+          "title": "at most one active attempt per target",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I2",
+          "title": "terminal statuses never change",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I3",
+          "title": "attempt numbers are 1..n with no gaps",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I4",
+          "title": "one attempt carries a P/F/T target status; no results on ABANDONED",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I5",
+          "title": "active sessions never exceed global_max_sessions",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I6",
+          "title": "run status equals the truth table of its targets",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I7",
+          "title": "every dispatch is in the outbox and published",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I8",
+          "title": "every run finishes within its bound",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I9",
+          "title": "quality PASS never with a missing or INFRA_ERROR required target",
+          "ok": true,
+          "violatingRows": []
+        }
+      ],
+      "after": [
+        {
+          "invariant": "I1",
+          "title": "at most one active attempt per target",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I2",
+          "title": "terminal statuses never change",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I3",
+          "title": "attempt numbers are 1..n with no gaps",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I4",
+          "title": "one attempt carries a P/F/T target status; no results on ABANDONED",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I5",
+          "title": "active sessions never exceed global_max_sessions",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I6",
+          "title": "run status equals the truth table of its targets",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I7",
+          "title": "every dispatch is in the outbox and published",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I8",
+          "title": "every run finishes within its bound",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I9",
+          "title": "quality PASS never with a missing or INFRA_ERROR required target",
+          "ok": true,
+          "violatingRows": []
+        }
+      ],
+      "runs": [
+        "3355f083-72c7-4547-b1fe-9f43ec74ae3b"
+      ],
+      "recoveryMs": [
+        12463
+      ],
+      "error": null,
+      "seconds": 17,
+      "startedAt": "2026-12-07T12:22:57.027Z"
+    },
+    {
+      "drill": "d09-postgres-restart",
+      "iteration": 1,
+      "ok": true,
+      "checks": [
+        {
+          "name": "API readiness went DOWN (503) during the restart, then UP",
+          "ok": true,
+          "detail": "readiness seen: 200, 503"
+        },
+        {
+          "name": "the API process was never restarted (liveness held)",
+          "ok": true,
+          "detail": "started 2026-12-07T12:20:51.439129405Z"
+        },
+        {
+          "name": "the target is terminal with its last attempt's status (or INFRA_ERROR in budget)",
+          "ok": true,
+          "detail": "target TIMED_OUT; attempts 1:TIMED_OUT:TEST_TIMEOUT"
+        },
+        {
+          "name": "an abandoned attempt lost its lease and kept no results (I4)",
+          "ok": true,
+          "detail": "none abandoned"
+        },
+        {
+          "name": "no active attempt left (I1)",
+          "ok": true,
+          "detail": "0 active"
+        },
+        {
+          "name": "recovery time recorded",
+          "ok": true,
+          "detail": "32339 ms"
+        }
+      ],
+      "before": [
+        {
+          "invariant": "I1",
+          "title": "at most one active attempt per target",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I2",
+          "title": "terminal statuses never change",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I3",
+          "title": "attempt numbers are 1..n with no gaps",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I4",
+          "title": "one attempt carries a P/F/T target status; no results on ABANDONED",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I5",
+          "title": "active sessions never exceed global_max_sessions",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I6",
+          "title": "run status equals the truth table of its targets",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I7",
+          "title": "every dispatch is in the outbox and published",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I8",
+          "title": "every run finishes within its bound",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I9",
+          "title": "quality PASS never with a missing or INFRA_ERROR required target",
+          "ok": true,
+          "violatingRows": []
+        }
+      ],
+      "after": [
+        {
+          "invariant": "I1",
+          "title": "at most one active attempt per target",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I2",
+          "title": "terminal statuses never change",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I3",
+          "title": "attempt numbers are 1..n with no gaps",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I4",
+          "title": "one attempt carries a P/F/T target status; no results on ABANDONED",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I5",
+          "title": "active sessions never exceed global_max_sessions",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I6",
+          "title": "run status equals the truth table of its targets",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I7",
+          "title": "every dispatch is in the outbox and published",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I8",
+          "title": "every run finishes within its bound",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I9",
+          "title": "quality PASS never with a missing or INFRA_ERROR required target",
+          "ok": true,
+          "violatingRows": []
+        }
+      ],
+      "runs": [
+        "4f44b727-b4b1-4f56-930c-343dc62cc49d"
+      ],
+      "recoveryMs": [
+        32339
+      ],
+      "error": null,
+      "seconds": 46,
+      "startedAt": "2026-12-07T12:23:16.700Z"
+    },
+    {
+      "drill": "d10-browser-launch-failure",
+      "iteration": 1,
+      "ok": true,
+      "checks": [
+        {
+          "name": "the target ended INFRA_ERROR",
+          "ok": true,
+          "detail": "INFRA_ERROR"
+        },
+        {
+          "name": "every attempt is INFRA_ERROR (BROWSER_LAUNCH), retried within budget",
+          "ok": true,
+          "detail": "1:INFRA_ERROR:BROWSER_LAUNCH"
+        },
+        {
+          "name": "no case result was recorded as a failure",
+          "ok": true,
+          "detail": "0 case results"
+        },
+        {
+          "name": "classified as the environment, never a product defect",
+          "ok": true,
+          "detail": "ENVIRONMENT"
+        },
+        {
+          "name": "recovery time recorded",
+          "ok": true,
+          "detail": "2236 ms"
+        }
+      ],
+      "before": [
+        {
+          "invariant": "I1",
+          "title": "at most one active attempt per target",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I2",
+          "title": "terminal statuses never change",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I3",
+          "title": "attempt numbers are 1..n with no gaps",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I4",
+          "title": "one attempt carries a P/F/T target status; no results on ABANDONED",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I5",
+          "title": "active sessions never exceed global_max_sessions",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I6",
+          "title": "run status equals the truth table of its targets",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I7",
+          "title": "every dispatch is in the outbox and published",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I8",
+          "title": "every run finishes within its bound",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I9",
+          "title": "quality PASS never with a missing or INFRA_ERROR required target",
+          "ok": true,
+          "violatingRows": []
+        }
+      ],
+      "after": [
+        {
+          "invariant": "I1",
+          "title": "at most one active attempt per target",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I2",
+          "title": "terminal statuses never change",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I3",
+          "title": "attempt numbers are 1..n with no gaps",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I4",
+          "title": "one attempt carries a P/F/T target status; no results on ABANDONED",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I5",
+          "title": "active sessions never exceed global_max_sessions",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I6",
+          "title": "run status equals the truth table of its targets",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I7",
+          "title": "every dispatch is in the outbox and published",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I8",
+          "title": "every run finishes within its bound",
+          "ok": true,
+          "violatingRows": []
+        },
+        {
+          "invariant": "I9",
+          "title": "quality PASS never with a missing or INFRA_ERROR required target",
+          "ok": true,
+          "violatingRows": []
+        }
+      ],
+      "runs": [
+        "15b8bc9e-c39f-47bf-88fa-1ecbe3a7717e"
+      ],
+      "recoveryMs": [
+        2236
+      ],
+      "error": null,
+      "seconds": 7,
+      "startedAt": "2026-12-07T12:24:05.397Z"
+    }
+  ]
+}

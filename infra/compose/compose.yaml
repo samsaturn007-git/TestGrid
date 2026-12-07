@@ -66,6 +66,8 @@ services:
       DB_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env (copy .env.example)}
       # Safe default: fixture modes are refused unless .env says exactly "local".
       TESTGRID_PROFILE: ${TESTGRID_PROFILE:-}
+      # PRD-10 chaos gate (N46): empty or "enabled"; refused outside the local profile.
+      TESTGRID_CHAOS: ${TESTGRID_CHAOS:-}
       # Worker API (PRD-03 FR-2): its own port, reachable only inside Compose; never published.
       TESTGRID_INTERNAL_PORT: '8081'
       TESTGRID_WORKER_TOKEN: ${TESTGRID_WORKER_TOKEN:?set TESTGRID_WORKER_TOKEN in .env (copy .env.example)}
@@ -100,6 +102,8 @@ services:
       BROWSERSTACK_MAX_SESSIONS_PER_DAY: ${BROWSERSTACK_MAX_SESSIONS_PER_DAY:-4}
     volumes:
       - artifacts:/var/lib/testgrid/artifacts
+      # PRD-10 FR-6 (N47): the chaos runner's reports, read-only; served only with chaos enabled.
+      - ../../docs/evidence/chaos:/var/lib/testgrid/chaos-reports:ro
     ports:
       - '127.0.0.1:${API_PORT:-8080}:8080'
     depends_on:
@@ -189,6 +193,8 @@ services:
       # worker never arms the API; refused unless TESTGRID_PROFILE=local.
       TG_FAULT: ${TG_FAULT_WORKER:-}
       TESTGRID_PROFILE: ${TESTGRID_PROFILE:-}
+      # PRD-10 chaos gate (N46): empty or "enabled"; refused outside the local profile.
+      TESTGRID_CHAOS: ${TESTGRID_CHAOS:-}
       # PRD-06 AC-4 drill: put into every test page; refused unless TESTGRID_PROFILE=local.
       TESTGRID_CANARY_SECRET: ${TESTGRID_CANARY_SECRET:-}
       # The allowlisted origin behind the manifest's baseUrlRef DEMO_SHOP_INTERNAL.
@@ -240,6 +246,8 @@ services:
       RABBITMQ_USER: ${RABBITMQ_USER:-testgrid}
       RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?set RABBITMQ_PASSWORD in .env (copy .env.example)}
       TESTGRID_PROFILE: ${TESTGRID_PROFILE:-}
+      # PRD-10 chaos gate (N46): empty or "enabled"; refused outside the local profile.
+      TESTGRID_CHAOS: ${TESTGRID_CHAOS:-}
       # Without both, every cloud attempt ends INFRA_ERROR/CONFIG; nothing reaches BrowserStack.
       BROWSERSTACK_USERNAME: ${BROWSERSTACK_USERNAME:-}
       BROWSERSTACK_ACCESS_KEY: ${BROWSERSTACK_ACCESS_KEY:-}

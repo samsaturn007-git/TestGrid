@@ -1,0 +1,13 @@
+$ make chaos-selftest
+node chaos/src/selftest.ts
+copy validated clean: I1–I9 hold
+✓ I1 at most one active attempt per target: 1 violating row(s), including the planted one
+✓ I2 terminal statuses never change: 6 violating row(s), including the planted one
+✓ I3 attempt numbers are 1..n with no gaps: 1 violating row(s), including the planted one
+✓ I4 one attempt carries a P/F/T target status; no results on ABANDONED: 2 violating row(s), including the planted one
+✓ I5 active sessions never exceed global_max_sessions: 1 violating row(s), including the planted one
+✓ I6 run status equals the truth table of its targets: 1 violating row(s), including the planted one
+✓ I7 every dispatch is in the outbox and published: 1 violating row(s), including the planted one
+✓ I8 every run finishes within its bound: 1 violating row(s), including the planted one
+✓ I9 quality PASS never with a missing or INFRA_ERROR required target: 1 violating row(s), including the planted one
+chaos-selftest OK: every invariant flagged its planted violation

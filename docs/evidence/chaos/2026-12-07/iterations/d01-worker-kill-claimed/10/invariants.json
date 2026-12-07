@@ -1,0 +1,114 @@
+{
+  "before": [
+    {
+      "invariant": "I1",
+      "title": "at most one active attempt per target",
+      "ok": true,
+      "violatingRows": []
+    },
+    {
+      "invariant": "I2",
+      "title": "terminal statuses never change",
+      "ok": true,
+      "violatingRows": []
+    },
+    {
+      "invariant": "I3",
+      "title": "attempt numbers are 1..n with no gaps",
+      "ok": true,
+      "violatingRows": []
+    },
+    {
+      "invariant": "I4",
+      "title": "one attempt carries a P/F/T target status; no results on ABANDONED",
+      "ok": true,
+      "violatingRows": []
+    },
+    {
+      "invariant": "I5",
+      "title": "active sessions never exceed global_max_sessions",
+      "ok": true,
+      "violatingRows": []
+    },
+    {
+      "invariant": "I6",
+      "title": "run status equals the truth table of its targets",
+      "ok": true,
+      "violatingRows": []
+    },
+    {
+      "invariant": "I7",
+      "title": "every dispatch is in the outbox and published",
+      "ok": true,
+      "violatingRows": []
+    },
+    {
+      "invariant": "I8",
+      "title": "every run finishes within its bound",
+      "ok": true,
+      "violatingRows": []
+    },
+    {
+      "invariant": "I9",
+      "title": "quality PASS never with a missing or INFRA_ERROR required target",
+      "ok": true,
+      "violatingRows": []
+    }
+  ],
+  "after": [
+    {
+      "invariant": "I1",
+      "title": "at most one active attempt per target",
+      "ok": true,
+      "violatingRows": []
+    },
+    {
+      "invariant": "I2",
+      "title": "terminal statuses never change",
+      "ok": true,
+      "violatingRows": []
+    },
+    {
+      "invariant": "I3",
+      "title": "attempt numbers are 1..n with no gaps",
+      "ok": true,
+      "violatingRows": []
+    },
+    {
+      "invariant": "I4",
+      "title": "one attempt carries a P/F/T target status; no results on ABANDONED",
+      "ok": true,
+      "violatingRows": []
+    },
+    {
+      "invariant": "I5",
+      "title": "active sessions never exceed global_max_sessions",
+      "ok": true,
+      "violatingRows": []
+    },
+    {
+      "invariant": "I6",
+      "title": "run status equals the truth table of its targets",
+      "ok": true,
+      "violatingRows": []
+    },
+    {
+      "invariant": "I7",
+      "title": "every dispatch is in the outbox and published",
+      "ok": true,
+      "violatingRows": []
+    },
+    {
+      "invariant": "I8",
+      "title": "every run finishes within its bound",
+      "ok": true,
+      "violatingRows": []
+    },
+    {
+      "invariant": "I9",
+      "title": "quality PASS never with a missing or INFRA_ERROR required target",
+      "ok": true,
+      "violatingRows": []
+    }
+  ]
+}

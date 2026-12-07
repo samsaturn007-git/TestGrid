@@ -41,8 +41,10 @@ const Env = z.object({
   RABBITMQ_PASSWORD: z.string().min(1).max(256),
   // prefetch = slots (contracts §9); docs/VERSIONS.md §3 allows 1 by default, 2 at most for now.
   TESTGRID_WORKER_SLOTS: z.coerce.number().int().min(1).max(16).default(1),
-  // PRD-04 Verification fault points; refused outside the local profile, like the API's.
+  // PRD-04 Verification fault points, behind the PRD-10 chaos gate (CONFLICT_REGISTER N46): they
+  // need TESTGRID_PROFILE=local and TESTGRID_CHAOS=enabled, like the API's.
   TESTGRID_PROFILE: z.string().optional(),
+  TESTGRID_CHAOS: z.enum(['', 'enabled']).default(''),
   TG_FAULT: z
     .enum([
       '',
@@ -101,8 +103,14 @@ export function loadConfig(env: NodeJS.ProcessEnv): WorkerConfig {
     throw new Error(`invalid worker configuration: ${fields}`);
   }
   const e = parsed.data;
-  if (e.TG_FAULT !== '' && e.TESTGRID_PROFILE !== 'local') {
-    throw new Error('TG_FAULT is only honoured with TESTGRID_PROFILE=local');
+  const local = e.TESTGRID_PROFILE === 'local';
+  if (e.TESTGRID_CHAOS === 'enabled' && !local) {
+    throw new Error('TESTGRID_CHAOS=enabled is refused unless TESTGRID_PROFILE=local (CHAOS-004)');
+  }
+  if (e.TG_FAULT !== '' && !(local && e.TESTGRID_CHAOS === 'enabled')) {
+    throw new Error(
+      'TG_FAULT is only honoured with TESTGRID_PROFILE=local and TESTGRID_CHAOS=enabled (CHAOS-004)',
+    );
   }
   if (e.TESTGRID_CANARY_SECRET !== '' && e.TESTGRID_PROFILE !== 'local') {
     throw new Error('TESTGRID_CANARY_SECRET is only honoured with TESTGRID_PROFILE=local');

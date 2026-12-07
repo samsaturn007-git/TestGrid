@@ -1,5 +1,6 @@
 package dev.testgrid.api.dispatch;
 
+import dev.testgrid.api.chaos.ChaosGate;
 import dev.testgrid.api.config.TestgridProperties;
 import java.util.Locale;
 import java.util.Set;
@@ -12,8 +13,9 @@ import org.springframework.stereotype.Component;
 /**
  * Test-only failure points (PRD-04 Verification: {@code TG_FAULT=…}). An armed point fires once:
  * the code at that point throws {@link InjectedFault}, so the surrounding transaction rolls back
- * exactly as it would if the process had died there. {@code TG_FAULT} is refused outside the local
- * profile, so a stray variable can't break a shared deployment.
+ * exactly as it would if the process had died there. {@code TG_FAULT} is honoured only behind the
+ * chaos gate (local profile and {@code TESTGRID_CHAOS=enabled}, CONFLICT_REGISTER N46); anywhere
+ * else the API refuses to start, so a stray variable can't break a shared deployment.
  */
 @Component
 public class FaultInjector {
@@ -42,10 +44,13 @@ public class FaultInjector {
 
   private final AtomicReference<Point> armed = new AtomicReference<>();
 
-  public FaultInjector(@Value("${testgrid.fault:}") String fault, TestgridProperties properties) {
+  public FaultInjector(
+      @Value("${testgrid.fault:}") String fault, TestgridProperties properties, ChaosGate chaos) {
     if (fault != null && !fault.isBlank()) {
-      if (!properties.isLocal()) {
-        throw new IllegalStateException("TG_FAULT is only honoured with TESTGRID_PROFILE=local");
+      if (!properties.isLocal() || !chaos.enabled()) {
+        throw new IllegalStateException(
+            "TG_FAULT is only honoured with TESTGRID_PROFILE=local and TESTGRID_CHAOS=enabled"
+                + " (CHAOS-004)");
       }
       String value = fault.trim();
       if (WORKER_POINTS.contains(value)) {

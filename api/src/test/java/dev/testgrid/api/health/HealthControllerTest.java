@@ -29,6 +29,19 @@ class HealthControllerTest {
         .andExpect(jsonPath("$.status").value("UP"));
   }
 
+  /**
+   * PRD-10 D9 (N53): this context has no broker (only PostgreSQL), so readiness is 503 naming it,
+   * within the 2 s check timeout, while liveness above stays UP.
+   */
+  @Test
+  void readyzIs503AndNamesTheDependencyThatIsDown() throws Exception {
+    mvc.perform(get("/readyz"))
+        .andExpect(status().isServiceUnavailable())
+        .andExpect(jsonPath("$.status").value("DOWN"))
+        .andExpect(jsonPath("$.database").value("UP"))
+        .andExpect(jsonPath("$.broker").value("DOWN"));
+  }
+
   @Test
   void unknownPathIsNotFound() throws Exception {
     mvc.perform(get("/api/v1/no-such-route"))

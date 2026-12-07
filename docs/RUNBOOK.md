@@ -133,12 +133,14 @@ curl -s -X POST http://127.0.0.1:8080/api/v1/runs/<runId>/cancel
 |---|---|---|
 | `make kill-check` | `kill -9` the worker mid-run: attempt 1 `ABANDONED` and kept, attempt 2 claimed within 45 s and run to its real result | ~1.5 min |
 | `make crash-check` | Real worker with `TG_FAULT=after_complete_before_ack` (one attempt, redelivery `409`) and `after_claim` (attempt 1 `ABANDONED`, attempt 2 `PASSED`) | ~1.5 min |
+| `make chaos DRILL=d01 REPEAT=10` | PRD-10 chaos drills (`chaos/README.md`): each one injects its fault, waits on conditions, checks the database and resets without deleting anything; `DRILL=all` or `make chaos-all` for the whole catalogue. Needs `TESTGRID_PROFILE=local`; the target sets `TESTGRID_CHAOS=enabled` on the stack | D1 ~40 s, D2 ~90 s, D3/D4 ~10 s, D5 ~50 s per iteration |
+| `make chaos-selftest` | PRD-10 T4: copies the database into a throwaway one, plants one violation per invariant I1–I9 there and checks each is caught; drops the copy | ~10 s |
 | `make eval-failures` | PRD-07 FR-8: the 6 labelled scenarios × 5 runs through the live stack (`EVAL_ARGS="--engines chromium,firefox,webkit"`); writes `docs/evidence/data/failure-eval.{csv,md}`. Needs an empty project, so run it on a fresh stack: `make reset` (deletes local data), or a separate project with `COMPOSE_PROJECT_NAME=testgrid-eval make up`. BROWSER_LAUNCH recreates the worker with `TG_FAULT_WORKER=browser_launch` and then without it | ~30–40 min with three engines |
 | `make sigterm-check` | `SIGTERM` mid-run: grace period, `INFRA_ERROR` / `WORKER_SHUTDOWN`, registry `DRAINING` | ~45 s |
 | `make restart-check` | A run survives an API restart unchanged | ~30 s |
 | `make scan-canary` | PRD-06 AC-4: a fresh canary secret in the worker, the API and every test page is absent from API responses, events, database rows, stored artifacts (traces unzipped) and logs; the masked log line and the withheld trace show it really was planted | ~1.5 min |
 
-The canary (`TESTGRID_CANARY_SECRET`) and fault points are honoured only with `TESTGRID_PROFILE=local`: `TG_FAULT=after_publish_before_mark` (API) and `TG_FAULT_WORKER=after_claim | after_complete_before_ack` (worker), and `TG_FAULT_WORKER=browser_launch` (PRD-07, CONFLICT_REGISTER N27: every browser launch really fails).
+The canary (`TESTGRID_CANARY_SECRET`) is honoured only with `TESTGRID_PROFILE=local`. Fault points need the PRD-10 chaos gate too, `TESTGRID_PROFILE=local` **and** `TESTGRID_CHAOS=enabled` (CONFLICT_REGISTER N46): `TG_FAULT=after_publish_before_mark` (API) and `TG_FAULT_WORKER=after_claim | after_complete_before_ack` (worker), and `TG_FAULT_WORKER=browser_launch` (PRD-07, N27: every browser launch really fails). `make crash-check` and `make eval-failures` set the gate on the worker for their own runs. The API and the worker refuse to start with `TESTGRID_CHAOS=enabled` under any other profile, or with a fault point armed without it (CHAOS-004).
 
 ## 8. The CI quality gate (PRD-08)
 

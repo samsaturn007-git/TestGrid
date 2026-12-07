@@ -13,5 +13,7 @@ public enum EventType {
   ATTEMPT_ABANDONED,
   CASE_FINISHED,
   ARTIFACT_AVAILABLE,
-  QUALITY_EVALUATED
+  QUALITY_EVALUATED,
+  // PRD-10 FR-6 (N48): written by the chaos runner through the internal markers endpoint.
+  FAULT_INJECTED
 }

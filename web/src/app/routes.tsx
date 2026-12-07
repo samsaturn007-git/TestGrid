@@ -11,6 +11,7 @@ import { FailureGroupPage } from '../failures/FailureGroupPage.tsx';
 import { FailuresPage } from '../failures/FailuresPage.tsx';
 import { PolicyPage, PolicyRedirect } from '../quality/PolicyPage.tsx';
 import { QuarantinesPage } from '../quality/QuarantinesPage.tsx';
+import { ChaosPage, ChaosReportPage } from '../chaos/ChaosPage.tsx';
 import { AppShell } from './AppShell.tsx';
 
 // One route table for the browser router and for tests (createMemoryRouter).
@@ -31,6 +32,8 @@ export const routes: RouteObject[] = [
       { path: 'policy', element: <PolicyRedirect /> },
       { path: 'projects/:projectId/policy', element: <PolicyPage /> },
       { path: 'quarantines', element: <QuarantinesPage /> },
+      { path: 'chaos', element: <ChaosPage /> },
+      { path: 'chaos/:reportId', element: <ChaosReportPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

@@ -8,6 +8,8 @@ import {
 import { apiSearch, type RunFilters } from '../runs/runFilters.ts';
 import { ApiError, apiDelete, apiGet, apiPost, apiPut } from './client.ts';
 import type {
+  ChaosReport,
+  ChaosReportList,
   RunExternalSessions,
   Capabilities,
   CreateRunRequest,
@@ -62,6 +64,8 @@ export const queryKeys = {
   run: (runId: string) => ['runs', 'detail', runId] as const,
   runResults: (runId: string) => ['runs', 'detail', runId, 'results'] as const,
   runTimeline: (runId: string) => ['runs', 'detail', runId, 'timeline'] as const,
+  chaosReports: ['chaos', 'reports'] as const,
+  chaosReport: (id: string) => ['chaos', 'reports', id] as const,
   runExternalSessions: (runId: string) =>
     ['runs', 'detail', runId, 'external-sessions'] as const,
   artifactLink: (artifactId: string) => ['artifacts', artifactId, 'link'] as const,
@@ -495,5 +499,23 @@ export function useRevokeQuarantine(projectId: string) {
   return useMutation({
     mutationFn: (id: string) => apiDelete<Quarantine>(`/quarantines/${encodeURIComponent(id)}`),
     onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.quarantines(projectId) }),
+  });
+}
+
+/** PRD-10 FR-6: the chaos reports. Asked for only where `/capabilities` says chaos is on. */
+export function useChaosReports(enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.chaosReports,
+    queryFn: ({ signal }) => apiGet<ChaosReportList>('/chaos/reports', signal),
+    enabled,
+  });
+}
+
+export function useChaosReport(id: string, enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.chaosReport(id),
+    queryFn: ({ signal }) =>
+      apiGet<ChaosReport>(`/chaos/reports/${encodeURIComponent(id)}`, signal),
+    enabled,
   });
 }

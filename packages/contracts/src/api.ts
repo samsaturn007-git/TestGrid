@@ -101,6 +101,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/chaos/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chaos drill reports, newest first (local profile with chaos enabled) */
+        get: operations["listChaosReports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chaos/reports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One chaos report: scoreboard, environment and every iteration */
+        get: operations["getChaosReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/failure-groups": {
         parameters: {
             query?: never;
@@ -597,6 +631,7 @@ export interface components {
         };
         Capabilities: {
             browserstack: components["schemas"]["CloudCapability"];
+            chaos: boolean;
             fixturesAllowed: boolean;
         };
         CapabilityProfile: {
@@ -685,6 +720,87 @@ export interface components {
             startOffsetMs: number | null;
             /** @enum {string} */
             status: "PASSED" | "FAILED" | "TIMED_OUT" | "SKIPPED" | "FLAKY";
+        };
+        ChaosCheck: {
+            detail: string;
+            name: string;
+            ok: boolean;
+        };
+        ChaosDrillSummary: {
+            consistent: boolean;
+            drill: string;
+            failures: components["schemas"]["ChaosFailure"][];
+            /** Format: int32 */
+            iterations: number;
+            /** Format: int32 */
+            passed: number;
+            /** Format: int64 */
+            recoveryMaxMs: number | null;
+            /** Format: int64 */
+            recoveryMedianMs: number | null;
+            violations: {
+                [key: string]: number;
+            };
+        };
+        ChaosFailure: {
+            cause: string;
+            /** Format: int32 */
+            iteration: number;
+        };
+        ChaosInvariant: {
+            invariant: string;
+            ok: boolean;
+            title: string;
+            /** Format: int32 */
+            violations: number;
+        };
+        ChaosIteration: {
+            checks: components["schemas"]["ChaosCheck"][];
+            drill: string;
+            error: string | null;
+            invariants: components["schemas"]["ChaosInvariant"][];
+            /** Format: int32 */
+            iteration: number;
+            ok: boolean;
+            runs: components["schemas"]["ChaosRunRecovery"][];
+            /** Format: int32 */
+            seconds: number;
+        };
+        ChaosReport: {
+            command: string;
+            drills: components["schemas"]["ChaosDrillSummary"][];
+            environment: {
+                [key: string]: string;
+            };
+            /** Format: date-time */
+            finishedAt: string;
+            id: string;
+            iterations: components["schemas"]["ChaosIteration"][];
+            /** Format: date-time */
+            startedAt: string;
+        };
+        ChaosReportList: {
+            items: components["schemas"]["ChaosReportSummary"][];
+        };
+        ChaosReportSummary: {
+            command: string;
+            /** Format: int32 */
+            drills: number;
+            /** Format: date-time */
+            finishedAt: string;
+            id: string;
+            /** Format: int32 */
+            iterations: number;
+            /** Format: int32 */
+            passed: number;
+            /** Format: date-time */
+            startedAt: string;
+        };
+        ChaosRunRecovery: {
+            /** Format: int64 */
+            recoveryMs: number | null;
+            /** Format: uuid */
+            runId: string;
         };
         CloudCapability: {
             available: boolean;
@@ -1596,6 +1712,66 @@ export interface operations {
                 };
             };
             /** @description not-found (no revision of the suite has this case) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listChaosReports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The reports */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChaosReportList"];
+                };
+            };
+            /** @description not-found (chaos is not enabled) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getChaosReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChaosReport"];
+                };
+            };
+            /** @description not-found */
             404: {
                 headers: {
                     [name: string]: unknown;
