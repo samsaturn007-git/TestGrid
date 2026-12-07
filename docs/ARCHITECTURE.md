@@ -62,7 +62,7 @@ To be ratified as **ADR-004** in PRD-00.
   - Under a `pg_advisory_xact_lock`, it computes `free = global_max_sessions − active_attempts − dispatched_unclaimed`.
   - It selects up to `free` eligible targets using the active policy (PRD-11 FR-2: a `Scheduler` picks from a window of the 500 oldest eligible targets, read without locking; only the picked rows are then locked, `SKIP LOCKED`, with the conditions checked again):
     - `FIFO` in PRD-04
-    - `LPT_AGING` in PRD-11
+    - `LPT_AGING` in PRD-11 (below)
   - For each one it sets `dispatched_at`, increments `dispatch_generation`, and writes `outbox_events`, all in one transaction.
 - **Why:** this keeps the broker queue short (at most the cap), so the scheduling policy actually controls execution order. It also makes the global cap enforceable in a single place.
 - **Defence in depth:** the claim still re-checks capacity and the generation.
@@ -70,6 +70,57 @@ To be ratified as **ADR-004** in PRD-00.
   - It is single-instance in local mode; the advisory lock makes running several copies safe.
   - It adds up to one dispatch tick of latency.
   - The evidence must measure that latency, not assume it.
+
+### LPT_AGING and its maximum wait (PRD-11 FR-2)
+
+`PUT /scheduler` switches between `FIFO` and `LPT_AGING`, and sets the aging weight `w` and the cap `c`. It is local profile only and audited (CONFLICT_REGISTER N54). The dispatcher reads the row on every tick, and `TARGET_DISPATCHED` records the `policy` and `predictedMs` used.
+
+**The rule.** Each waiting target x has an arrival time `a_x` (`queued_at`), a prediction `p_x` (`predicted_ms`, 0 if missing) and at time t the score `effective_x(t) = p_x + w·(t − a_x)`. The highest score goes first. Ties go to the older target, then the smaller id. A max-heap is built bottom-up over the window in O(n). Each of the `free` releases is an O(log n) poll.
+
+**The order is fixed while targets wait.** For two waiting targets i and j:
+
+`effective_i(t) − effective_j(t) = (p_i − w·a_i) − (p_j − w·a_j)`.
+
+The time t cancels out. So LPT_AGING is the same as sorting by the fixed key `k = a − p/w`, smallest first, and the order of two waiting targets never flips. This is why `w > 0` is required: the database CHECK `scheduler_settings_lpt_needs_aging` and a `400` on `PUT` enforce it. With `w = 0` there is no key, and a stream of long targets starves a short one for as long as the stream lasts (`LptAgingSchedulerTest.pureLptStarvesAShortTargetAndAgingBoundsItsWait`).
+
+**Who can overtake x.** Target j goes before x only if `k_j ≤ k_x`, that is `a_j ≤ a_x + (p_j − p_x)/w`. With `P_MAX` the largest prediction in the workload:
+
+- `Δ_x = (P_MAX − p_x)/w ≤ P_MAX/w`.
+- Nothing that arrives later than `a_x + Δ_x` ever starts before x.
+- The 500-target window does not change this. It holds the oldest waiting targets, so a target newer than x is in the window only if x is.
+
+**The bound.** Notation:
+
+- `S_x` is every other target that was not yet running at `a_x` and arrived by `a_x + Δ_x`.
+- `d_j` is the time j actually holds a slot, counted from dispatch to its end and over all of its attempts. It is the real duration, not the prediction.
+- `R_x` is what the targets already holding a slot at `a_x` still have left to run.
+- `τ` is the longest gap between dispatcher ticks. It is near 0 here, because every completion nudges the dispatcher.
+
+While x waits, every tick fills every free slot, otherwise x would be picked. So the c slots are idle only between a slot freeing up and the next tick. Every slot-millisecond in `[a_x, s_x)` therefore belongs to `R_x`, to a target in `S_x`, or to such a gap. That gives:
+
+`W_x = s_x − a_x ≤ τ + (R_x + Σ_{j∈S_x} (d_j + τ)) / c ≤ D_run + τ + Σ_{j∈S_x} (d_j + τ) / c`
+
+`D_run` is the longest remaining run among the targets in flight at `a_x`.
+
+- **FIFO** has the same bound with `Δ = 0`: only older targets count.
+- **LPT_AGING** costs x at most the work that arrives in the next `Δ_x`. If at most λ targets arrive per ms and none holds a slot longer than `D_MAX`, then `|S_x| ≤ Q(a_x) + λ·Δ_x`, where `Q(a_x)` is the queue length at `a_x`. So the wait is finite and computable for any `w > 0`.
+- **The weight is the knob.** A larger `w` shrinks Δ towards FIFO. A smaller `w` widens it towards pure LPT, which packs the makespan better but makes short targets wait longer.
+- **Example:** with `P_MAX` = 30 s (an XL target) and `w = 1`, nothing that arrives more than 30 s after x goes first.
+
+**Tested.** `LptAgingSchedulerTest.everyTargetStartsWithinTheDocumentedBound` simulates the dispatcher event by event, with τ = 0. It uses 300 seeded workloads with:
+
+- 1–4 slots;
+- `w` ∈ {0.25, 0.5, 1, 2, 4};
+- heavy-tailed predictions, some missing;
+- real durations ±50 % off the prediction.
+
+It checks `c·W_x ≤ R_x + Σ_{S_x} d_j` for every target, and that no target from beyond `a_x + Δ_x` starts before x. T3 restates both as jqwik properties.
+
+**Outside the bound:**
+
+- A target skipped because a claim, the reaper or a cancel held its row lock (`SKIP LOCKED`). That wait is one tick.
+- Retry backoff (`not_before`). A retried target keeps its `queued_at`, so it ages from its first arrival.
+- Cloud targets, which have their own cap (PRD-09).
 
 ## 4. Lease protocol
 
