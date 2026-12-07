@@ -148,6 +148,8 @@ export interface ApiOptions {
   fixturesAllowed?: boolean;
   /** PRD-09: `/capabilities`'s browserstack block; off with no profiles by default. */
   cloud?: CloudCapability;
+  /** PRD-10: whether chaos reports are served (off by default). */
+  chaos?: boolean;
   suites?: Suite[];
   details?: Record<string, SuiteDetail>;
 }
@@ -163,6 +165,7 @@ export function catalogApi(options: ApiOptions = {}): StubHandler {
       return json({
         fixturesAllowed: options.fixturesAllowed ?? true,
         browserstack: options.cloud ?? CLOUD_OFF,
+        chaos: options.chaos ?? false,
       });
     }
     if (path === `/projects/${PROJECT_ID}/suites`) return json({ items: suites, nextCursor: null });

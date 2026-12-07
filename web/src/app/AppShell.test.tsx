@@ -85,6 +85,10 @@ describe('App shell (PRD-05 FR-1)', () => {
     );
   });
 
+  /** Calls to GET /projects, the request these error tests are about. */
+  const projectCalls = (fetchMock: { mock: { calls: unknown[][] } }) =>
+    fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/projects')).length;
+
   it('shows the Problem Details title, detail and trace ID when the API fails', async () => {
     const problem: Problem = {
       type: 'https://testgrid.local/problems/internal-error',
@@ -101,8 +105,9 @@ describe('App shell (PRD-05 FR-1)', () => {
     expect(alert).toHaveTextContent('Internal error');
     expect(alert).toHaveTextContent('Something went wrong on our side.');
     expect(alert).toHaveTextContent(problem.traceId);
-    // A 5xx is retried twice before the error shows; a 4xx would not be.
-    expect(fetchMock).toHaveBeenCalledTimes(3);
+    // A 5xx is retried twice before the error shows; a 4xx would not be. Counted for the project
+    // request only: the shell also asks /capabilities (PRD-10's Chaos entry).
+    expect(projectCalls(fetchMock)).toBe(3);
   }, 10_000);
 
   it('does not retry a 4xx', async () => {
@@ -121,7 +126,7 @@ describe('App shell (PRD-05 FR-1)', () => {
     );
     renderAt('/suites');
     expect(await screen.findByRole('alert')).toHaveTextContent('Not found');
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(projectCalls(fetchMock)).toBe(1);
   });
 
   it('says the API is unreachable when the request never gets an answer', async () => {

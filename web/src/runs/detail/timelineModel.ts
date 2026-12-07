@@ -3,6 +3,7 @@ import type {
   CaseResult,
   HeartbeatGap,
   TimelineAttempt,
+  TimelineEvent,
   TimelineTarget,
 } from '../../api/types.ts';
 import { formatClock } from '../../lib/time.ts';
@@ -39,11 +40,26 @@ export interface Track {
   artifacts: { at: number; artifact: ArtifactView }[];
 }
 
+/** PRD-10 FR-6 (N48): a chaos drill's injected fault, from its FAULT_INJECTED event. */
+export interface FaultMarker {
+  at: number;
+  occurredAt: string;
+  /** `freeze-worker (d07-zombie-worker #1)` */
+  label: string;
+}
+
 export interface TargetLayout {
   startMs: number;
   endMs: number;
   ticks: { at: number; label: string }[];
   tracks: Track[];
+  faults: FaultMarker[];
+}
+
+function faultLabel(event: TimelineEvent): string {
+  const d = event.data;
+  const text = (v: unknown) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '?');
+  return `${text(d.fault)} (${text(d.drill)} #${text(d.iteration)})`;
 }
 
 /** Bars thinner than this would vanish; they are widened, never moved. */
@@ -76,18 +92,28 @@ function packLanes(bars: (Span & { result: CaseResult; from: number; to: number 
   return { cases, lanes: Math.max(1, laneEnds.length) };
 }
 
+/**
+ * `runEvents` are the run's own events (outside any target): a fault that hit the whole run, such
+ * as a broker restart, is drawn on every target of that run.
+ */
 export function layoutTarget(
   target: TimelineTarget,
   serverNow: string,
   tickCount = 5,
+  runEvents: readonly TimelineEvent[] = [],
 ): TargetLayout {
   const attempts = target.attempts;
-  if (attempts.length === 0) return { startMs: 0, endMs: 0, ticks: [], tracks: [] };
-  const startMs = Math.min(...attempts.map((a) => ms(a.attempt.claimedAt)));
+  const faultEvents = [...target.events, ...runEvents].filter((e) => e.type === 'FAULT_INJECTED');
+  if (attempts.length === 0) return { startMs: 0, endMs: 0, ticks: [], tracks: [], faults: [] };
+  const startMs = Math.min(
+    ...attempts.map((a) => ms(a.attempt.claimedAt)),
+    ...faultEvents.map((e) => ms(e.occurredAt)),
+  );
   const endMs = Math.max(
     startMs + 1,
     ...attempts.map((a) => endOf(a, serverNow)),
     ...attempts.flatMap((a) => a.artifacts.map((x) => ms(x.createdAt))),
+    ...faultEvents.map((e) => ms(e.occurredAt)),
   );
   const pct = (t: number) => Math.min(100, Math.max(0, ((t - startMs) / (endMs - startMs)) * 100));
   const span = (from: number, to: number): Span => {
@@ -133,5 +159,8 @@ export function layoutTarget(
       label: formatClock(new Date(t).toISOString()).slice(0, 8),
     };
   });
-  return { startMs, endMs, ticks, tracks };
+  const faults = faultEvents
+    .map((e) => ({ at: pct(ms(e.occurredAt)), occurredAt: e.occurredAt, label: faultLabel(e) }))
+    .sort((a, b) => a.at - b.at);
+  return { startMs, endMs, ticks, tracks, faults };
 }

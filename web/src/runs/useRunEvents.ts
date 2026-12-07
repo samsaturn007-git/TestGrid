@@ -27,6 +27,8 @@ export const RUN_EVENT_TYPES = [
   'CASE_FINISHED',
   'ARTIFACT_AVAILABLE',
   'QUALITY_EVALUATED',
+  // PRD-10 FR-6 (N48): a chaos drill's marker; the live page refetches its timeline.
+  'FAULT_INJECTED',
 ] as const;
 export const RESYNC = 'RESYNC';
 

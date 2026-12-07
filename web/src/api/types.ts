@@ -89,3 +89,10 @@ export type CloudCapability = Schemas['CloudCapability'];
 export type CapabilityProfile = Schemas['CapabilityProfile'];
 export type RunExternalSessions = Schemas['RunExternalSessions'];
 export type ExternalSession = Schemas['ExternalSession'];
+
+// PRD-10
+export type ChaosReportList = Schemas['ChaosReportList'];
+export type ChaosReportSummary = Schemas['ChaosReportSummary'];
+export type ChaosReport = Schemas['ChaosReport'];
+export type ChaosDrillSummary = Schemas['ChaosDrillSummary'];
+export type ChaosIteration = Schemas['ChaosIteration'];
