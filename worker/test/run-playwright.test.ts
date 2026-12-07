@@ -19,6 +19,20 @@ function alive(pid: number): boolean {
   }
 }
 
+/**
+ * SIGKILL is delivered and acted on asynchronously: kill() returns before the process is gone, so
+ * a check made at once can still see it for a moment on a loaded machine (this flaked twice in a
+ * full `make test`, 2026-12-07). The guarantee under test is "gone shortly after": poll up to 2 s.
+ */
+async function goneSoon(pid: number, withinMs = 2000): Promise<boolean> {
+  const deadline = Date.now() + withinMs;
+  while (alive(pid)) {
+    if (Date.now() >= deadline) return false;
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+  return true;
+}
+
 function setup() {
   const dir = mkdtempSync(path.join(tmpdir(), 'tg-run-'));
   return { dir, pidFile: path.join(dir, 'pid'), envFile: path.join(dir, 'env.json') };
@@ -41,7 +55,7 @@ describe('runPlaywright process-group handling (FR-6)', () => {
     assert.equal(outcome.killed, true);
     assert.equal(outcome.exitSignal, 'SIGKILL');
     const grandchild = Number(readFileSync(pidFile, 'utf8'));
-    assert.equal(alive(grandchild), false, 'the browser-like grandchild is gone too');
+    assert.ok(await goneSoon(grandchild), 'the browser-like grandchild is gone too');
   });
 
   it('an abort reports its reason and leaves no process behind', async () => {
@@ -59,7 +73,7 @@ describe('runPlaywright process-group handling (FR-6)', () => {
       cliPath: FAKE,
     });
     assert.equal(outcome.stoppedBy, 'shutdown');
-    assert.equal(alive(Number(readFileSync(pidFile, 'utf8'))), false);
+    assert.ok(await goneSoon(Number(readFileSync(pidFile, 'utf8'))));
   });
 
   it('when the CLI exits on its own, stragglers in its group are swept', async () => {
@@ -75,7 +89,7 @@ describe('runPlaywright process-group handling (FR-6)', () => {
     assert.equal(outcome.stoppedBy, null);
     assert.equal(outcome.killed, true);
     const grandchild = Number(readFileSync(pidFile, 'utf8'));
-    assert.equal(alive(grandchild), false);
+    assert.ok(await goneSoon(grandchild));
   });
 
   it('the child gets only allowlisted variables, never the service token', async () => {
