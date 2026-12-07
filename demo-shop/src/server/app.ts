@@ -91,6 +91,10 @@ function cartView(session: ShopSession) {
   };
 }
 
+/** PRD-11 FR-5: the benchmark duration classes, in ms. */
+export const SLOW_CLASS_MS = { S: 1_000, M: 4_000, L: 12_000, XL: 30_000 } as const;
+export type SlowClass = keyof typeof SLOW_CLASS_MS;
+
 export function createApp(config: AppConfig): ShopApp {
   const sessions = new SessionStore();
   const heldTimers = new Set<NodeJS.Timeout>();
@@ -140,6 +144,25 @@ export function createApp(config: AppConfig): ShopApp {
     fixtures.post('/reset', (_req, res) => {
       sessions.clear();
       res.status(204).end();
+    });
+    // PRD-11 FR-5 (CONFLICT_REGISTER N55): the synthetic benchmark suites' only work. The page
+    // arrives after its duration class (an enum, never a client number) and nothing else.
+    fixtures.get('/slow', (req, res) => {
+      const keys = Object.keys(req.query);
+      const cls = req.query.class;
+      if (keys.length !== 1 || typeof cls !== 'string' || !(cls in SLOW_CLASS_MS)) {
+        res.status(400).json({ error: 'validation_failed', detail: 'class must be S, M, L or XL' });
+        return;
+      }
+      const ms = SLOW_CLASS_MS[cls as SlowClass];
+      res.setHeader('Cache-Control', 'no-store');
+      respondLater(res, ms, () => {
+        res
+          .type('html')
+          .send(
+            `<!doctype html><title>slow ${cls}</title><p data-testid="slow-done">${cls} after ${ms} ms</p>`,
+          );
+      });
     });
     app.use('/__fixture', fixtures);
   }
