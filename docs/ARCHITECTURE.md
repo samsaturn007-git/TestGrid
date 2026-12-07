@@ -213,12 +213,31 @@ These are starting values to tune with evidence, not claims. The full PRD-04 lis
 
 ## 7. Smart sharding (PRD-11)
 
-- **What it does:** a run can ask for `sharding: {mode, shards: 1..4}`. The API then creates `shards` targets per engine and records which cases each one runs in `target_case_assignments`.
-- **Modes**
-  - `PLAYWRIGHT_NATIVE`: Playwright's own `--shard=i/n`, which splits by test file. This is the baseline.
-  - `DURATION_BALANCED`: greedy LPT bin-packing. Sort cases by predicted duration (longest first), then give each one to the currently lightest shard using a min-heap. That's O(c log s).
-- **How a shard runs its cases:** the worker builds `--grep` from the manifest tags of its assigned cases (allowlisted, escaped). The grep string never comes from a client.
-- **Data rule:** every case is assigned to exactly one shard (test SHD-001).
+- **What it does:** a run can ask for `sharding: {mode, shards: 1..4}`.
+  - The API creates `shards` targets per engine (`local:<engine>:<i>`).
+  - It records which cases each shard runs in `target_case_assignments`, written once with the target.
+  - Every case is assigned to exactly one shard of its engine (test SHD-001).
+  - A BrowserStack target is one paid session and is never split.
+  - Asking for more shards than the suite has cases is `400`.
+- **Modes** (`ShardPlanner`):
+  - **`PLAYWRIGHT_NATIVE`** is Playwright's own `--shard=i/n` and the baseline.
+    - With `fullyParallel: true` it splits by test, not by file (CONFLICT_REGISTER N56). Playwright 1.65.1's `filterForShard` then gives contiguous slices of the test order: ⌊c/n⌋ tests each, and one more for each of the first `c mod n` shards.
+    - The API applies that rule to the manifest order (`test_cases.position`) and records the result.
+    - `worker/test/shard-split.test.ts` asks the pinned Playwright (`--list --shard`) for every suite and 1–4 shards, and checks that the manifest order is Playwright's order.
+    - The worker runs the shard with `--grep` over every case of the suite plus `--shard=i/n`. If Playwright ran any case the claim doesn't list, or skipped one it does, the attempt is `INFRA_ERROR` / `CONFIG`. A case is never lost or run twice silently.
+  - **`DURATION_BALANCED`** is greedy LPT bin-packing.
+    - Cases are sorted by predicted duration, longest first. Each prediction is the case's own p50, the manifest, the suite median or the default (§FR-1).
+    - Each case goes to the lightest shard, found with a min-heap on (load, cases so far, index), in O(c log c + c log s).
+    - The case count in the key keeps zero-ms predictions from leaving a shard empty.
+    - Graham's bound holds: makespan ≤ (4/3 − 1/(3m))·OPT. `ShardPlannerTest` checks it against brute force on small suites.
+- **How a shard runs its cases:** the claim's `caseKeys` are the target's assignments and `shard` says `{mode, index, count}`.
+  - For `DURATION_BALANCED` the worker builds `--grep` from the manifest tags of exactly those cases (allowlisted, escaped). The grep string never comes from a client.
+  - A completion must report exactly the claimed cases (`422` otherwise).
+- **Rerun failed cases (FR-4):** `scope: FAILED_CASES` looks at each target that ended `FAILED`, `TIMED_OUT` or `INFRA_ERROR`.
+  - It takes that target's last attempt. If the attempt reported results, its `FAILED` and `TIMED_OUT` cases are taken. If it reported none, every case the target was to run is taken.
+  - The cases are merged per engine, across shards, into one unsharded target with those cases as its assignment.
+  - Nothing to rerun is `422 invalid-rerun`.
+  - `ALL` and `FAILED_TARGETS` copy each chosen target with its shard and its assignment.
 
 ## 8. Observability (PRD-03 → PRD-12)
 
