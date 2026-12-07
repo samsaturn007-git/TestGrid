@@ -153,11 +153,20 @@ export function environment(root: string): Record<string, string> {
       '--format',
       '{{.Name}}: {{.NCPU}} CPUs, {{.MemTotal}} bytes',
     ]),
-    // A dirty tree is named, so a number is never credited to a commit that didn't produce it.
-    // The report being written is excluded.
+    // Changed tracked files are named, so a number is never credited to a commit that didn't
+    // produce it. Untracked files (local tool settings) and the report being written don't count.
     Commit:
       run('git', ['-C', root, 'rev-parse', '--short', 'HEAD']) +
-      (run('git', ['-C', root, 'status', '--porcelain', '--', '.', ':!docs/evidence/chaos']) === '–'
+      (run('git', [
+        '-C',
+        root,
+        'status',
+        '--porcelain',
+        '--untracked-files=no',
+        '--',
+        '.',
+        ':!docs/evidence/chaos',
+      ]) === '–'
         ? ''
         : ' (with uncommitted changes)'),
     Timings:
