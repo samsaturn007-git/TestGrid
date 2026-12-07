@@ -30,7 +30,10 @@ final class ManifestFixtures {
           dir.resolve(ManifestLoader.MANIFEST_PATH));
       for (JsonNode suite : readManifest(dir).get("suites")) {
         for (JsonNode spec : suite.get("specFiles")) {
-          Files.copy(REPO_WORKER_ROOT.resolve(spec.asString()), dir.resolve(spec.asString()));
+          Path target = dir.resolve(spec.asString());
+          // Generated suites live in a subdirectory (suites/synthetic, PRD-11 FR-5).
+          Files.createDirectories(target.getParent());
+          Files.copy(REPO_WORKER_ROOT.resolve(spec.asString()), target);
         }
       }
       return dir;

@@ -70,7 +70,7 @@ describe('Playwright --shard split (N56)', () => {
       assert.deepEqual(await listed(suite.specFiles, tags, ''), ordered);
     });
 
-    for (let n = 1; n <= 4; n++) {
+    for (let n = 1; n <= Math.min(4, ordered.length); n++) {
       it(`${suite.suiteKey}: --shard=i/${n} gives the API's slices`, async () => {
         const expected = slices(ordered, n);
         const actual = await Promise.all(

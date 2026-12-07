@@ -4,4 +4,5 @@ packages:
   - worker
   - cli
   - chaos
+  - bench
   - packages/*
