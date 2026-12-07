@@ -67,3 +67,7 @@ Every `make chaos` writes `docs/evidence/chaos/<date>/` (`<date>-2`, `-3`… for
   - `log.txt`: the runner's lines, plus the API and worker log lines that mention the iteration's runs or attempts;
   - `timeline.json`: the runs' events, `FAULT_INJECTED` included;
   - `invariants.json`.
+
+## In the dashboard (T5)
+
+With chaos enabled, the dashboard has a **Chaos** entry (`/chaos`). It lists the reports and shows one at `/chaos/<id>`: the scoreboard, the failures with their causes, every iteration with links to its runs, and the environment. On a run's timeline each `FAULT_INJECTED` marker appears as a red line across the attempt tracks, and as a text line under the target ("Fault injected at 12:21:32: freeze-worker (d07-zombie-worker #1)").
