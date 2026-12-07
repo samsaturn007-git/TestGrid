@@ -1,7 +1,7 @@
 {
   "project": "TestGrid",
   "version": 2,
-  "updated_at": "2026-12-07T12:25:17+00:00",
+  "updated_at": "2026-12-07T12:38:07+00:00",
   "prds": {
     "PRD-00": {
       "title": "Product definition, ADRs and delivery governance",
@@ -459,7 +459,7 @@
         },
         "T5": {
           "label": "Expose chaos scoreboard/timeline in UI and exported report.",
-          "done": false
+          "done": true
         },
         "T6": {
           "label": "Run every drill ≥10 times (or document resource limits), store raw logs and write evidence.",
