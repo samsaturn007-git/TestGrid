@@ -1,0 +1,26 @@
+[runner] 2026-12-07T13:51:43.276Z setup…
+[runner] 2026-12-07T13:51:44.137Z inject…
+[runner] 2026-12-07T13:51:44.335Z wait…
+[runner] 2026-12-07T13:51:46.632Z validate…
+[runner] 2026-12-07T13:51:47.065Z teardown…
+[runner] 2026-12-07T13:51:49.077Z ✓ the target ended INFRA_ERROR: INFRA_ERROR
+[runner] 2026-12-07T13:51:49.077Z ✓ every attempt is INFRA_ERROR (BROWSER_LAUNCH), retried within budget: 1:INFRA_ERROR:BROWSER_LAUNCH
+[runner] 2026-12-07T13:51:49.077Z ✓ no case result was recorded as a failure: 0 case results
+[runner] 2026-12-07T13:51:49.077Z ✓ classified as the environment, never a product defect: ENVIRONMENT
+[runner] 2026-12-07T13:51:49.077Z ✓ recovery time recorded: 2168 ms
+[runner] 2026-12-07T13:51:49.077Z ✓ I1 at most one active attempt per target
+[runner] 2026-12-07T13:51:49.077Z ✓ I2 terminal statuses never change
+[runner] 2026-12-07T13:51:49.077Z ✓ I3 attempt numbers are 1..n with no gaps
+[runner] 2026-12-07T13:51:49.077Z ✓ I4 one attempt carries a P/F/T target status; no results on ABANDONED
+[runner] 2026-12-07T13:51:49.077Z ✓ I5 active sessions never exceed global_max_sessions
+[runner] 2026-12-07T13:51:49.077Z ✓ I6 run status equals the truth table of its targets
+[runner] 2026-12-07T13:51:49.077Z ✓ I7 every dispatch is in the outbox and published
+[runner] 2026-12-07T13:51:49.077Z ✓ I8 every run finishes within its bound
+[runner] 2026-12-07T13:51:49.077Z ✓ I9 quality PASS never with a missing or INFRA_ERROR required target
+[api] {"@timestamp":"2026-12-07T13:51:44.157204047Z","@version":"1","message":"dispatched target engine=chromium dispatchGeneration=1 messageId=e7320fe3-6162-4856-861f-22bd1084e83e outboxId=452","logger_name":"dev.testgrid.api.dispatch.Dispatcher","thread_name":"tg-dispatcher","level":"INFO","level_value":20000,"traceId":"0a84ab2834c51cf56de2a3af3a049d23","targetId":"769af9aa-c9ed-449f-a41f-9a1e59900e0f","runId":"c1fe8943-67df-4469-8840-ebea795b0f71"}
+[api] {"@timestamp":"2026-12-07T13:51:44.174561976Z","@version":"1","message":"claimed target engine=chromium attemptNo=1 dispatchGeneration=1 leasedUntil=2026-12-07T13:52:14.171024Z","logger_name":"dev.testgrid.api.internal.AttemptService","thread_name":"http-nio-8081-exec-5","level":"INFO","level_value":20000,"traceId":"0a84ab2834c51cf56de2a3af3a049d23","workerId":"worker-23b116614d6e","runId":"c1fe8943-67df-4469-8840-ebea795b0f71","targetId":"769af9aa-c9ed-449f-a41f-9a1e59900e0f","requestId":"8ac69d24-04d7-4def-80dd-ac65501f8f33","attemptId":"30424433-d809-4b06-9d56-0982afad758a"}
+[api] {"@timestamp":"2026-12-07T13:51:44.191330195Z","@version":"1","message":"attempt started leasedUntil=2026-12-07T13:52:14.189651Z","logger_name":"dev.testgrid.api.internal.AttemptService","thread_name":"http-nio-8081-exec-4","level":"INFO","level_value":20000,"traceId":"0a84ab2834c51cf56de2a3af3a049d23","workerId":"worker-23b116614d6e","runId":"c1fe8943-67df-4469-8840-ebea795b0f71","targetId":"769af9aa-c9ed-449f-a41f-9a1e59900e0f","requestId":"00471c03-8838-4df5-b284-a68e14ccf57c","attemptId":"30424433-d809-4b06-9d56-0982afad758a"}
+[api] {"@timestamp":"2026-12-07T13:51:44.330915923Z","@version":"1","message":"fault injected drill=d10-browser-launch-failure fault=browser-launch-fails iteration=2 runId=c1fe8943-67df-4469-8840-ebea795b0f71 targetId=769af9aa-c9ed-449f-a41f-9a1e59900e0f","logger_name":"dev.testgrid.api.chaos.ChaosService","thread_name":"http-nio-8081-exec-8","level":"WARN","level_value":30000,"traceId":"f357a30be7df02e5904e909f98a9a376","requestId":"5fec9fe7-c7c7-4812-b5df-61a9f56547db"}
+[api] {"@timestamp":"2026-12-07T13:51:46.494951976Z","@version":"1","message":"artifact stored id=18f103d4-2a79-454c-b8c6-664c937721f1 kind=LOG caseKey=null bytes=27730","logger_name":"dev.testgrid.api.internal.ArtifactUploadService","thread_name":"http-nio-8081-exec-2","level":"INFO","level_value":20000,"traceId":"0a84ab2834c51cf56de2a3af3a049d23","workerId":"worker-23b116614d6e","runId":"c1fe8943-67df-4469-8840-ebea795b0f71","targetId":"769af9aa-c9ed-449f-a41f-9a1e59900e0f","requestId":"a07767d1-7035-48f6-b916-db6280ec6361","attemptId":"30424433-d809-4b06-9d56-0982afad758a"}
+[api] {"@timestamp":"2026-12-07T13:51:46.50157108Z","@version":"1","message":"attempt completed status=INFRA_ERROR errorClass=BROWSER_LAUNCH cases=0 runStatus=INFRA_ERROR","logger_name":"dev.testgrid.api.internal.AttemptService","thread_name":"http-nio-8081-exec-9","level":"INFO","level_value":20000,"traceId":"0a84ab2834c51cf56de2a3af3a049d23","workerId":"worker-23b116614d6e","runId":"c1fe8943-67df-4469-8840-ebea795b0f71","targetId":"769af9aa-c9ed-449f-a41f-9a1e59900e0f","requestId":"235e6a59-9611-4122-a1fa-ce3ac40537f3","attemptId":"30424433-d809-4b06-9d56-0982afad758a"}
+[api] {"@timestamp":"2026-12-07T13:51:46.505611134Z","@version":"1","message":"quality evaluated run=c1fe8943-67df-4469-8840-ebea795b0f71 outcome=INDETERMINATE policyVersion=1","logger_name":"dev.testgrid.api.quality.QualityEvaluator","thread_name":"tg-quality","level":"INFO","level_value":20000}

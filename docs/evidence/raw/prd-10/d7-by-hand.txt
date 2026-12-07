@@ -1,0 +1,26 @@
+$ docker compose up -d --scale worker=2 worker   # two workers, so one can take over
+ Container testgrid-demo-shop-1 Healthy 
+ Container testgrid-api-1 Healthy 
+$ curl -X POST …/runs   # checkout-smoke on chromium, fixture TIMEOUT (~40 s per attempt)
+run 5b916a50-d48e-4979-89d8-0e3407213337
+attempt 1 = f4a0a63d-dbc5-48c2-9378-3e7e36c2b73c on worker-7cd466c7b811 (container 7cd466c7b811), RUNNING
+$ docker pause 7cd466c7b811   # freeze every process of the worker holding the lease
+7cd466c7b811
+14:53:29
+$ (wait for the reaper and the other worker)
+14:54:02
+attempts: 1:ABANDONED:LEASE_EXPIRED:worker-7cd466c7b811, 2:RUNNING:-:worker-ef3fc0810ca7
+$ docker unpause 7cd466c7b811
+7cd466c7b811
+14:54:02
+$ docker compose logs api | grep 'rejected late' | grep f4a0a63d-dbc5-48c2-9378-3e7e36c2b73c
+2026-12-07T14:54:02.083959087Z WARN rejected late or invalid heartbeat: the lease was lost (attempt status ABANDONED) | attemptId=f4a0a63d-dbc5-48c2-9378-3e7e36c2b73c | workerId=worker-7cd466c7b811
+$ docker logs 7cd466c7b811 | grep f4a0a63d-dbc5-48c2-9378-3e7e36c2b73c (after the thaw)
+2026-12-07T14:54:02.085Z error lease lost; stopping the run {'err': 'ApiError: /internal/v1/attempts/f4a0a63d-dbc5-48c2-9378-3e7e36c2b73c/heartbeat answered 410 lease-expired', 'attemptId': 'f4a0a63d-dbc5-48c2-9378-3e7e36c2b73c'}
+2026-12-07T14:54:02.087Z warn not completing an attempt whose lease was lost {'attemptId': 'f4a0a63d-dbc5-48c2-9378-3e7e36c2b73c'}
+$ psql: run and attempts at the end
+run TIMED_OUT
+1 ABANDONED LEASE_EXPIRED worker-7cd466c7b811
+2 TIMED_OUT TEST_TIMEOUT worker-ef3fc0810ca7
+$ docker compose up -d --scale worker=1 worker   # back to one worker
+ Container testgrid-rabbitmq-1 Healthy 

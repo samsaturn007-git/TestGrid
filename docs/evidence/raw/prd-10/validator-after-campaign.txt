@@ -1,0 +1,11 @@
+$ node -e "validate()"   # I1-I9 over the whole database, after the 10x campaign
+database: {"runs":362,"attempts":468,"events":5977}
+I1 ok 0 at most one active attempt per target
+I2 ok 0 terminal statuses never change
+I3 ok 0 attempt numbers are 1..n with no gaps
+I4 ok 0 one attempt carries a P/F/T target status; no results on ABANDONED
+I5 ok 0 active sessions never exceed global_max_sessions
+I6 ok 0 run status equals the truth table of its targets
+I7 ok 0 every dispatch is in the outbox and published
+I8 ok 0 every run finishes within its bound
+I9 ok 0 quality PASS never with a missing or INFRA_ERROR required target

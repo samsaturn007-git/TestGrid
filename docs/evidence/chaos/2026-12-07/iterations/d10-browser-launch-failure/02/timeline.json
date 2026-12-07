@@ -1,0 +1,122 @@
+[
+  {
+    "id": 5874,
+    "run_id": "c1fe8943-67df-4469-8840-ebea795b0f71",
+    "target_id": null,
+    "attempt_id": null,
+    "type": "RUN_CREATED",
+    "payload": {
+      "trigger": "CHAOS",
+      "suiteKey": "checkout-smoke",
+      "targetKeys": [
+        "local:chromium:0"
+      ],
+      "suiteRevision": "29d6afdd879b"
+    },
+    "occurred_at": "2026-12-07T13:51:44.143645+00:00"
+  },
+  {
+    "id": 5875,
+    "run_id": "c1fe8943-67df-4469-8840-ebea795b0f71",
+    "target_id": "769af9aa-c9ed-449f-a41f-9a1e59900e0f",
+    "attempt_id": null,
+    "type": "TARGET_DISPATCHED",
+    "payload": {
+      "engine": "chromium",
+      "messageId": "e7320fe3-6162-4856-861f-22bd1084e83e",
+      "dispatchGeneration": 1
+    },
+    "occurred_at": "2026-12-07T13:51:44.154807+00:00"
+  },
+  {
+    "id": 5876,
+    "run_id": "c1fe8943-67df-4469-8840-ebea795b0f71",
+    "target_id": "769af9aa-c9ed-449f-a41f-9a1e59900e0f",
+    "attempt_id": "30424433-d809-4b06-9d56-0982afad758a",
+    "type": "TARGET_CLAIMED",
+    "payload": {
+      "workerId": "worker-23b116614d6e",
+      "attemptNo": 1,
+      "messageId": "e7320fe3-6162-4856-861f-22bd1084e83e",
+      "dispatchGeneration": 1
+    },
+    "occurred_at": "2026-12-07T13:51:44.171024+00:00"
+  },
+  {
+    "id": 5877,
+    "run_id": "c1fe8943-67df-4469-8840-ebea795b0f71",
+    "target_id": "769af9aa-c9ed-449f-a41f-9a1e59900e0f",
+    "attempt_id": "30424433-d809-4b06-9d56-0982afad758a",
+    "type": "TARGET_STARTED",
+    "payload": {
+      "workerId": "worker-23b116614d6e",
+      "attemptNo": 1
+    },
+    "occurred_at": "2026-12-07T13:51:44.189651+00:00"
+  },
+  {
+    "id": 5878,
+    "run_id": "c1fe8943-67df-4469-8840-ebea795b0f71",
+    "target_id": "769af9aa-c9ed-449f-a41f-9a1e59900e0f",
+    "attempt_id": null,
+    "type": "FAULT_INJECTED",
+    "payload": {
+      "drill": "d10-browser-launch-failure",
+      "fault": "browser-launch-fails",
+      "iteration": 2
+    },
+    "occurred_at": "2026-12-07T13:51:44.330445+00:00"
+  },
+  {
+    "id": 5879,
+    "run_id": "c1fe8943-67df-4469-8840-ebea795b0f71",
+    "target_id": "769af9aa-c9ed-449f-a41f-9a1e59900e0f",
+    "attempt_id": "30424433-d809-4b06-9d56-0982afad758a",
+    "type": "ARTIFACT_AVAILABLE",
+    "payload": {
+      "kind": "LOG",
+      "caseKey": null,
+      "byteSize": 27730,
+      "artifactId": "18f103d4-2a79-454c-b8c6-664c937721f1"
+    },
+    "occurred_at": "2026-12-07T13:51:46.49448+00:00"
+  },
+  {
+    "id": 5880,
+    "run_id": "c1fe8943-67df-4469-8840-ebea795b0f71",
+    "target_id": "769af9aa-c9ed-449f-a41f-9a1e59900e0f",
+    "attempt_id": "30424433-d809-4b06-9d56-0982afad758a",
+    "type": "TARGET_FINISHED",
+    "payload": {
+      "status": "INFRA_ERROR",
+      "attemptNo": 1,
+      "errorClass": "BROWSER_LAUNCH"
+    },
+    "occurred_at": "2026-12-07T13:51:46.49839+00:00"
+  },
+  {
+    "id": 5881,
+    "run_id": "c1fe8943-67df-4469-8840-ebea795b0f71",
+    "target_id": null,
+    "attempt_id": null,
+    "type": "RUN_FINISHED",
+    "payload": {
+      "status": "INFRA_ERROR"
+    },
+    "occurred_at": "2026-12-07T13:51:46.49839+00:00"
+  },
+  {
+    "id": 5882,
+    "run_id": "c1fe8943-67df-4469-8840-ebea795b0f71",
+    "target_id": null,
+    "attempt_id": null,
+    "type": "QUALITY_EVALUATED",
+    "payload": {
+      "outcome": "INDETERMINATE",
+      "policyId": "918ed9bf-3c43-4405-8b54-9939a1464ac7",
+      "evaluationId": "c9c2bc78-a6ac-4a1e-9ad2-0c0017f3d1c4",
+      "policyVersion": 1
+    },
+    "occurred_at": "2026-12-07T13:51:46.503278+00:00"
+  }
+]

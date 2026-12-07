@@ -1,0 +1,198 @@
+[
+  {
+    "id": 5577,
+    "run_id": "8621d00a-5137-490e-b2ee-b9fe756116d2",
+    "target_id": null,
+    "attempt_id": null,
+    "type": "RUN_CREATED",
+    "payload": {
+      "trigger": "CHAOS",
+      "suiteKey": "checkout-smoke",
+      "targetKeys": [
+        "local:chromium:0"
+      ],
+      "suiteRevision": "29d6afdd879b"
+    },
+    "occurred_at": "2026-12-07T13:41:09.260116+00:00"
+  },
+  {
+    "id": 5578,
+    "run_id": "8621d00a-5137-490e-b2ee-b9fe756116d2",
+    "target_id": "166d607b-68d8-4710-ab0e-6bd09283a321",
+    "attempt_id": null,
+    "type": "TARGET_DISPATCHED",
+    "payload": {
+      "engine": "chromium",
+      "messageId": "ac5f55f9-1e51-49ef-9f9b-5074a18cded4",
+      "dispatchGeneration": 1
+    },
+    "occurred_at": "2026-12-07T13:41:09.267923+00:00"
+  },
+  {
+    "id": 5579,
+    "run_id": "8621d00a-5137-490e-b2ee-b9fe756116d2",
+    "target_id": "166d607b-68d8-4710-ab0e-6bd09283a321",
+    "attempt_id": "8a700f4d-0764-4e7d-b616-23baa77d8673",
+    "type": "TARGET_CLAIMED",
+    "payload": {
+      "workerId": "worker-80a215b19b24",
+      "attemptNo": 1,
+      "messageId": "ac5f55f9-1e51-49ef-9f9b-5074a18cded4",
+      "dispatchGeneration": 1
+    },
+    "occurred_at": "2026-12-07T13:41:09.274078+00:00"
+  },
+  {
+    "id": 5580,
+    "run_id": "8621d00a-5137-490e-b2ee-b9fe756116d2",
+    "target_id": "166d607b-68d8-4710-ab0e-6bd09283a321",
+    "attempt_id": "8a700f4d-0764-4e7d-b616-23baa77d8673",
+    "type": "TARGET_STARTED",
+    "payload": {
+      "workerId": "worker-80a215b19b24",
+      "attemptNo": 1
+    },
+    "occurred_at": "2026-12-07T13:41:09.279545+00:00"
+  },
+  {
+    "id": 5581,
+    "run_id": "8621d00a-5137-490e-b2ee-b9fe756116d2",
+    "target_id": "166d607b-68d8-4710-ab0e-6bd09283a321",
+    "attempt_id": null,
+    "type": "FAULT_INJECTED",
+    "payload": {
+      "drill": "d08-artifact-store-down",
+      "fault": "store-unwritable",
+      "iteration": 4
+    },
+    "occurred_at": "2026-12-07T13:41:09.419419+00:00"
+  },
+  {
+    "id": 5582,
+    "run_id": "8621d00a-5137-490e-b2ee-b9fe756116d2",
+    "target_id": "166d607b-68d8-4710-ab0e-6bd09283a321",
+    "attempt_id": "8a700f4d-0764-4e7d-b616-23baa77d8673",
+    "type": "CASE_FINISHED",
+    "payload": {
+      "status": "PASSED",
+      "caseKey": "add-to-cart",
+      "durationMs": 900,
+      "errorClass": null,
+      "retryCount": 0
+    },
+    "occurred_at": "2026-12-07T13:41:21.746899+00:00"
+  },
+  {
+    "id": 5583,
+    "run_id": "8621d00a-5137-490e-b2ee-b9fe756116d2",
+    "target_id": "166d607b-68d8-4710-ab0e-6bd09283a321",
+    "attempt_id": "8a700f4d-0764-4e7d-b616-23baa77d8673",
+    "type": "CASE_FINISHED",
+    "payload": {
+      "status": "PASSED",
+      "caseKey": "apply-coupon",
+      "durationMs": 500,
+      "errorClass": null,
+      "retryCount": 0
+    },
+    "occurred_at": "2026-12-07T13:41:21.746899+00:00"
+  },
+  {
+    "id": 5584,
+    "run_id": "8621d00a-5137-490e-b2ee-b9fe756116d2",
+    "target_id": "166d607b-68d8-4710-ab0e-6bd09283a321",
+    "attempt_id": "8a700f4d-0764-4e7d-b616-23baa77d8673",
+    "type": "CASE_FINISHED",
+    "payload": {
+      "status": "PASSED",
+      "caseKey": "browse-catalog",
+      "durationMs": 516,
+      "errorClass": null,
+      "retryCount": 0
+    },
+    "occurred_at": "2026-12-07T13:41:21.746899+00:00"
+  },
+  {
+    "id": 5585,
+    "run_id": "8621d00a-5137-490e-b2ee-b9fe756116d2",
+    "target_id": "166d607b-68d8-4710-ab0e-6bd09283a321",
+    "attempt_id": "8a700f4d-0764-4e7d-b616-23baa77d8673",
+    "type": "CASE_FINISHED",
+    "payload": {
+      "status": "PASSED",
+      "caseKey": "card-declined",
+      "durationMs": 417,
+      "errorClass": null,
+      "retryCount": 0
+    },
+    "occurred_at": "2026-12-07T13:41:21.746899+00:00"
+  },
+  {
+    "id": 5586,
+    "run_id": "8621d00a-5137-490e-b2ee-b9fe756116d2",
+    "target_id": "166d607b-68d8-4710-ab0e-6bd09283a321",
+    "attempt_id": "8a700f4d-0764-4e7d-b616-23baa77d8673",
+    "type": "CASE_FINISHED",
+    "payload": {
+      "status": "FAILED",
+      "caseKey": "cart-total",
+      "durationMs": 11319,
+      "errorClass": "ASSERTION",
+      "retryCount": 1
+    },
+    "occurred_at": "2026-12-07T13:41:21.746899+00:00"
+  },
+  {
+    "id": 5587,
+    "run_id": "8621d00a-5137-490e-b2ee-b9fe756116d2",
+    "target_id": "166d607b-68d8-4710-ab0e-6bd09283a321",
+    "attempt_id": "8a700f4d-0764-4e7d-b616-23baa77d8673",
+    "type": "CASE_FINISHED",
+    "payload": {
+      "status": "PASSED",
+      "caseKey": "checkout-happy-path",
+      "durationMs": 536,
+      "errorClass": null,
+      "retryCount": 0
+    },
+    "occurred_at": "2026-12-07T13:41:21.746899+00:00"
+  },
+  {
+    "id": 5588,
+    "run_id": "8621d00a-5137-490e-b2ee-b9fe756116d2",
+    "target_id": "166d607b-68d8-4710-ab0e-6bd09283a321",
+    "attempt_id": "8a700f4d-0764-4e7d-b616-23baa77d8673",
+    "type": "TARGET_FINISHED",
+    "payload": {
+      "status": "FAILED",
+      "attemptNo": 1,
+      "errorClass": "ASSERTION"
+    },
+    "occurred_at": "2026-12-07T13:41:21.746899+00:00"
+  },
+  {
+    "id": 5589,
+    "run_id": "8621d00a-5137-490e-b2ee-b9fe756116d2",
+    "target_id": null,
+    "attempt_id": null,
+    "type": "RUN_FINISHED",
+    "payload": {
+      "status": "FAILED"
+    },
+    "occurred_at": "2026-12-07T13:41:21.746899+00:00"
+  },
+  {
+    "id": 5590,
+    "run_id": "8621d00a-5137-490e-b2ee-b9fe756116d2",
+    "target_id": null,
+    "attempt_id": null,
+    "type": "QUALITY_EVALUATED",
+    "payload": {
+      "outcome": "FAIL",
+      "policyId": "918ed9bf-3c43-4405-8b54-9939a1464ac7",
+      "evaluationId": "0f2f29c5-d552-4bb4-807b-84bbc51212ea",
+      "policyVersion": 1
+    },
+    "occurred_at": "2026-12-07T13:41:21.751691+00:00"
+  }
+]
