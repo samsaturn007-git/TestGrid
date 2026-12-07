@@ -29,5 +29,14 @@ How the runner reaches the stack: the hooks are called with `curl` inside the AP
 | `d03-duplicate-delivery` | the dispatch message published 3 more times, unchanged | one attempt, one claim, one finish; every copy acked |
 | `d04-complete-before-ack-crash` | SIGKILL after an accepted completion, before the ack | the redelivery is acked as terminal; one attempt; the result never changes |
 | `d05-broker-restart` | `restart rabbitmq` with one run RUNNING and one queued | no target lost; every run terminal; every dispatch row published |
+| `d06-api-restart` | `restart api` while an attempt heartbeats | readiness goes down and back; the lease resumes (heartbeats after the restart) or expires honestly; the run finishes consistently |
+| `d07-zombie-worker` | two workers; the one holding the lease is frozen (`docker pause`, every process in the container) past its lease, then thawed | the reaper abandons attempt 1, the other worker runs attempt 2; the zombie's late callback is refused (`410 lease-expired`) and logged with its attempt id; attempt 2 decides the target (CHAOS-003) |
+| `d08-artifact-store-down` | the API's artifact store made unwritable during a failing run | results recorded; no artifact stored (N52); one `ARTIFACT_STORE` warning per refused upload |
+| `d09-postgres-restart` | `restart postgres` while an attempt heartbeats | `/readyz` goes `503` and back (N53) while the API process keeps running; no contradictory state |
+| `d10-browser-launch-failure` | every browser launch fails (`TG_FAULT browser_launch`) | `INFRA_ERROR (BROWSER_LAUNCH)` within the attempt budget, classified as the environment, never a product defect |
 
-D6–D10, the I1–I9 validator and the scoreboard files arrive in later PRD-10 tasks.
+On macOS, `make chaos` runs the runner under `caffeinate -i`, so the Mac doesn't idle-sleep mid-drill. A sleeping host freezes the Docker VM, and the drill fails for a reason that has nothing to do with TestGrid. That happened during the first D6–D10 run (2026-12-04): OrbStack's VM log shows the host asleep from 04:18 to 05:30 local time.
+
+D7 uses `docker pause` rather than `kill -s SIGSTOP`: the worker's PID 1 is `tini` (Compose `init: true`), and a stopped `tini` would leave the worker itself running.
+
+The I1–I9 validator and the scoreboard files arrive in T4.

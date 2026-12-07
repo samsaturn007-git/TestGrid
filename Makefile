@@ -100,9 +100,14 @@ kill-check: ## kill -9 the worker mid-run; attempt 1 ABANDONED and kept, attempt
 crash-check: ## Real worker with TG_FAULT after_complete_before_ack and after_claim (PRD-04 AC-3, AC-4)
 	@bash scripts/crash-check.sh
 
-chaos: env ## PRD-10 chaos drills on the local stack (DRILL=d01…|all, REPEAT=10); needs TESTGRID_PROFILE=local
+# PRD-10 T3: a Mac that idle-sleeps mid-drill freezes the Docker VM and fails the drill for a
+# reason that has nothing to do with TestGrid (seen live on 2026-12-04). On macOS the chaos runner
+# holds an idle-sleep assertion for as long as it runs; elsewhere it runs as is.
+KEEP_AWAKE := $(shell command -v caffeinate >/dev/null 2>&1 && echo caffeinate -i)
+
+chaos: env ## PRD-10 chaos drills on the local stack (DRILL=d01, d01,d02 or all; REPEAT=10); needs TESTGRID_PROFILE=local
 	TESTGRID_CHAOS=enabled $(COMPOSE) up -d --build --wait --wait-timeout 180
-	node chaos/src/main.ts --drill $(or $(DRILL),all) --repeat $(or $(REPEAT),10)
+	$(KEEP_AWAKE) node chaos/src/main.ts --drill $(or $(DRILL),all) --repeat $(or $(REPEAT),10)
 
 chaos-all: ## Every chaos drill REPEAT times (default 10): PRD-10 T6
 	$(MAKE) chaos DRILL=all REPEAT=$(or $(REPEAT),10)
