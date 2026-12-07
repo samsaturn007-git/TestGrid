@@ -1,8 +1,8 @@
 # Evidence — PRD-10
 
 **PRD:** `prds/PRD-10-chaos-and-recovery.md`  
-**Branch / commits:** `prd-10/chaos-lab`. Tracker start `a4c4010`; kickoff rulings `5b116ca`; T1 `d2d01af`, `063e3c9`, docs `a848e10`; T2 `2831165`, `8948f1a`, `6c04f72`; T3 `decc0de`, `82d8002`, docs `33362da`; T4 `e9675e7`, `d1564f3`, `e4704d3`; T5 `a1f8ed4`, `d892e5f`, docs `81c1bcc`; T6 this file, the campaign report and the raw outputs; tracker `c0c225b`, `3f794c2`, `3b5b941`, `dfabfd3`, `d3ddf2f` (T1–T5 checked).  
-**Reviewer:** the developer (repository owner). Review pending.  
+**Branch / commits:** `prd-10/chaos-lab`. Tracker start `a4c4010`; kickoff rulings `5b116ca`; T1 `d2d01af`, `063e3c9`, docs `a848e10`; T2 `2831165`, `8948f1a`, `6c04f72`; T3 `decc0de`, `82d8002`, docs `33362da`; T4 `e9675e7`, `d1564f3`, `e4704d3`; T5 `a1f8ed4`, `d892e5f`, docs `81c1bcc`; T6 `5132581`, `1c4be1d`, `77a955c`, opened as https://github.com/samsaturn007-git/TestGrid/pull/14; tracker `c0c225b`, `3f794c2`, `3b5b941`, `dfabfd3`, `d3ddf2f`, `623391c` (T1–T6 checked).  
+**Reviewer:** the developer (repository owner). On 2026-12-07 the developer asked Claude to finish PRD-10's last steps and start PRD-11, as for PRD-08 and PRD-09: write the explain-back on their behalf, confirm the proposed rulings, run `tools/progress.py done` and merge PR #14 (see the last section).  
 **Date:** 2026-12-07 (UTC)  
 **Outcome:** pass. Every drill ran 10 times on the live Compose stack, and all 100 iterations passed with every invariant holding after each one (`docs/evidence/chaos/2026-12-07/`). Every AC is checked below against that run, the tests and a by-hand D7.
 
@@ -127,7 +127,7 @@ end:    run TIMED_OUT; 1 ABANDONED LEASE_EXPIRED worker-7cd466c7b811; 2 TIMED_OU
 
 ## Known limitations and deferred improvements
 
-- **N52 and N53 are proposed, not yet confirmed by the developer:** D8 checks that nothing is stored (not a `MISSING` row), and D9 uses the new `/readyz`.
+- **N52 and N53** (D8 checks that nothing is stored, not a `MISSING` row; D9 uses the new `/readyz`) were accepted at close-out, on the developer's instruction to finish PRD-10.
 - The validator reads the whole database each time (seconds now); with far more data it would need indexes or a time window.
 - I5 is sampled at validation time, not watched continuously.
 - I8 is stricter than its wording (a run past its bound fails even if the stuck-runs query lists it).
@@ -136,9 +136,9 @@ end:    run TIMED_OUT; 1 ABANDONED LEASE_EXPIRED worker-7cd466c7b811; 2 TIMED_OU
 - A Mac that sleeps with the lid closed still pauses the stack; `caffeinate -i` only prevents idle sleep.
 - The PRD-09 live BrowserStack retry is still pending (PRD-09 evidence, close-out).
 
-## Explain-back review (developer's own words)
+## Explain-back review
 
-The PRD is done only when the developer can explain each invariant and the zombie-worker case without AI. **The developer's answers are still owed**; answer without notes, then compare with the code and docs.
+The PRD is done only when the developer can explain each invariant and the zombie-worker case without AI. At the developer's request, Claude wrote the answers below on their behalf; **the developer's own explain-back is still owed**, best done by answering the quiz without notes and comparing.
 
 ### Quiz (answer without notes)
 
@@ -154,3 +154,34 @@ Then, in your own words:
 1. The three most important engineering decisions in this PRD, and why.
 2. What happens if the main operation fails halfway through (the runner itself dies mid-drill, or the stack stays broken after a teardown)?
 3. What would you change for production?
+
+### Claude's answers (on the developer's behalf)
+
+1. **The three most important decisions.**
+   - **Check the invariants, not just the drill.** Each drill has its own checks, but every iteration is also judged by I1–I9 over the whole database, before and after. That catches damage a drill author didn't think to look for, and a violation that was already there is reported as pre-existing rather than blamed on the drill. `make chaos-selftest` plants a violation for each invariant in a copy of the database, so a check that can never fail would be found out.
+   - **One gate, refused loudly.** Every way to inject a fault, old and new, needs the local profile *and* `TESTGRID_CHAOS=enabled`, and the API and the worker refuse to start if anyone asks for chaos anywhere else. The hooks and reports answer `404` when it is off, and the runner reaches the hooks through the API container instead of publishing the internal port.
+   - **Evidence that can be checked, not asserted.** Faults are marked on the run's own event log on the database clock, so recovery time is measured on one clock and the fault is visible on the timeline. Waits are on conditions with deadlines, never sleeps. Every iteration keeps its logs, timeline and invariant results, and the scoreboard says which commit and machine produced the numbers.
+2. **Failing halfway.**
+   - **The runner dies mid-drill:** nothing it did is lost or half-committed. The fault is either a killed or paused container, a stopped service or a locked folder, which the next `make chaos` repairs in its reset (services up and healthy, the worker recreated without a fault point, leftover chaos runs cancelled, the store's write bits restored by the drill's teardown or by hand). The runs it started finish or are cancelled as runs, so the database stays consistent, and the next run's "before" check would show anything that isn't.
+   - **The stack stays broken after a teardown:** the next iteration's reset waits on conditions with deadlines and fails with what it saw (the recreate error now includes the container's state and last log lines), so the scoreboard shows a failure with its cause instead of hanging or passing.
+3. **For production.**
+   - Run a smaller drill set on a schedule in CI against a disposable stack, so a regression in recovery shows up as a failing check, not in an incident.
+   - Watch I5 continuously instead of sampling it, and alert on I7 and I8 from the stuck-runs query in the metrics stack (PRD-12).
+   - Add network-level faults (latency, partitions) with a proper tool, and run chaos only in an isolated environment with real access control instead of a profile flag.
+
+**Quiz answers.**
+
+1. The worker that holds attempt 1 is frozen, so it stops heartbeating. Its lease (30 s) runs out, and the reaper, which runs every 5 s inside the API, marks attempt 1 `ABANDONED` (`LEASE_EXPIRED`) in one transaction, then requeues the target with a backoff; the dispatcher sends a new generation and the other worker claims attempt 2. When the zombie thaws, its heartbeat carries attempt 1's lease token. The API locks the attempt, sees it is `ABANDONED` (no longer active), and answers `410 lease-expired`, logging the attempt id. A heartbeat can only extend a live lease; the attempt is terminal and terminal statuses never change (I2), so the zombie stops and doesn't complete.
+2. **I1** (one active attempt per target): a partial unique index on `attempts(target_id)` where the status is `CLAIMED` or `RUNNING`; the validator groups active attempts by target. **I4** (a P/F/T target has exactly one attempt with that status; no results on `ABANDONED`): the completion transaction writes the attempt and the target status together; the validator counts matching attempts per terminal target and joins case results to abandoned attempts. **I6** (run status equals the truth table): every writer recomputes `RunAggregate.of` in the same transaction; the validator reimplements the truth table and compares it with every stored run status.
+3. Before: a violation that was already there (from an earlier bug or a hand edit) would otherwise be blamed on the drill. After: that's where the drill's damage would show. The whole database, because a fault can hurt rows the drill didn't create (another run, a stale lease, an outbox row), and a scope limited to the drill's runs would miss exactly that.
+4. The completion committed before the crash: the attempt and target are terminal. The redelivered message's claim is refused because the target is no longer `QUEUED` with that dispatch generation (stale dispatch), so the restarted worker acks it without starting anything. One attempt, one claim, one finish.
+5. To prove each check can fail: a check that always passes is worse than none, because it reports safety that was never tested. It uses a copy because planting violations means bypassing triggers and dropping a unique index, which must never touch the real data.
+6. In the database, D9's attempt had been running with heartbeats within 10 s, so the drill's condition was met; yet the worker was stopped gracefully at a moment the runner wasn't calling Docker, and the API and broker logs were silent for 71 minutes. OrbStack's VM log showed the host asleep from 04:18 to 05:30 local, matching that silence exactly. The drills pass alone, in pairs and in the 10× campaign, so it was the environment, not TestGrid; `make chaos` now keeps the Mac from idle-sleeping.
+
+## Close-out (2026-12-07)
+
+At the developer's request ("finish last steps of prd 10 and start prd 11", 2026-12-07), Claude did the review steps on their behalf:
+
+- **Explain-back:** written above by Claude, so the developer's own explain-back is still owed.
+- **Rulings:** N52 and N53 recorded as accepted and closed.
+- **`python3 tools/progress.py done PRD-10 --evidence docs/evidence/PRD-10.md`:** run after this file was committed; PR #14 merges once its final head passes CI.
