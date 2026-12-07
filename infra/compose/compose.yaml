@@ -102,6 +102,8 @@ services:
       BROWSERSTACK_MAX_SESSIONS_PER_DAY: ${BROWSERSTACK_MAX_SESSIONS_PER_DAY:-4}
     volumes:
       - artifacts:/var/lib/testgrid/artifacts
+      # PRD-10 FR-6 (N47): the chaos runner's reports, read-only; served only with chaos enabled.
+      - ../../docs/evidence/chaos:/var/lib/testgrid/chaos-reports:ro
     ports:
       - '127.0.0.1:${API_PORT:-8080}:8080'
     depends_on:

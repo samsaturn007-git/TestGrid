@@ -25,4 +25,11 @@ class ChaosDisabledApiTest extends WorkerApiTestBase {
     assertThat(republish.statusCode()).isEqualTo(404);
     assertThat(count("SELECT count(*) FROM run_events WHERE type = 'FAULT_INJECTED'")).isZero();
   }
+
+  @Test
+  void theReportsAre404AndCapabilitiesSayOff() {
+    assertThat(get(publicPort, "/api/v1/chaos/reports").statusCode()).isEqualTo(404);
+    assertThat(get(publicPort, "/api/v1/chaos/reports/2026-12-07").statusCode()).isEqualTo(404);
+    assertThat(get(publicPort, "/api/v1/capabilities").body()).contains("\"chaos\":false");
+  }
 }

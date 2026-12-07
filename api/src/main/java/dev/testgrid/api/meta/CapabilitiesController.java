@@ -1,5 +1,6 @@
 package dev.testgrid.api.meta;
 
+import dev.testgrid.api.chaos.ChaosGate;
 import dev.testgrid.api.cloud.CloudAvailability;
 import dev.testgrid.api.common.ApiNullable;
 import dev.testgrid.api.config.TestgridProperties;
@@ -29,9 +30,10 @@ public class CapabilitiesController {
   /**
    * {@code fixturesAllowed} is true exactly when {@code TESTGRID_PROFILE=local}. {@code
    * browserstack} lists the manifest's profiles whether or not they can run, so the dialog can show
-   * them disabled with the reason.
+   * them disabled with the reason. {@code chaos} (PRD-10 FR-6) says whether the chaos reports are
+   * served, so the dashboard shows its Chaos page only where it works.
    */
-  public record Capabilities(boolean fixturesAllowed, Cloud browserstack) {}
+  public record Capabilities(boolean fixturesAllowed, Cloud browserstack, boolean chaos) {}
 
   @Schema(name = "CloudCapability")
   public record Cloud(boolean available, @ApiNullable String reason, List<Profile> profiles) {}
@@ -49,12 +51,17 @@ public class CapabilitiesController {
   private final TestgridProperties properties;
   private final CloudAvailability cloud;
   private final CapabilityProfiles profiles;
+  private final ChaosGate chaos;
 
   public CapabilitiesController(
-      TestgridProperties properties, CloudAvailability cloud, CapabilityProfiles profiles) {
+      TestgridProperties properties,
+      CloudAvailability cloud,
+      CapabilityProfiles profiles,
+      ChaosGate chaos) {
     this.properties = properties;
     this.cloud = cloud;
     this.profiles = profiles;
+    this.chaos = chaos;
   }
 
   @GetMapping("/capabilities")
@@ -77,6 +84,7 @@ public class CapabilitiesController {
                         p.browserName(),
                         p.browserVersion(),
                         Engine.fromWireName(p.engine())))
-                .toList()));
+                .toList()),
+        chaos.enabled());
   }
 }
