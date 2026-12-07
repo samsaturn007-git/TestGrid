@@ -18,3 +18,7 @@ worker/test/fixtures/
 
 # Written by the chaos runner (PRD-10 FR-5); raw evidence kept exactly as written.
 docs/evidence/chaos/
+
+# Written by the benchmark runner (PRD-11 FR-6); raw results kept exactly as written.
+bench/results/
+docs/evidence/raw/prd-11/
