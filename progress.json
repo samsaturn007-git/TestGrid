@@ -1,7 +1,7 @@
 {
   "project": "TestGrid",
   "version": 2,
-  "updated_at": "2026-12-07T18:25:02+00:00",
+  "updated_at": "2026-12-07T18:49:37+00:00",
   "prds": {
     "PRD-00": {
       "title": "Product definition, ADRs and delivery governance",
@@ -499,7 +499,7 @@
         },
         "T5": {
           "label": "Implement reproducible synthetic workload generator and benchmark runner.",
-          "done": false
+          "done": true
         },
         "T6": {
           "label": "Run ≥5 paired trials per cell; publish raw CSV, plots, method, caveats and honest result.",
