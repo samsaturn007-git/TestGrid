@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -90,12 +90,22 @@ export function internal(route: string, body: unknown): { status: number; body: 
 
 /** Recreates the worker, with a fault point armed or none (`''`), and waits until it is healthy. */
 export function recreateWorker(fault: string): void {
-  must(
-    compose(['up', '-d', '--force-recreate', '--no-deps', '--wait', 'worker'], {
-      env: { TG_FAULT_WORKER: fault },
-    }),
-    `recreate worker (fault ${fault || 'none'})`,
-  );
+  const res = compose(['up', '-d', '--force-recreate', '--no-deps', '--wait', 'worker'], {
+    env: { TG_FAULT_WORKER: fault },
+  });
+  if (res.status !== 0) {
+    // Say what the container did, not only that Compose gave up (a sleeping host, an OOM kill,
+    // a crash at startup all look the same from the exit code).
+    throw new Error(
+      `recreate worker (fault ${fault || 'none'}) failed (${res.status}); container ` +
+        `${containerState('worker')}; last log: ${lastLog('worker')}`,
+    );
+  }
+}
+
+function lastLog(service: string): string {
+  const out = compose(['logs', '--no-log-prefix', '--tail', '3', service], { timeoutMs: 15_000 });
+  return out.stdout.trim().split('\n').join(' | ').slice(0, 400) || '(none)';
 }
 
 export function containerOf(service: string): string {
@@ -150,4 +160,54 @@ export function queueDepth(queue: string): number {
     if (name === queue) return Number(ready) + Number(unacked);
   }
   throw new Error(`queue ${queue} not found`);
+}
+
+/** `compose restart` without blocking the event loop, so readiness can be polled meanwhile. */
+export function restartAsync(service: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const child = spawn('docker', [...COMPOSE, 'restart', service], {
+      cwd: ROOT,
+      env: { ...process.env, TESTGRID_CHAOS: 'enabled' },
+      stdio: 'ignore',
+    });
+    child.on('error', reject);
+    child.on('exit', (code) =>
+      code === 0 ? resolve() : reject(new Error(`restart ${service} exited ${code}`)),
+    );
+  });
+}
+
+/** The service's running containers, as `{id, name}` (12-character ids). */
+export function containers(service: string): { id: string; name: string }[] {
+  const out = must(compose(['ps', '--format', '{{.ID}} {{.Name}}', service]), `ps ${service}`);
+  return out
+    .split('\n')
+    .map((l) => l.trim().split(' '))
+    .filter((p) => p.length === 2)
+    .map(([id, name]) => ({ id: (id as string).slice(0, 12), name: name as string }));
+}
+
+/** Freezes or thaws one container with the cgroup freezer (every process in it, not just PID 1). */
+export function freeze(containerId: string, on: boolean): void {
+  const res = spawnSync('docker', [on ? 'pause' : 'unpause', containerId], { encoding: 'utf8' });
+  if (res.status !== 0) throw new Error(`docker ${on ? 'pause' : 'unpause'} failed: ${res.stderr}`);
+}
+
+export function scaleWorkers(n: number): void {
+  must(
+    compose(['up', '-d', '--no-recreate', '--wait', '--scale', `worker=${n}`, 'worker']),
+    `scale worker=${n}`,
+  );
+}
+
+/** A service's log lines since an ISO time (JSON lines for the API and the workers). */
+export function logsSince(service: string, sinceIso: string): string[] {
+  return must(compose(['logs', '--no-log-prefix', '--since', sinceIso, service]), `logs ${service}`)
+    .split('\n')
+    .filter((l) => l.trim() !== '');
+}
+
+/** Runs a command in a service's container as its own user (no shell). */
+export function execIn(service: string, command: string[]): Result {
+  return compose(['exec', '-T', service, ...command]);
 }

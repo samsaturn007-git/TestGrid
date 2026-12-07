@@ -1,4 +1,4 @@
-// `--drill <id|all> --repeat <n>` (PRD-10 FR-4). Pure, so it has a direct test.
+// `--drill <id[,id…]|all> --repeat <n>` (PRD-10 FR-4). Pure, so it has a direct test.
 
 export interface Args {
   drills: string[];
@@ -20,11 +20,12 @@ export function parseArgs(argv: string[], known: readonly string[]): Args {
   if (!Number.isInteger(repeat) || repeat < 1 || repeat > 100) {
     throw new Error('--repeat must be a whole number from 1 to 100');
   }
-  // `d07` or the full id `d07-zombie-worker` both name a drill.
-  const drills =
-    drill === 'all' ? [...known] : known.filter((id) => id === drill || id.startsWith(`${drill}-`));
-  if (drills.length !== 1 && drill !== 'all') {
-    throw new Error(`unknown drill "${drill}"; known: ${known.join(', ')}`);
-  }
+  if (drill === 'all') return { drills: [...known], repeat, list };
+  // `d07` or the full id `d07-zombie-worker` both name a drill; a comma list runs several in order.
+  const drills = drill.split(',').map((name) => {
+    const found = known.filter((id) => id === name || id.startsWith(`${name}-`));
+    if (found.length !== 1) throw new Error(`unknown drill "${name}"; known: ${known.join(', ')}`);
+    return found[0] as string;
+  });
   return { drills, repeat, list };
 }

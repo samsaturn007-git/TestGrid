@@ -67,3 +67,16 @@ export async function workers(): Promise<
 }
 
 export const TERMINAL = ['PASSED', 'FAILED', 'TIMED_OUT', 'INFRA_ERROR', 'CANCELLED'];
+
+/** `/readyz` (N53): the HTTP status, or 0 when the API doesn't answer at all. */
+export async function readiness(): Promise<number> {
+  try {
+    const res = await fetch(`http://127.0.0.1:${dotenv().API_PORT || '8080'}/readyz`, {
+      signal: AbortSignal.timeout(3000),
+    });
+    await res.body?.cancel();
+    return res.status;
+  } catch {
+    return 0;
+  }
+}

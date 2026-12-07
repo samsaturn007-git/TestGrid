@@ -1,8 +1,8 @@
-import { createRun, TERMINAL } from '../src/api.ts';
+import { createRun, readiness, TERMINAL } from '../src/api.ts';
 import { check, type Check, type Context } from '../src/drill.ts';
 import { attemptsOf, runStatus, targetsOf, type TargetFact } from '../src/facts.ts';
-import { containerState, recreateWorker } from '../src/stack.ts';
-import { waitFor } from '../src/wait.ts';
+import { containerState, recreateWorker, restartAsync } from '../src/stack.ts';
+import { sleep, waitFor } from '../src/wait.ts';
 
 // Shared steps of the drills. Bounds come from the default timings (ARCHITECTURE §6, RUNBOOK §1):
 // lease 30 s, heartbeat 10 s, reaper 5 s, first retry backoff 2 s + 20 %, plus the suite itself.
@@ -10,7 +10,7 @@ import { waitFor } from '../src/wait.ts';
 export const SUITE = 'checkout-smoke';
 export const ENGINE = 'chromium';
 
-export function newRun(ctx: Context, drill: string, mode: 'PASS' | 'TIMEOUT') {
+export function newRun(ctx: Context, drill: string, mode: 'PASS' | 'TIMEOUT' | 'PRODUCT_DEFECT') {
   return createRun({
     suiteKey: SUITE,
     engines: [ENGINE],
@@ -86,4 +86,74 @@ export function replacementOrBoundedInfra(target: TargetFact): Check[] {
     ),
     check('no active attempt left (I1)', active.length === 0, `${active.length} active`),
   ];
+}
+
+/**
+ * After an outage (D6, D9): the target ended terminal with its last attempt's status, or
+ * INFRA_ERROR within budget; any abandoned attempt was abandoned for its lease and has no case
+ * results; nothing is left active. Either the lease resumed or it expired honestly.
+ */
+export function consistentOutcome(target: TargetFact): Check[] {
+  const attempts = attemptsOf(target.id);
+  const last = attempts.at(-1);
+  const abandoned = attempts.filter((a) => a.status === 'ABANDONED');
+  const active = attempts.filter((a) => ['CLAIMED', 'RUNNING'].includes(a.status));
+  return [
+    check(
+      "the target is terminal with its last attempt's status (or INFRA_ERROR in budget)",
+      TERMINAL.includes(target.status) &&
+        (last?.status === target.status ||
+          (target.status === 'INFRA_ERROR' && attempts.length <= 3)),
+      `target ${target.status}; attempts ` +
+        attempts.map((a) => `${a.attempt_no}:${a.status}:${a.error_class ?? '-'}`).join(', '),
+    ),
+    check(
+      'an abandoned attempt lost its lease and kept no results (I4)',
+      abandoned.every((a) => a.error_class === 'LEASE_EXPIRED' && a.case_results === 0),
+      abandoned
+        .map((a) => `${a.attempt_no}:${a.error_class}:${a.case_results} results`)
+        .join(', ') || 'none abandoned',
+    ),
+    check('no active attempt left (I1)', active.length === 0, `${active.length} active`),
+  ];
+}
+
+/** Waits for the first attempt to run and send a heartbeat (so a lease is live). */
+export function waitRunningWithHeartbeat(targetId: string) {
+  return waitFor(
+    'attempt 1 to run and send a heartbeat',
+    () => {
+      const first = attemptsOf(targetId)[0];
+      return first?.status === 'RUNNING' && first.heartbeats > 0 ? first : undefined;
+    },
+    { timeoutMs: 60_000, intervalMs: 500 },
+  );
+}
+
+/**
+ * Restarts a service while polling `/readyz` every 250 ms; returns every status seen, then waits
+ * until the API is ready again.
+ */
+export async function restartObservingReadiness(service: string): Promise<number[]> {
+  const seen: number[] = [];
+  let done = false;
+  const poll = (async () => {
+    while (!done) {
+      seen.push(await readiness());
+      await sleep(250);
+    }
+  })();
+  try {
+    await restartAsync(service);
+    await waitFor(
+      'the API to be ready again',
+      async () => ((await readiness()) === 200 ? true : undefined),
+      { timeoutMs: 180_000, intervalMs: 500 },
+    );
+  } finally {
+    done = true;
+    await poll;
+  }
+  seen.push(await readiness());
+  return seen;
 }

@@ -18,12 +18,17 @@ describe('parseArgs (FR-4)', () => {
       repeat: 3,
       list: false,
     });
+    assert.deepEqual(parseArgs(['--drill', 'd10,d01'], KNOWN).drills, [
+      'd10-browser-launch-failure',
+      'd01-worker-kill-claimed',
+    ]);
     // `d1` is not a prefix of `d10-…` by accident: a drill is matched up to its dash.
     assert.throws(() => parseArgs(['--drill', 'd1'], KNOWN), /unknown drill/);
   });
 
   it('refuses unknown drills, odd repeat counts and stray arguments', () => {
     assert.throws(() => parseArgs(['--drill', 'd99'], KNOWN), /unknown drill/);
+    assert.throws(() => parseArgs(['--drill', 'd01,d99'], KNOWN), /unknown drill "d99"/);
     for (const n of ['0', '101', '2.5', 'x']) {
       assert.throws(() => parseArgs(['--repeat', n], KNOWN), /--repeat/);
     }
@@ -56,12 +61,17 @@ describe('the drill catalogue (FR-2)', () => {
       assert.match(d.id, /^d(0[1-9]|10)-[a-z0-9]+(-[a-z0-9]+)*$/, 'the markers hook accepts it');
       assert.ok(d.fault.length > 0 && d.expected.length > 0, d.id);
     }
-    assert.deepEqual(ids.slice(0, 5), [
+    assert.deepEqual(ids, [
       'd01-worker-kill-claimed',
       'd02-worker-kill-running',
       'd03-duplicate-delivery',
       'd04-complete-before-ack-crash',
       'd05-broker-restart',
+      'd06-api-restart',
+      'd07-zombie-worker',
+      'd08-artifact-store-down',
+      'd09-postgres-restart',
+      'd10-browser-launch-failure',
     ]);
   });
 });
