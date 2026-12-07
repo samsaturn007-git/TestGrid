@@ -1,25 +1,26 @@
+import path from 'node:path';
 import { cancelRun, capabilities, workers } from './api.ts';
 import { parseArgs } from './args.ts';
 import { DRILLS } from '../drills/index.ts';
 import { markerFor, type AnyDrill, type Check, type Context } from './drill.ts';
-import { recoveryMs } from './facts.ts';
-import { dotenv, internal, recreateWorker, sql, upAndHealthy } from './stack.ts';
+import { recoveryMs, uuid } from './facts.ts';
+import {
+  environment,
+  reportDir,
+  scoreboardMarkdown,
+  summarize,
+  writeJson,
+  writeText,
+  type Iteration,
+} from './report.ts';
+import { dotenv, internal, logsSince, recreateWorker, ROOT, sql, upAndHealthy } from './stack.ts';
+import { snapshot, validate, type InvariantResult } from './validate.ts';
 import { waitFor } from './wait.ts';
 
 // PRD-10 chaos runner: `node chaos/src/main.ts --drill d01 --repeat 10` (or `make chaos`).
 // Local profile only, behind the chaos gate (N46). Between iterations the stack is reset without
-// deleting anything (N49): services healthy, faults disarmed, no run active.
-
-interface Iteration {
-  drill: string;
-  iteration: number;
-  ok: boolean;
-  checks: Check[];
-  runs: string[];
-  recoveryMs: (number | null)[];
-  error: string | null;
-  seconds: number;
-}
+// deleting anything (N49): services healthy, faults disarmed, no run active. Invariants I1–I9 are
+// checked before and after every iteration (FR-3); the report goes to docs/evidence/chaos (FR-5).
 
 async function preflight(): Promise<void> {
   if (dotenv().TESTGRID_PROFILE !== 'local') {
@@ -65,41 +66,73 @@ async function reset(): Promise<void> {
   );
 }
 
-async function runOnce(drill: AnyDrill, iteration: number): Promise<Iteration> {
+const failed = (r: InvariantResult[]) => r.filter((i) => !i.ok).map((i) => i.invariant);
+
+async function runOnce(drill: AnyDrill, iteration: number, lines: string[]): Promise<Iteration> {
   const started = Date.now();
-  const ctx: Context = {
-    iteration,
-    seed: iteration,
-    log: (m) => console.log(`  [${drill.id} #${iteration}] ${m}`),
-    mark: markerFor(drill.id, iteration),
+  const startedAt = new Date(started).toISOString();
+  const log = (m: string) => {
+    lines.push(`${new Date().toISOString()} ${m}`);
+    console.log(`  [${drill.id} #${iteration}] ${m}`);
   };
+  const before = snapshot();
+  const invariantsBefore = validate();
+  if (failed(invariantsBefore).length) {
+    log(`invariants already failing before the drill: ${failed(invariantsBefore).join(', ')}`);
+  }
+  const ctx: Context = { iteration, seed: iteration, log, mark: markerFor(drill.id, iteration) };
   let state: unknown;
   let checks: Check[] = [];
   let error: string | null = null;
   let phase = 'setup';
   try {
-    state = await drill.setup(ctx);
-    phase = 'inject';
-    await drill.inject(ctx, state);
-    phase = 'wait';
-    await drill.wait(ctx, state);
-    phase = 'validate';
-    checks = await drill.validate(ctx, state);
+    for (const [name, step] of [
+      [
+        'setup',
+        async () => {
+          state = (await drill.setup(ctx)) as unknown;
+        },
+      ],
+      ['inject', () => drill.inject(ctx, state)],
+      ['wait', () => drill.wait(ctx, state)],
+      [
+        'validate',
+        async () => {
+          checks = await drill.validate(ctx, state);
+        },
+      ],
+    ] as const) {
+      phase = name;
+      log(`${name}…`);
+      await step();
+    }
   } catch (e) {
     error = `${phase}: ${e instanceof Error ? e.message : String(e)}`;
+    log(`error in ${error}`);
   } finally {
     try {
+      log('teardown…');
       await drill.teardown(ctx, state);
     } catch (e) {
       error ??= `teardown: ${e instanceof Error ? e.message : String(e)}`;
+      log(`error in teardown: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
+  const after = validate(before);
   const runs = state ? drill.runs(state) : [];
+  for (const c of checks) log(`${c.ok ? '✓' : '✗'} ${c.name}: ${c.detail}`);
+  for (const i of after) log(`${i.ok ? '✓' : '✗'} ${i.invariant} ${i.title}`);
   return {
     drill: drill.id,
     iteration,
-    ok: error === null && checks.length > 0 && checks.every((c) => c.ok),
+    ok:
+      error === null &&
+      checks.length > 0 &&
+      checks.every((c) => c.ok) &&
+      failed(after).length === 0,
     checks,
+    before: invariantsBefore,
+    after,
     runs,
     recoveryMs: runs.map((id) => {
       try {
@@ -110,7 +143,46 @@ async function runOnce(drill: AnyDrill, iteration: number): Promise<Iteration> {
     }),
     error,
     seconds: Math.round((Date.now() - started) / 1000),
+    startedAt,
   };
+}
+
+/** Per iteration: the log lines that mention its runs or attempts, and the runs' event timeline. */
+function saveIteration(dir: string, r: Iteration, lines: string[]): void {
+  const runIds = r.runs.map(uuid);
+  const ids = runIds.length
+    ? [
+        ...runIds,
+        ...sql<{ id: string }>(
+          `SELECT a.id FROM attempts a JOIN run_targets t ON t.id = a.target_id
+           WHERE t.run_id IN (${runIds.map((id) => `'${id}'`).join(',')})`,
+        ).map((a) => a.id),
+      ]
+    : [];
+  const mentions = (l: string) => ids.some((id) => l.includes(id));
+  const service = (name: string) => {
+    try {
+      return logsSince(name, r.startedAt)
+        .filter(mentions)
+        .map((l) => `[${name}] ${l}`);
+    } catch {
+      return [`[${name}] (logs unavailable)`];
+    }
+  };
+  writeText(
+    path.join(dir, 'log.txt'),
+    [...lines.map((l) => `[runner] ${l}`), ...service('api'), ...service('worker')].join('\n'),
+  );
+  writeJson(
+    path.join(dir, 'timeline.json'),
+    runIds.length
+      ? sql(
+          `SELECT id, run_id, target_id, attempt_id, type, payload, occurred_at FROM run_events
+           WHERE run_id IN (${runIds.map((id) => `'${id}'`).join(',')}) ORDER BY id`,
+        )
+      : [],
+  );
+  writeJson(path.join(dir, 'invariants.json'), { before: r.before, after: r.after });
 }
 
 async function main(): Promise<number> {
@@ -123,31 +195,61 @@ async function main(): Promise<number> {
     return 0;
   }
   await preflight();
+  const startedAt = new Date().toISOString();
+  const report = reportDir(path.join(ROOT, 'docs', 'evidence', 'chaos'), startedAt.slice(0, 10));
   const results: Iteration[] = [];
   for (const id of args.drills) {
     const drill = DRILLS.find((d) => d.id === id) as AnyDrill;
     console.log(`== ${drill.id}: ${drill.title} (×${args.repeat})`);
     for (let i = 1; i <= args.repeat; i++) {
       await reset();
-      const r = await runOnce(drill, i);
+      const lines: string[] = [];
+      const r = await runOnce(drill, i, lines);
       results.push(r);
+      saveIteration(
+        path.join(report.dir, 'iterations', drill.id, String(i).padStart(2, '0')),
+        r,
+        lines,
+      );
       console.log(
         `  #${i} ${r.ok ? 'PASS' : 'FAIL'} in ${r.seconds} s; recovery ${r.recoveryMs
           .map((ms) => (ms === null ? '-' : `${ms} ms`))
-          .join(', ')}${r.error ? `; ${r.error}` : ''}`,
+          .join(
+            ', ',
+          )}${failed(r.after).length ? `; invariants failed: ${failed(r.after).join(', ')}` : ''}${r.error ? `; ${r.error}` : ''}`,
       );
-      for (const c of r.checks.filter((c) => !c.ok)) console.log(`     ✗ ${c.name}: ${c.detail}`);
     }
   }
+  const summaries = summarize(results);
+  const finishedAt = new Date().toISOString();
+  const command = `make chaos DRILL=${args.drills.length === DRILLS.length ? 'all' : args.drills.join(',')} REPEAT=${args.repeat}`;
+  writeJson(path.join(report.dir, 'results.json'), {
+    id: report.id,
+    command,
+    startedAt,
+    finishedAt,
+    environment: environment(ROOT),
+    summaries,
+    iterations: results,
+  });
+  writeText(
+    path.join(report.dir, 'scoreboard.md'),
+    scoreboardMarkdown({
+      id: report.id,
+      command,
+      environment: environment(ROOT),
+      summaries,
+      startedAt,
+      finishedAt,
+    }),
+  );
   console.log('\nscoreboard');
-  for (const id of args.drills) {
-    const rs = results.filter((r) => r.drill === id);
-    const times = rs.flatMap((r) => r.recoveryMs).filter((m): m is number => m !== null);
-    const max = times.length ? `${Math.max(...times)} ms` : '-';
+  for (const s of summaries) {
     console.log(
-      `  ${id}  ${rs.filter((r) => r.ok).length}/${rs.length} passed  max recovery ${max}`,
+      `  ${s.drill}  ${s.passed}/${s.iterations} passed  invariants ${Object.keys(s.violations).length ? JSON.stringify(s.violations) : 'held'}  max recovery ${s.recoveryMs.max ?? '-'} ms`,
     );
   }
+  console.log(`report: ${path.relative(ROOT, report.dir)}`);
   return results.every((r) => r.ok) ? 0 : 1;
 }
 
