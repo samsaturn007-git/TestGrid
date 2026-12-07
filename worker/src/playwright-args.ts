@@ -83,6 +83,16 @@ export function buildPlaywrightArgs(input: ArgsInput): string[] {
   for (const spec of suite.specFiles) {
     if (!SPEC_FILE.test(spec)) throw new ArgumentError(`invalid spec path ${spec}`);
   }
+  if (
+    suite.playwrightWorkers !== undefined &&
+    !(
+      Number.isInteger(suite.playwrightWorkers) &&
+      suite.playwrightWorkers >= 1 &&
+      suite.playwrightWorkers <= 4
+    )
+  ) {
+    throw new ArgumentError('playwrightWorkers must be 1 … 4');
+  }
   for (const p of [input.configPath, input.outputDir]) {
     if (!path.isAbsolute(p)) throw new ArgumentError(`${p} must be an absolute path`);
   }
@@ -93,6 +103,8 @@ export function buildPlaywrightArgs(input: ArgsInput): string[] {
     '--reporter=json',
     `--output=${input.outputDir}`,
     `--retries=${suite.playwrightRetries}`,
+    // N62: a synthetic benchmark suite runs one test at a time, so one session is one browser.
+    ...(suite.playwrightWorkers === undefined ? [] : [`--workers=${suite.playwrightWorkers}`]),
     `--grep=${grepFor(tags)}`,
     ...(native && shard ? [`--shard=${shard.index + 1}/${shard.count}`] : []),
     // Positional filters are regexes over the file path; anchor them at the end.

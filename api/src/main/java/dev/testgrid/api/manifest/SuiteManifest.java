@@ -33,6 +33,8 @@ public record SuiteManifest(int schemaVersion, List<Suite> suites, List<Profile>
       List<String> allowedEngines,
       int timeoutMs,
       int playwrightRetries,
+      // PRD-11 (N62): Playwright's --workers for this suite; null leaves the config's default.
+      Integer playwrightWorkers,
       String baseUrlRef,
       List<String> fixtureModes,
       List<Case> cases) {
@@ -43,5 +45,11 @@ public record SuiteManifest(int schemaVersion, List<Suite> suites, List<Profile>
   }
 
   public record Case(
-      String caseKey, String title, String tag, boolean critical, Integer expectedDurationMs) {}
+      String caseKey,
+      String title,
+      String tag,
+      boolean critical,
+      Integer expectedDurationMs,
+      // PRD-11 FR-5 (N55): a synthetic benchmark case's duration class (S, M, L, XL), or null.
+      String durationClass) {}
 }

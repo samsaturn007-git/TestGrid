@@ -104,4 +104,18 @@ describe('buildPlaywrightArgs', () => {
       );
     }
   });
+
+  it('N62: passes --workers only for a suite that sets playwrightWorkers', () => {
+    assert.ok(!buildPlaywrightArgs(base).some((a) => a.startsWith('--workers')));
+    const synthetic = suiteByKey(loadManifest(), 'synthetic-duration').suite;
+    const args = buildPlaywrightArgs({ ...base, suite: synthetic, caseKeys: ['syn-dur-01'] });
+    assert.ok(args.includes('--workers=1'), args.join(' '));
+    for (const bad of [0, 5, 1.5]) {
+      assert.throws(
+        () => buildPlaywrightArgs({ ...base, suite: { ...suite, playwrightWorkers: bad } }),
+        ArgumentError,
+        String(bad),
+      );
+    }
+  });
 });
