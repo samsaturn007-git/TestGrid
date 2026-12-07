@@ -24,11 +24,13 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -136,44 +138,95 @@ public class RunRepository {
         .optional();
   }
 
-  public void insertTarget(
-      UUID runId,
-      String targetKey,
-      Executor executor,
-      Engine engine,
-      int maxAttempts,
-      DurationModel.Prediction prediction) {
-    insertTarget(runId, targetKey, executor, engine, null, maxAttempts, prediction);
-  }
-
-  /**
-   * {@code profileKey} is set exactly for a BROWSERSTACK target (ADR-006); {@code prediction} is
-   * PRD-11's predicted duration and its source.
-   */
-  public void insertTarget(
-      UUID runId,
+  /** A target to insert: one shard of one engine (or profile), with its prediction. */
+  public record NewTarget(
       String targetKey,
       Executor executor,
       Engine engine,
       String profileKey,
+      int shardIndex,
+      int shardCount,
       int maxAttempts,
-      DurationModel.Prediction prediction) {
-    jdbc.sql(
+      DurationModel.Prediction prediction) {}
+
+  /**
+   * {@code profileKey} is set exactly for a BROWSERSTACK target (ADR-006); {@code prediction} is
+   * PRD-11's predicted duration and its source. Returns the new target's id.
+   */
+  public UUID insertTarget(UUID runId, NewTarget target) {
+    return jdbc.sql(
             """
-            INSERT INTO run_targets (run_id, target_key, executor, engine, profile_key, status,
-                                     max_attempts, predicted_ms, predicted_source)
-            VALUES (:run, :key, :executor, :engine, :profile, 'QUEUED', :maxAttempts, :predicted,
-                    :source)
+            INSERT INTO run_targets (run_id, target_key, executor, engine, profile_key,
+                                     shard_index, shard_count, status, max_attempts,
+                                     predicted_ms, predicted_source)
+            VALUES (:run, :key, :executor, :engine, :profile, :shardIndex, :shardCount, 'QUEUED',
+                    :maxAttempts, :predicted, :source)
+            RETURNING id
             """)
         .param("run", runId)
-        .param("key", targetKey)
-        .param("executor", executor.name())
-        .param("engine", engine.wireName())
-        .param("profile", profileKey)
-        .param("maxAttempts", maxAttempts)
-        .param("predicted", Math.toIntExact(Math.min(prediction.predictedMs(), Integer.MAX_VALUE)))
-        .param("source", prediction.source().name())
-        .update();
+        .param("key", target.targetKey())
+        .param("executor", target.executor().name())
+        .param("engine", target.engine().wireName())
+        .param("profile", target.profileKey())
+        .param("shardIndex", target.shardIndex())
+        .param("shardCount", target.shardCount())
+        .param("maxAttempts", target.maxAttempts())
+        .param(
+            "predicted",
+            Math.toIntExact(Math.min(target.prediction().predictedMs(), Integer.MAX_VALUE)))
+        .param("source", target.prediction().source().name())
+        .query(UUID.class)
+        .single();
+  }
+
+  /**
+   * PRD-11 FR-4: for each target of the run whose last attempt reported case results, the cases of
+   * that attempt that ended FAILED or TIMED_OUT (possibly none). Targets whose last attempt has no
+   * results are absent.
+   */
+  public Map<UUID, List<String>> notPassedCasesOfLastAttempt(UUID runId) {
+    Map<UUID, List<String>> out = new HashMap<>();
+    jdbc.sql(
+            """
+            SELECT t.id AS target_id, cr.case_key, cr.status
+            FROM run_targets t
+            JOIN LATERAL (
+              SELECT a.id FROM attempts a WHERE a.target_id = t.id
+              ORDER BY a.attempt_no DESC LIMIT 1) last ON true
+            JOIN case_results cr ON cr.attempt_id = last.id
+            WHERE t.run_id = :r
+            ORDER BY t.id, cr.case_key
+            """)
+        .param("r", runId)
+        .query((rs, i) -> {
+          List<String> cases =
+              out.computeIfAbsent(rs.getObject("target_id", UUID.class), k -> new ArrayList<>());
+          String status = rs.getString("status");
+          if (status.equals("FAILED") || status.equals("TIMED_OUT")) {
+            cases.add(rs.getString("case_key"));
+          }
+          return null;
+        })
+        .list();
+    return out;
+  }
+
+  /** Every case key of a suite revision, sorted. */
+  public List<String> caseKeys(UUID suiteId) {
+    return jdbc.sql("SELECT case_key FROM test_cases WHERE suite_id = :s ORDER BY case_key")
+        .param("s", suiteId)
+        .query(String.class)
+        .list();
+  }
+
+  /** PRD-11 FR-3/FR-4: the cases a target runs, when not every case of its suite revision. */
+  public void insertAssignments(UUID targetId, Collection<String> caseKeys) {
+    for (String caseKey : new TreeSet<>(caseKeys)) {
+      jdbc.sql("INSERT INTO target_case_assignments (target_id, case_key) VALUES (:t, :c)")
+          .param("t", targetId)
+          .param("c", caseKey)
+          .update();
+    }
   }
 
   public void insertRunEvent(UUID runId, EventType type, String payloadJson) {
@@ -202,7 +255,9 @@ public class RunRepository {
     List<RunResponse.Target> targets =
         jdbc.sql(
                 """
-                SELECT t.*,\
+                SELECT t.*,
+                       (SELECT array_agg(x.case_key ORDER BY x.case_key)
+                        FROM target_case_assignments x WHERE x.target_id = t.id) AS assigned,\
                 """
                     + ATTEMPT_COLUMNS
                     + """
@@ -377,7 +432,15 @@ public class RunRepository {
         rs.getObject("predicted_ms", Integer.class),
         rs.getString("predicted_source") == null
             ? null
-            : PredictionSource.valueOf(rs.getString("predicted_source")));
+            : PredictionSource.valueOf(rs.getString("predicted_source")),
+        rs.getInt("shard_index"),
+        rs.getInt("shard_count"),
+        assigned(rs));
+  }
+
+  private static List<String> assigned(ResultSet rs) throws SQLException {
+    java.sql.Array array = rs.getArray("assigned");
+    return array == null ? null : List.of((String[]) array.getArray());
   }
 
   /** Attempt columns with an {@code a_} prefix, so they can sit next to target columns. */

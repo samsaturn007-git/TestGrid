@@ -244,7 +244,7 @@ class CreateRunApiTest {
   }
 
   @Test
-  void duplicateTargetsBrowserStackRerunAndShardingAreRejected() throws Exception {
+  void duplicateTargetsBrowserStackRerunAndShardingACloudTargetAreRejected() throws Exception {
     String targets =
         "[{\"executor\":\"LOCAL\",\"engine\":\"chromium\"},"
             + "{\"executor\":\"LOCAL\",\"engine\":\"chromium\"},"
@@ -261,7 +261,8 @@ class CreateRunApiTest {
         // PRD-09 (ADR-006): a cloud target names a profile, never an engine.
         .andExpect(jsonPath("$.errors[*].field", hasItem("targets[2].profileKey")))
         .andExpect(jsonPath("$.errors[*].field", hasItem("targets[2].engine")))
-        .andExpect(jsonPath("$.errors[*].field", hasItem("sharding")));
+        // PRD-11: a BrowserStack target is one paid session, never split.
+        .andExpect(jsonPath("$.errors[*].field", hasItem("sharding.mode")));
     assertNothingPersisted();
   }
 

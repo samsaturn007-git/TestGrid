@@ -1245,7 +1245,7 @@ export interface components {
         RerunRequest: {
             idempotencyKey: string;
             /** @enum {string} */
-            scope: "FAILED_TARGETS" | "ALL";
+            scope: "FAILED_TARGETS" | "ALL" | "FAILED_CASES";
         };
         ResourceLinks: {
             self: string;
@@ -1369,6 +1369,7 @@ export interface components {
         RunTarget: {
             /** Format: int32 */
             attemptCount: number;
+            caseKeys: (string | null)[] | null;
             /** @enum {string} */
             engine: "chromium" | "firefox" | "webkit";
             /** @enum {string} */
@@ -1387,6 +1388,10 @@ export interface components {
             profileKey: string | null;
             /** Format: date-time */
             queuedAt: string;
+            /** Format: int32 */
+            shardCount: number;
+            /** Format: int32 */
+            shardIndex: number;
             /** @enum {string} */
             status: "QUEUED" | "CLAIMED" | "RUNNING" | "PASSED" | "FAILED" | "TIMED_OUT" | "INFRA_ERROR" | "CANCELLED";
             targetKey: string;

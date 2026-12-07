@@ -33,6 +33,35 @@ public final class DurationModel {
     return sorted.get((sorted.size() - 1) / 2);
   }
 
+  /** One case's predicted duration and where it came from. */
+  public record CasePrediction(String caseKey, long predictedMs, PredictionSource source) {}
+
+  /**
+   * Each case's prediction, in the order given (PRD-11 FR-3: DURATION_BALANCED packs by these).
+   *
+   * @param p50ByCase the suite revision's p50 per case on the target's engine (may hold other
+   *     cases)
+   * @param defaultCaseMs the last fallback
+   */
+  public static List<CasePrediction> perCase(
+      List<CaseInput> cases, Map<String, Long> p50ByCase, long defaultCaseMs) {
+    Long suiteMedian = median(p50ByCase.values());
+    List<CasePrediction> out = new ArrayList<>(cases.size());
+    for (CaseInput c : cases) {
+      Long own = p50ByCase.get(c.caseKey());
+      if (own != null) {
+        out.add(new CasePrediction(c.caseKey(), own, PredictionSource.HISTORY));
+      } else if (c.expectedDurationMs() != null) {
+        out.add(new CasePrediction(c.caseKey(), c.expectedDurationMs(), PredictionSource.MANIFEST));
+      } else if (suiteMedian != null) {
+        out.add(new CasePrediction(c.caseKey(), suiteMedian, PredictionSource.SUITE_MEDIAN));
+      } else {
+        out.add(new CasePrediction(c.caseKey(), defaultCaseMs, PredictionSource.DEFAULT));
+      }
+    }
+    return out;
+  }
+
   /**
    * @param cases the target's cases
    * @param p50ByCase the suite revision's p50 per case on the target's engine (may hold other
@@ -41,29 +70,17 @@ public final class DurationModel {
    */
   public static Prediction predict(
       List<CaseInput> cases, Map<String, Long> p50ByCase, long defaultCaseMs) {
-    Long suiteMedian = median(p50ByCase.values());
+    return total(perCase(cases, p50ByCase, defaultCaseMs));
+  }
+
+  /** The sum of the cases' predictions, labelled with the weakest source any of them needed. */
+  public static Prediction total(List<CasePrediction> cases) {
     long total = 0;
     PredictionSource weakest = PredictionSource.HISTORY;
-    for (CaseInput c : cases) {
-      Long own = p50ByCase.get(c.caseKey());
-      long ms;
-      PredictionSource source;
-      if (own != null) {
-        ms = own;
-        source = PredictionSource.HISTORY;
-      } else if (c.expectedDurationMs() != null) {
-        ms = c.expectedDurationMs();
-        source = PredictionSource.MANIFEST;
-      } else if (suiteMedian != null) {
-        ms = suiteMedian;
-        source = PredictionSource.SUITE_MEDIAN;
-      } else {
-        ms = defaultCaseMs;
-        source = PredictionSource.DEFAULT;
-      }
-      total += ms;
-      if (source.ordinal() > weakest.ordinal()) {
-        weakest = source;
+    for (CasePrediction c : cases) {
+      total += c.predictedMs();
+      if (c.source().ordinal() > weakest.ordinal()) {
+        weakest = c.source();
       }
     }
     // A target with no cases is predicted at zero, from nothing better than the default.

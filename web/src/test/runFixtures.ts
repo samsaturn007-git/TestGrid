@@ -40,6 +40,9 @@ export function target(
     latestAttempt: null,
     predictedMs: null,
     predictionSource: null,
+    shardIndex: 0,
+    shardCount: 1,
+    caseKeys: null,
     ...overrides,
   };
 }

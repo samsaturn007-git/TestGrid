@@ -64,7 +64,7 @@ abstract class WorkerApiTestBase {
   @BeforeEach
   void clean() {
     jdbc.sql(
-            "TRUNCATE workers, outbox_events, quality_evaluations, external_sessions, duration_stats, artifacts, attempt_heartbeats, case_results, attempts, failure_fingerprints, audit_events, case_health, run_events, run_targets, runs")
+            "TRUNCATE workers, outbox_events, quality_evaluations, external_sessions, duration_stats, target_case_assignments, artifacts, attempt_heartbeats, case_results, attempts, failure_fingerprints, audit_events, case_health, run_events, run_targets, runs")
         .update();
     jdbc.sql(
             "UPDATE scheduler_settings SET global_max_sessions = 3, policy = 'FIFO', aging_weight = 0")

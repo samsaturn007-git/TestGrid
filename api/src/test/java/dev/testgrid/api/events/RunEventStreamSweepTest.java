@@ -32,7 +32,7 @@ class RunEventStreamSweepTest {
   @BeforeEach
   void setUp() {
     jdbc.sql(
-            "TRUNCATE quality_evaluations, external_sessions, duration_stats, artifacts, attempt_heartbeats, case_results, attempts, failure_fingerprints, audit_events, case_health, run_events, run_targets, runs")
+            "TRUNCATE quality_evaluations, external_sessions, duration_stats, target_case_assignments, artifacts, attempt_heartbeats, case_results, attempts, failure_fingerprints, audit_events, case_health, run_events, run_targets, runs")
         .update();
     runId = RunEventStreamTest.insertRun(jdbc);
   }

@@ -127,16 +127,30 @@ public class ManifestSeeder implements ApplicationRunner {
               .param("revision", loaded.revision())
               .query(UUID.class)
               .single();
+      // PRD-11 (V22): a revision seeded before positions existed gets them from the manifest it
+      // came from; the revision covers the case list, order included, so they are its own.
+      for (int i = 0; i < suite.cases().size(); i++) {
+        jdbc.sql(
+                "UPDATE test_cases SET position = :p"
+                    + " WHERE suite_id = :s AND case_key = :k AND position IS NULL")
+            .param("p", i)
+            .param("s", existing)
+            .param("k", suite.cases().get(i).caseKey())
+            .update();
+      }
       return new SeededSuite(suite.suiteKey(), loaded.revision(), existing, false);
     }
 
     UUID suiteId = inserted.get();
-    for (SuiteManifest.Case c : suite.cases()) {
+    for (int i = 0; i < suite.cases().size(); i++) {
+      SuiteManifest.Case c = suite.cases().get(i);
       jdbc.sql(
               """
-              INSERT INTO test_cases (suite_id, case_key, title, tag, critical, expected_duration_ms)
-              VALUES (:suiteId, :caseKey, :title, :tag, :critical, :expectedMs)
+              INSERT INTO test_cases (suite_id, case_key, title, tag, critical, expected_duration_ms,
+                                      position)
+              VALUES (:suiteId, :caseKey, :title, :tag, :critical, :expectedMs, :position)
               """)
+          .param("position", i)
           .param("suiteId", suiteId)
           .param("caseKey", c.caseKey())
           .param("title", c.title())

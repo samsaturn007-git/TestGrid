@@ -3215,6 +3215,7 @@ components:
           enum:
           - FAILED_TARGETS
           - ALL
+          - FAILED_CASES
       required:
       - idempotencyKey
       - scope
@@ -3594,6 +3595,14 @@ components:
         attemptCount:
           type: integer
           format: int32
+        caseKeys:
+          type:
+          - array
+          - "null"
+          items:
+            type:
+            - string
+            - "null"
         engine:
           type: string
           enum:
@@ -3641,6 +3650,12 @@ components:
         queuedAt:
           type: string
           format: date-time
+        shardCount:
+          type: integer
+          format: int32
+        shardIndex:
+          type: integer
+          format: int32
         status:
           type: string
           enum:
@@ -3656,6 +3671,7 @@ components:
           type: string
       required:
       - attemptCount
+      - caseKeys
       - engine
       - executor
       - finishedAt
@@ -3666,6 +3682,8 @@ components:
       - predictionSource
       - profileKey
       - queuedAt
+      - shardCount
+      - shardIndex
       - status
       - targetKey
     RunTimeline:

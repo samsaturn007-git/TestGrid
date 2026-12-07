@@ -179,8 +179,8 @@ public class RunComparisonService {
 
   /**
    * The suite revision's cases, and per engine the case results of the newest attempt that has any,
-   * for targets that finished with results. One target per engine until PRD-11's shards; with
-   * shards, the shards' results merge into one engine.
+   * for targets that finished with results. With PRD-11's shards, the shards' results merge into
+   * one engine (each case is in exactly one shard).
    */
   private Side side(Loaded run) {
     Set<String> cases =
@@ -193,9 +193,12 @@ public class RunComparisonService {
     jdbc.sql("SELECT engine, status FROM run_targets WHERE run_id = :r ORDER BY target_key")
         .param("r", run.ref().id())
         .query((rs, i) -> {
-          statusOf.putIfAbsent(
+          // Shards of one engine (PRD-11): the engine passed only if every shard did; otherwise
+          // it shows the first shard (by target key) that didn't.
+          statusOf.merge(
               Engine.fromWireName(rs.getString("engine")),
-              TargetStatus.valueOf(rs.getString("status")));
+              TargetStatus.valueOf(rs.getString("status")),
+              (kept, next) -> kept == TargetStatus.PASSED ? next : kept);
           return null;
         })
         .list();

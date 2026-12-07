@@ -76,10 +76,11 @@ public class DurationStatsRepository {
   }
 
   /** The suite's cases, in key order, with the manifest's expectation. */
+  /** The suite revision's cases in manifest order (PRD-11: Playwright's order for its spec). */
   public List<DurationModel.CaseInput> cases(UUID suiteId) {
     return jdbc.sql(
             "SELECT case_key, expected_duration_ms FROM test_cases WHERE suite_id = :s"
-                + " ORDER BY case_key")
+                + " ORDER BY position NULLS LAST, case_key")
         .param("s", suiteId)
         .query((rs, i) ->
             new DurationModel.CaseInput(
