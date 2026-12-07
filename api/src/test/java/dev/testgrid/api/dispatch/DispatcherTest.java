@@ -140,6 +140,42 @@ class DispatcherTest extends DispatchTestBase {
   }
 
   @Test
+  void lptAgingReleasesTheLongestPredictionFirstAndRecordsThePolicy() {
+    List<UUID> runs = new ArrayList<>();
+    long[] predicted = {1_000, 30_000, 4_000, 12_000};
+    for (long p : predicted) {
+      UUID runId = createRun(Engine.CHROMIUM);
+      jdbc.sql(
+              "UPDATE run_targets SET predicted_ms = :p, predicted_source = 'MANIFEST'"
+                  + " WHERE run_id = :r")
+          .param("p", p)
+          .param("r", runId)
+          .update();
+      runs.add(runId);
+    }
+    // All four queued within a second or so: w = 0.001 makes that wait worth at most a few ms.
+    jdbc.sql("UPDATE scheduler_settings SET policy = 'LPT_AGING', aging_weight = 0.001").update();
+
+    var released = dispatcher.dispatchOnce();
+
+    // cap 3: XL, L, M; the S target waits.
+    assertThat(released)
+        .extracting(Dispatcher.Dispatched::runId)
+        .containsExactly(runs.get(1), runs.get(3), runs.get(2));
+    List<String> payloads =
+        jdbc.sql(
+                "SELECT payload::text FROM run_events WHERE type = 'TARGET_DISPATCHED' ORDER BY id")
+            .query(String.class)
+            .list();
+    assertThat(payloads).hasSize(3);
+    for (String payload : payloads) {
+      JsonNode data = mapper.readTree(payload);
+      assertThat(data.get("policy").asString()).isEqualTo("LPT_AGING");
+    }
+    assertThat(mapper.readTree(payloads.getFirst()).get("predictedMs").asLong()).isEqualTo(30_000);
+  }
+
+  @Test
   void followsTheCapInTheSettingsRow() {
     for (int i = 0; i < 3; i++) {
       createRun(Engine.CHROMIUM);

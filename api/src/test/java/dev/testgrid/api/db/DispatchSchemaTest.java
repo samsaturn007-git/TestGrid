@@ -190,10 +190,31 @@ class DispatchSchemaTest {
   }
 
   @Test
-  void onlyTheFifoPolicyExistsBeforePrd11() {
-    assertThatThrownBy(
-            () -> jdbc.sql("UPDATE scheduler_settings SET policy = 'LPT_AGING'").update())
+  void lptAgingNeedsAPositiveAgingWeight() {
+    // PRD-11 FR-2 (V21): without aging nothing bounds how long a short target waits.
+    assertThatThrownBy(() ->
+            jdbc.sql("UPDATE scheduler_settings SET policy = 'LPT_AGING', aging_weight = 0")
+                .update())
+        .isInstanceOf(DataIntegrityViolationException.class)
+        .hasMessageContaining("scheduler_settings_lpt_needs_aging");
+  }
+
+  @Test
+  void lptAgingWithAPositiveWeightIsAllowed() {
+    jdbc.sql("UPDATE scheduler_settings SET policy = 'LPT_AGING', aging_weight = 0.5").update();
+  }
+
+  @Test
+  void anUnknownPolicyIsRefused() {
+    assertThatThrownBy(() -> jdbc.sql("UPDATE scheduler_settings SET policy = 'SJF'").update())
         .isInstanceOf(DataIntegrityViolationException.class)
         .hasMessageContaining("scheduler_settings_policy_check");
+  }
+
+  @Test
+  void theAgingWeightIsCappedAt1000() {
+    assertThatThrownBy(() -> jdbc.sql("UPDATE scheduler_settings SET aging_weight = 1001").update())
+        .isInstanceOf(DataIntegrityViolationException.class)
+        .hasMessageContaining("scheduler_settings_aging_weight_check");
   }
 }
