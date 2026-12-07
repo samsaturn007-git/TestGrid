@@ -38,6 +38,8 @@ export function target(
     queuedAt: T0,
     finishedAt: terminal ? T2 : null,
     latestAttempt: null,
+    predictedMs: null,
+    predictionSource: null,
     ...overrides,
   };
 }

@@ -88,6 +88,9 @@ class DispatcherTest extends DispatchTestBase {
     assertThat(data.get("messageId").asString()).isEqualTo(dispatched.messageId().toString());
     assertThat(data.get("dispatchGeneration").asInt()).isEqualTo(1);
     assertThat(data.get("engine").asString()).isEqualTo("chromium");
+    // PRD-11 FR-2: the policy in force and the prediction it ordered by.
+    assertThat(data.get("policy").asString()).isEqualTo("FIFO");
+    assertThat(data.get("predictedMs").asLong()).isPositive();
   }
 
   @Test

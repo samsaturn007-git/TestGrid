@@ -3,11 +3,14 @@ package dev.testgrid.api.dispatch;
 import dev.testgrid.api.common.LogContext;
 import dev.testgrid.api.common.Traceparent;
 import dev.testgrid.api.domain.EventType;
+import dev.testgrid.api.domain.SchedulerPolicy;
 import dev.testgrid.api.internal.AttemptRepository;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,10 +21,11 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * PRD-04 FR-2 / ADR-004: the database decides the order, the broker only delivers. One tick holds
  * the dispatch advisory lock, computes {@code free = global_max_sessions − active −
- * dispatched_unclaimed}, and releases at most that many targets in FIFO order. Each release bumps
- * {@code dispatch_generation}, sets {@code dispatched_at} and writes {@code TARGET_DISPATCHED} to
- * both {@code outbox_events} and {@code run_events}, all in this one transaction, so a target is
- * never dispatched without a message to deliver (invariant I7) or counted twice against the cap.
+ * dispatched_unclaimed}, and releases at most that many targets in the order the scheduling policy
+ * picks (PRD-11 FR-2) from a window of the oldest waiting targets. Each release bumps {@code
+ * dispatch_generation}, sets {@code dispatched_at} and writes {@code TARGET_DISPATCHED} to both
+ * {@code outbox_events} and {@code run_events}, all in this one transaction, so a target is never
+ * dispatched without a message to deliver (invariant I7) or counted twice against the cap.
  */
 @Service
 public class Dispatcher {
@@ -35,18 +39,26 @@ public class Dispatcher {
   private final AttemptRepository events;
   private final DispatchSignal signal;
   private final JsonMapper mapper;
+  private final Map<SchedulerPolicy, Scheduler> schedulers = new EnumMap<>(SchedulerPolicy.class);
 
   public Dispatcher(
       DispatchRepository dispatch,
       SchedulerSettingsRepository settings,
       AttemptRepository events,
       DispatchSignal signal,
-      JsonMapper mapper) {
+      JsonMapper mapper,
+      List<Scheduler> schedulers) {
     this.dispatch = dispatch;
     this.settings = settings;
     this.events = events;
     this.signal = signal;
     this.mapper = mapper;
+    schedulers.forEach(s -> this.schedulers.put(s.policy(), s));
+    for (SchedulerPolicy policy : SchedulerPolicy.values()) {
+      if (!this.schedulers.containsKey(policy)) {
+        throw new IllegalStateException("no scheduler for policy " + policy);
+      }
+    }
   }
 
   public record Dispatched(
@@ -62,11 +74,20 @@ public class Dispatcher {
     if (free <= 0) {
       return List.of();
     }
-    // SchedulerPolicy has only FIFO until PRD-11 adds LPT_AGING.
-    List<DispatchRepository.Candidate> picked = dispatch.pickFifo(free);
-    List<Dispatched> released = new ArrayList<>(picked.size());
-    for (DispatchRepository.Candidate candidate : picked) {
-      released.add(release(candidate));
+    // PRD-11 FR-2: the policy orders a bounded window; the cap and the locks stay here.
+    DispatchRepository.Window window = dispatch.window(Scheduler.WINDOW);
+    Scheduler scheduler = schedulers.get(current.policy());
+    List<DispatchRepository.Candidate> chosen =
+        scheduler.select(window.candidates(), free, window.now()).stream().limit(free).toList();
+    Set<UUID> locked =
+        dispatch.lockDispatchable(
+            chosen.stream().map(DispatchRepository.Candidate::targetId).toList());
+    List<Dispatched> released = new ArrayList<>(locked.size());
+    for (DispatchRepository.Candidate candidate : chosen) {
+      // A target a claim, the reaper or a cancel holds right now waits for the next tick.
+      if (locked.contains(candidate.targetId())) {
+        released.add(release(candidate, current.policy()));
+      }
     }
     if (!released.isEmpty()) {
       signal.publishAfterCommit();
@@ -80,7 +101,7 @@ public class Dispatcher {
     return released;
   }
 
-  private Dispatched release(DispatchRepository.Candidate candidate) {
+  private Dispatched release(DispatchRepository.Candidate candidate, SchedulerPolicy policy) {
     int generation = dispatch.markDispatched(candidate.targetId());
     UUID messageId = UUID.randomUUID();
     String traceparent = Traceparent.newRoot();
@@ -98,6 +119,9 @@ public class Dispatcher {
     event.put("messageId", messageId.toString());
     event.put("dispatchGeneration", generation);
     event.put("engine", candidate.engine().wireName());
+    // PRD-11 FR-2: the policy in force and the prediction it ordered by.
+    event.put("policy", policy.name());
+    event.put("predictedMs", candidate.predictedMs());
     events.insertEvent(
         candidate.runId(),
         candidate.targetId(),

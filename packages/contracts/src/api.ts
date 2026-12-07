@@ -1359,6 +1359,10 @@ export interface components {
             latestAttempt: components["schemas"]["AttemptSummary"] | null;
             /** Format: int32 */
             maxAttempts: number;
+            /** Format: int32 */
+            predictedMs: number | null;
+            /** @enum {string|null} */
+            predictionSource: "HISTORY" | "MANIFEST" | "SUITE_MEDIAN" | "DEFAULT" | null;
             profileKey: string | null;
             /** Format: date-time */
             queuedAt: string;

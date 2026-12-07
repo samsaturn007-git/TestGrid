@@ -3573,6 +3573,20 @@ components:
         maxAttempts:
           type: integer
           format: int32
+        predictedMs:
+          type:
+          - integer
+          - "null"
+          format: int32
+        predictionSource:
+          type:
+          - string
+          - "null"
+          enum:
+          - HISTORY
+          - MANIFEST
+          - SUITE_MEDIAN
+          - DEFAULT
         profileKey:
           type:
           - string
@@ -3601,6 +3615,8 @@ components:
       - id
       - latestAttempt
       - maxAttempts
+      - predictedMs
+      - predictionSource
       - profileKey
       - queuedAt
       - status
