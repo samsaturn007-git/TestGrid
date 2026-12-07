@@ -8,11 +8,13 @@ import dev.testgrid.api.domain.ErrorClass;
 import dev.testgrid.api.domain.EventType;
 import dev.testgrid.api.domain.Executor;
 import dev.testgrid.api.domain.FixtureMode;
+import dev.testgrid.api.domain.PredictionSource;
 import dev.testgrid.api.domain.RunAggregate;
 import dev.testgrid.api.domain.RunStatus;
 import dev.testgrid.api.domain.ShardingMode;
 import dev.testgrid.api.domain.TargetStatus;
 import dev.testgrid.api.domain.Trigger;
+import dev.testgrid.api.duration.DurationModel;
 import java.sql.Array;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -135,23 +137,33 @@ public class RunRepository {
   }
 
   public void insertTarget(
-      UUID runId, String targetKey, Executor executor, Engine engine, int maxAttempts) {
-    insertTarget(runId, targetKey, executor, engine, null, maxAttempts);
+      UUID runId,
+      String targetKey,
+      Executor executor,
+      Engine engine,
+      int maxAttempts,
+      DurationModel.Prediction prediction) {
+    insertTarget(runId, targetKey, executor, engine, null, maxAttempts, prediction);
   }
 
-  /** {@code profileKey} is set exactly for a BROWSERSTACK target (ADR-006). */
+  /**
+   * {@code profileKey} is set exactly for a BROWSERSTACK target (ADR-006); {@code prediction} is
+   * PRD-11's predicted duration and its source.
+   */
   public void insertTarget(
       UUID runId,
       String targetKey,
       Executor executor,
       Engine engine,
       String profileKey,
-      int maxAttempts) {
+      int maxAttempts,
+      DurationModel.Prediction prediction) {
     jdbc.sql(
             """
             INSERT INTO run_targets (run_id, target_key, executor, engine, profile_key, status,
-                                     max_attempts)
-            VALUES (:run, :key, :executor, :engine, :profile, 'QUEUED', :maxAttempts)
+                                     max_attempts, predicted_ms, predicted_source)
+            VALUES (:run, :key, :executor, :engine, :profile, 'QUEUED', :maxAttempts, :predicted,
+                    :source)
             """)
         .param("run", runId)
         .param("key", targetKey)
@@ -159,6 +171,8 @@ public class RunRepository {
         .param("engine", engine.wireName())
         .param("profile", profileKey)
         .param("maxAttempts", maxAttempts)
+        .param("predicted", Math.toIntExact(Math.min(prediction.predictedMs(), Integer.MAX_VALUE)))
+        .param("source", prediction.source().name())
         .update();
   }
 
@@ -359,7 +373,11 @@ public class RunRepository {
         rs.getInt("max_attempts"),
         instant(rs, "queued_at"),
         instant(rs, "finished_at"),
-        rs.getObject("a_id") == null ? null : mapAttempt(rs));
+        rs.getObject("a_id") == null ? null : mapAttempt(rs),
+        rs.getObject("predicted_ms", Integer.class),
+        rs.getString("predicted_source") == null
+            ? null
+            : PredictionSource.valueOf(rs.getString("predicted_source")));
   }
 
   /** Attempt columns with an {@code a_} prefix, so they can sit next to target columns. */

@@ -8,6 +8,7 @@ import dev.testgrid.api.dispatch.SchedulerSettingsRepository;
 import dev.testgrid.api.domain.EventType;
 import dev.testgrid.api.domain.TargetStatus;
 import dev.testgrid.api.domain.Trigger;
+import dev.testgrid.api.duration.TargetPrediction;
 import dev.testgrid.api.problem.ApiProblemException;
 import dev.testgrid.api.problem.FieldError;
 import dev.testgrid.api.problem.ProblemType;
@@ -43,6 +44,7 @@ public class RerunService {
   private final CallerScope scope;
   private final SchedulerSettingsRepository settings;
   private final DispatchSignal signal;
+  private final TargetPrediction predictions;
 
   public RerunService(
       RunRepository runs,
@@ -50,13 +52,15 @@ public class RerunService {
       JsonMapper mapper,
       CallerScope scope,
       SchedulerSettingsRepository settings,
-      DispatchSignal signal) {
+      DispatchSignal signal,
+      TargetPrediction predictions) {
     this.runs = runs;
     this.properties = properties;
     this.mapper = mapper;
     this.scope = scope;
     this.settings = settings;
     this.signal = signal;
+    this.predictions = predictions;
   }
 
   @Transactional
@@ -139,7 +143,13 @@ public class RerunService {
       String key =
           RunCreationService.targetKey(
               new CreateRunRequest.Target(target.executor(), target.engine()));
-      runs.insertTarget(runId, key, target.executor(), target.engine(), maxAttempts);
+      runs.insertTarget(
+          runId,
+          key,
+          target.executor(),
+          target.engine(),
+          maxAttempts,
+          predictions.forTarget(parent.suiteId(), parent.suiteRevision(), target.engine()));
       targetKeys.add(key);
     }
 

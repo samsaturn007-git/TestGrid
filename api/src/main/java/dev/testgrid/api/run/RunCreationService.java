@@ -9,6 +9,7 @@ import dev.testgrid.api.domain.EventType;
 import dev.testgrid.api.domain.Executor;
 import dev.testgrid.api.domain.ShardingMode;
 import dev.testgrid.api.domain.Trigger;
+import dev.testgrid.api.duration.TargetPrediction;
 import dev.testgrid.api.manifest.CapabilityProfiles;
 import dev.testgrid.api.problem.ApiProblemException;
 import dev.testgrid.api.problem.FieldError;
@@ -39,6 +40,7 @@ public class RunCreationService {
   private final DispatchSignal signal;
   private final CapabilityProfiles profiles;
   private final CloudAvailability cloud;
+  private final TargetPrediction predictions;
 
   public RunCreationService(
       RunRepository runs,
@@ -48,7 +50,8 @@ public class RunCreationService {
       SchedulerSettingsRepository settings,
       DispatchSignal signal,
       CapabilityProfiles profiles,
-      CloudAvailability cloud) {
+      CloudAvailability cloud,
+      TargetPrediction predictions) {
     this.runs = runs;
     this.properties = properties;
     this.mapper = mapper;
@@ -57,6 +60,7 @@ public class RunCreationService {
     this.signal = signal;
     this.profiles = profiles;
     this.cloud = cloud;
+    this.predictions = predictions;
   }
 
   /** {@code replay} is true when the key was already used with the same request. */
@@ -123,7 +127,14 @@ public class RunCreationService {
           target.executor() == Executor.LOCAL
               ? target.engine()
               : Engine.fromWireName(profiles.find(target.profileKey()).orElseThrow().engine());
-      runs.insertTarget(runId, key, target.executor(), engine, target.profileKey(), maxAttempts);
+      runs.insertTarget(
+          runId,
+          key,
+          target.executor(),
+          engine,
+          target.profileKey(),
+          maxAttempts,
+          predictions.forTarget(suite.id(), suite.revision(), engine));
       targetKeys.add(key);
     }
 

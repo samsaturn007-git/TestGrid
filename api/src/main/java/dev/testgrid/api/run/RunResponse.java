@@ -3,6 +3,7 @@ package dev.testgrid.api.run;
 import dev.testgrid.api.common.ApiNullable;
 import dev.testgrid.api.domain.Engine;
 import dev.testgrid.api.domain.Executor;
+import dev.testgrid.api.domain.PredictionSource;
 import dev.testgrid.api.domain.RunStatus;
 import dev.testgrid.api.domain.TargetStatus;
 import dev.testgrid.api.domain.Trigger;
@@ -50,7 +51,11 @@ public record RunResponse(
       int maxAttempts,
       Instant queuedAt,
       @ApiNullable Instant finishedAt,
-      @ApiNullable AttemptSummary latestAttempt) {}
+      @ApiNullable AttemptSummary latestAttempt,
+      // PRD-11 FR-1: the predicted duration and where it came from (N57); null on runs created
+      // before PRD-11.
+      @ApiNullable Integer predictedMs,
+      @ApiNullable PredictionSource predictionSource) {}
 
   /** {@code suite} is null in list rows, which don't load it. */
   @Schema(name = "RunLinks")

@@ -363,13 +363,14 @@ public class AttemptRepository {
    * {@link #recomputeRun} does) is a lock upgrade, and two transactions upgrading on the same run
    * deadlock. Call it right after locking the target, so the order stays target before run.
    */
-  /** Where an attempt's results belong: its project, suite key and engine. */
-  public record AttemptScope(UUID projectId, String suiteKey, Engine engine) {}
+  /** Where an attempt's results belong: its project, suite key and revision, and engine. */
+  public record AttemptScope(
+      UUID projectId, String suiteKey, String suiteRevision, Engine engine) {}
 
   public AttemptScope scopeOf(UUID targetId) {
     return jdbc.sql(
             """
-            SELECT r.project_id, s.suite_key, t.engine
+            SELECT r.project_id, s.suite_key, s.revision, t.engine
             FROM run_targets t JOIN runs r ON r.id = t.run_id JOIN suites s ON s.id = r.suite_id
             WHERE t.id = :t
             """)
@@ -378,6 +379,7 @@ public class AttemptRepository {
             new AttemptScope(
                 rs.getObject("project_id", UUID.class),
                 rs.getString("suite_key"),
+                rs.getString("revision"),
                 Engine.fromWireName(rs.getString("engine"))))
         .single();
   }
