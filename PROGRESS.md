@@ -17,7 +17,7 @@
 | [PRD-08](prds/PRD-08-ci-quality-gates.md) | done | 7/7 | 14–20 h | PRD-07 | [docs/evidence/PRD-08.md](docs/evidence/PRD-08.md) |
 | [PRD-09](prds/PRD-09-browserstack-adapter.md) | done | 7/7 | 8–14 h | PRD-08 | [docs/evidence/PRD-09.md](docs/evidence/PRD-09.md) |
 | [PRD-10](prds/PRD-10-chaos-and-recovery.md) | done | 6/6 | 12–20 h | PRD-09 | [docs/evidence/PRD-10.md](docs/evidence/PRD-10.md) |
-| [PRD-11](prds/PRD-11-adaptive-scheduler.md) | not_started | 0/7 | 16–24 h | PRD-10 | — |
+| [PRD-11](prds/PRD-11-adaptive-scheduler.md) | in_progress | 0/7 | 16–24 h | PRD-10 | — |
 | [PRD-12](prds/PRD-12-security-and-deploy.md) | not_started | 0/6 | 16–24 h | PRD-11 | — |
 | [PRD-13](prds/PRD-13-portfolio-and-release.md) | not_started | 0/7 | 8–12 h | PRD-12 | — |
 | [PRD-14 (optional)](prds/PRD-14-visual-regression-optional.md) | not_started | 0/5 | 8–14 h | PRD-13 | — |
@@ -34,7 +34,7 @@
 - **Optional:** PRD-14 to PRD-15.
 
 ## Next action
-Start [PRD-11](prds/PRD-11-adaptive-scheduler.md) and open `CODEX_PLAYBOOK.md`.
+Continue [PRD-11](prds/PRD-11-adaptive-scheduler.md) (in_progress); complete unfinished checkboxes and add genuine evidence.
 
 ## Progress update commands
 

@@ -1,7 +1,7 @@
 {
   "project": "TestGrid",
   "version": 2,
-  "updated_at": "2026-12-07T15:56:23+00:00",
+  "updated_at": "2026-12-07T16:29:31+00:00",
   "prds": {
     "PRD-00": {
       "title": "Product definition, ADRs and delivery governance",
@@ -472,7 +472,7 @@
     "PRD-11": {
       "title": "Duration-aware scheduling, smart sharding and transparent benchmarks",
       "filename": "prds/PRD-11-adaptive-scheduler.md",
-      "status": "not_started",
+      "status": "in_progress",
       "deps": [
         "PRD-10"
       ],
