@@ -44,24 +44,38 @@ export function dotenv(): Record<string, string> {
   return out;
 }
 
-/** Rows of a query as objects (psql in the postgres container, JSON in one line). */
-export function sql<T>(query: string): T[] {
-  const wrapped = `SELECT coalesce(json_agg(q), '[]'::json) FROM (${query}) q;`;
-  const out = must(
+const DATABASE = /^[a-z][a-z0-9_]{0,62}$/;
+
+/**
+ * Rows of a query as objects (psql in the postgres container, JSON in one line). `database`
+ * defaults to the stack's own; the validator's self-test points it at a throwaway copy.
+ */
+export function sql<T>(query: string, database?: string): T[] {
+  return JSON.parse(
+    psql(`SELECT coalesce(json_agg(q), '[]'::json) FROM (${query}) q;`, database).trim(),
+  ) as T[];
+}
+
+/** A script through psql, stopping at the first error; returns what psql printed. */
+export function psql(script: string, database?: string): string {
+  if (database !== undefined && !DATABASE.test(database)) {
+    throw new Error(`not a database name: ${database}`);
+  }
+  return must(
     compose(
       [
         'exec',
         '-T',
+        ...(database ? ['-e', `TG_DB=${database}`] : []),
         'postgres',
         'sh',
         '-c',
-        'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At -v ON_ERROR_STOP=1',
+        'psql -U "$POSTGRES_USER" -d "${TG_DB:-$POSTGRES_DB}" -At -q -v ON_ERROR_STOP=1',
       ],
-      { input: wrapped },
+      { input: script },
     ),
     'psql',
   );
-  return JSON.parse(out.trim()) as T[];
 }
 
 /**
