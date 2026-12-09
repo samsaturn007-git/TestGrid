@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { parseOptions } from '../src/run.ts';
+import { onBattery, parseOptions } from '../src/run.ts';
 
 describe('bench/run.ts options', () => {
   it('defaults to every experiment, 5 trials, caps 1–3, all mixtures, seed 42, warm', () => {
@@ -36,5 +36,13 @@ describe('bench/run.ts options', () => {
     ]) {
       assert.throws(() => parseOptions(bad), Error, bad.join(' '));
     }
+  });
+
+  it('recognises macOS battery power, and --allow-battery overrides the refusal', () => {
+    assert.equal(onBattery("Now drawing from 'Battery Power'\n -InternalBattery-0 94%"), true);
+    assert.equal(onBattery("Now drawing from 'AC Power'\n -InternalBattery-0 100%"), false);
+    assert.equal(onBattery(''), false);
+    assert.equal(parseOptions(['--allow-battery']).allowBattery, true);
+    assert.equal(parseOptions([]).allowBattery, false);
   });
 });

@@ -21,4 +21,5 @@ docs/evidence/chaos/
 
 # Written by the benchmark runner (PRD-11 FR-6); raw results kept exactly as written.
 bench/results/
+bench/.venv/
 docs/evidence/raw/prd-11/

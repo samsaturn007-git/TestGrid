@@ -37,6 +37,7 @@ const KNOWN = [
   '--browser-state',
   '--out',
   '--quick',
+  '--allow-battery',
 ] as const;
 
 interface Options {
@@ -49,6 +50,7 @@ interface Options {
   browserState: 'warm' | 'cold';
   out: string | null;
   quick: boolean;
+  allowBattery: boolean;
 }
 
 export function parseOptions(argv: string[]): Options {
@@ -57,7 +59,7 @@ export function parseOptions(argv: string[]): Options {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i] as string;
     if (!(KNOWN as readonly string[]).includes(a)) throw new Error(`unknown argument ${a}`);
-    if (a === '--quick') flags.add(a);
+    if (a === '--quick' || a === '--allow-battery') flags.add(a);
     else {
       const v = argv[++i];
       if (v === undefined) throw new Error(`${a} needs a value`);
@@ -98,6 +100,7 @@ export function parseOptions(argv: string[]): Options {
     browserState,
     out: values.get('--out') ?? null,
     quick,
+    allowBattery: flags.has('--allow-battery'),
   };
 }
 
@@ -499,7 +502,27 @@ async function experimentB(
 
 // ---- main --------------------------------------------------------------------------------------
 
+/**
+ * macOS on battery: a closed lid sleeps the Mac whatever caffeinate holds (seen on 2026-12-08,
+ * when the first full run froze mid-trial), and power saving changes CPU speed, which biases the
+ * timings. False when not on battery or not on macOS.
+ */
+export function onBattery(pmsetBatt: string): boolean {
+  return /Now drawing from 'Battery Power'/.test(pmsetBatt);
+}
+
+function powerSource(): string {
+  if (process.platform !== 'darwin') return '';
+  const res = spawnSync('pmset', ['-g', 'batt'], { encoding: 'utf8' });
+  return res.stdout ?? '';
+}
+
 async function preflight(opts: Options): Promise<Workload> {
+  if (!opts.quick && !opts.allowBattery && onBattery(powerSource())) {
+    throw new Error(
+      'the Mac is on battery: plug in power and keep the lid open for the whole run (a closed lid sleeps the Mac and freezes Docker; battery saving skews timings). --allow-battery overrides',
+    );
+  }
   if (dotenv().TESTGRID_PROFILE !== 'local') {
     throw new Error(
       'the benchmark needs TESTGRID_PROFILE=local in .env (PUT /scheduler, fixtures)',
