@@ -2,7 +2,7 @@ import { TargetLabel, targetName } from '../../components/Target.tsx';
 import { LoadingState } from '../../components/States.tsx';
 import { StatusBadge } from '../../components/StatusBadge.tsx';
 import { formatDuration } from '../../lib/time.ts';
-import type { MatrixColumn, MatrixRow } from './model.ts';
+import { PREDICTION_SOURCE_LABEL, type MatrixColumn, type MatrixRow } from './model.ts';
 
 /**
  * Cases × engines (PRD-05 FR-2). Each cell is the case's result in its target's latest
@@ -60,11 +60,22 @@ export function BrowserMatrix({
                         animate={live}
                       />
                     </span>
+                    {target.shardCount > 1 ? (
+                      <span className="font-mono text-mono-sm text-text-secondary">
+                        shard {target.shardIndex + 1}/{target.shardCount}
+                      </span>
+                    ) : null}
                     <span className="text-body-sm text-text-muted">
                       {latest
                         ? `attempt ${latest.attempt.attemptNo} of ${target.maxAttempts}`
                         : 'no attempt yet'}
                     </span>
+                    {target.predictedMs !== null && target.predictionSource !== null ? (
+                      <span className="text-body-sm text-text-muted">
+                        predicted {formatDuration(target.predictedMs)} ·{' '}
+                        {PREDICTION_SOURCE_LABEL[target.predictionSource]}
+                      </span>
+                    ) : null}
                   </span>
                 </th>
               ))}
@@ -106,6 +117,16 @@ export function BrowserMatrix({
                         </span>
                         <span className="sr-only">. Open details</span>
                       </button>
+                    ) : cell.kind === 'unassigned' ? (
+                      <span className="font-mono text-mono-sm text-text-muted">
+                        <span aria-hidden="true">–</span>
+                        <span className="sr-only">
+                          {row.caseKey}{' '}
+                          {columns[i] && columns[i].target.shardCount > 1
+                            ? 'is not in this shard'
+                            : 'is not assigned to this target'}
+                        </span>
+                      </span>
                     ) : (
                       <span className="flex flex-col gap-0.5">
                         <StatusBadge
