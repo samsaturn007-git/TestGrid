@@ -1,0 +1,29 @@
+{
+  "CPU": "Apple M4, 10 cores",
+  "RAM": "16 GiB",
+  "OS": "Darwin 27.2.0 (arm64)",
+  "Node": "v26.13.1",
+  "Docker": "29.8.2 (linux/arm64)",
+  "Docker engine": "orbstack: 10 CPUs, 8392671232 bytes",
+  "Commit": "0aacfad",
+  "Timings": "lease 30 s, heartbeat 10 s, reaper 5 s, backoff 2 s × 2ⁿ⁻¹ ±20 % (max 60 s), max attempts 3",
+  "Playwright": "1.65.1",
+  "options": {
+    "experiments": [
+      "A"
+    ],
+    "seed": 42,
+    "trials": 5,
+    "caps": [
+      2
+    ],
+    "mixtures": [
+      "heavy-tailed"
+    ],
+    "agingWeight": 0.5,
+    "browserState": "cold",
+    "out": "bench/results/2026-12-10-cold",
+    "quick": false,
+    "allowBattery": false
+  }
+}

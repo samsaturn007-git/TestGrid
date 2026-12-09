@@ -73,3 +73,14 @@ Details:
 - `TESTGRID_PROFILE=local` in `.env`;
 - the stack up with the current suites (the targets rebuild it);
 - room for 3 single-slot workers. The runner scales `worker` with Compose.
+
+## The analysis (`analyze.py`, FR-7)
+
+`make bench-setup` creates `bench/.venv` with the pinned matplotlib (`requirements.txt`). Then `make bench-analyze RESULTS_DIR=bench/results/<id> COLD_DIR=<cold re-run>` writes the generated part of [`docs/benchmarks/RESULTS.md`](../docs/benchmarks/RESULTS.md) (between its markers) and the box plots in `docs/benchmarks/img/`. `make test-analyze` tests the statistics, using only the standard library.
+
+## Where it is neutral or worse (from the 2026-12-09 run; details in RESULTS.md)
+
+- **LPT_AGING makes the typical wait longer.** With mixed durations, the median queue wait rose 11–48 s (+48 % to +279 %) and the p95 wait rose 6–11 s in every pair. That buys a 3–8 % shorter makespan at caps 2 and 3. `FIFO` stays the default.
+- **No effect from ordering at cap 1** (the total work is fixed) **or on the all-equal mixture** (nothing to reorder).
+- **Balanced sharding gains nothing on `catalog-regression`.** Against Playwright's own split it was 0.1 s faster in median, 3 trials faster and 2 slower.
+- **Aging isn't exercised.** All runs are queued at once, so LPT_AGING orders like plain longest-first. The aging bound is covered by the property tests, not by the benchmark.
