@@ -79,10 +79,12 @@ class ChaosReportApiTest extends WorkerApiTestBase {
 
   @Test
   void onlyReportShapedIdsAreRead() {
-    for (String id : List.of("2026-12-01", "notes", "2026-12-08", "..")) {
+    for (String id : List.of("2026-12-01", "notes", "2026-12-08")) {
       assertThat(get(publicPort, "/api/v1/chaos/reports/" + id).statusCode()).as(id).isEqualTo(404);
     }
-    // An encoded slash never reaches the store: the web server refuses it first.
+    // A dot segment or an encoded slash never reaches the store: Spring Security's firewall
+    // (PRD-12) or the web server refuses it first.
+    assertThat(get(publicPort, "/api/v1/chaos/reports/..").statusCode()).isIn(400, 404);
     assertThat(get(publicPort, "/api/v1/chaos/reports/2026-12-07%2F..").statusCode())
         .isIn(400, 404);
   }

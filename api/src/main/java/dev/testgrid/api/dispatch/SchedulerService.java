@@ -1,8 +1,8 @@
 package dev.testgrid.api.dispatch;
 
 import dev.testgrid.api.audit.AuditRepository;
+import dev.testgrid.api.auth.ApiPrincipal;
 import dev.testgrid.api.common.Redactor;
-import dev.testgrid.api.config.TestgridProperties;
 import dev.testgrid.api.domain.SchedulerPolicy;
 import dev.testgrid.api.problem.ApiProblemException;
 import dev.testgrid.api.problem.FieldError;
@@ -37,17 +37,12 @@ public class SchedulerService {
   private final SchedulerSettingsRepository settings;
   private final AuditRepository audit;
   private final DispatchSignal signal;
-  private final TestgridProperties properties;
 
   public SchedulerService(
-      SchedulerSettingsRepository settings,
-      AuditRepository audit,
-      DispatchSignal signal,
-      TestgridProperties properties) {
+      SchedulerSettingsRepository settings, AuditRepository audit, DispatchSignal signal) {
     this.settings = settings;
     this.audit = audit;
     this.signal = signal;
-    this.properties = properties;
   }
 
   @Transactional
@@ -61,11 +56,6 @@ public class SchedulerService {
    */
   @Transactional
   public SchedulerView update(SchedulerUpdateRequest request) {
-    if (!properties.isLocal()) {
-      throw new ApiProblemException(
-          ProblemType.FORBIDDEN,
-          "the scheduler can only be changed with TESTGRID_PROFILE=local until PRD-12");
-    }
     String reason = Redactor.redact(request.reason().strip());
     if (reason.isEmpty() || reason.length() > MAX_REASON) {
       throw invalid("reason", "must be 1 … " + MAX_REASON + " characters");
@@ -92,7 +82,7 @@ public class SchedulerService {
     metadata.put("fromVersion", before.version());
     metadata.put("toVersion", after.version());
     metadata.put("reason", reason);
-    audit.record(AuditRepository.LOCAL_ACTOR, CHANGE_ACTION, OBJECT_TYPE, SETTINGS_ID, metadata);
+    audit.record(ApiPrincipal.actor(), CHANGE_ACTION, OBJECT_TYPE, SETTINGS_ID, metadata);
     signal.dispatchAfterCommit();
     log.info(
         "scheduler changed policy {} -> {} agingWeight {} -> {} cap {} -> {}",

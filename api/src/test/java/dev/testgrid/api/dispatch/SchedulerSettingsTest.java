@@ -7,8 +7,6 @@ import dev.testgrid.api.domain.Engine;
 import dev.testgrid.api.domain.Executor;
 import dev.testgrid.api.domain.SchedulerPolicy;
 import dev.testgrid.api.domain.Trigger;
-import dev.testgrid.api.problem.ApiProblemException;
-import dev.testgrid.api.problem.ProblemType;
 import dev.testgrid.api.project.LocalProject;
 import dev.testgrid.api.run.CreateRunRequest;
 import dev.testgrid.api.run.RunCreationService;
@@ -44,14 +42,17 @@ class SchedulerSettingsTest {
   }
 
   @Test
-  void theSchedulerCannotBeChangedOutsideTheLocalProfile() {
-    // CONFLICT_REGISTER N54: this context has no TESTGRID_PROFILE, a shared deployment.
+  void fromPrd12TheAdminScopeNotTheProfileGuardsAChange() {
+    // CONFLICT_REGISTER N54 kept PUT /scheduler to the local profile until scopes existed; from
+    // PRD-12 the admin scope is the guard (ApiAccessPolicy), so this non-local context may change
+    // it. Called without a request, the audit row names no token: "local".
     var request = new SchedulerUpdateRequest(SchedulerPolicy.LPT_AGING, 1.0, 3, "try");
-    assertThatThrownBy(() -> scheduler.update(request))
-        .isInstanceOfSatisfying(
-            ApiProblemException.class, e -> assertThat(e.type()).isEqualTo(ProblemType.FORBIDDEN));
-    assertThat(settings.current().policy()).isEqualTo(SchedulerPolicy.FIFO);
-    assertThat(scheduler.get().policy()).isEqualTo(SchedulerPolicy.FIFO);
+    assertThat(scheduler.update(request).policy()).isEqualTo(SchedulerPolicy.LPT_AGING);
+    assertThat(
+            jdbc.sql("SELECT actor FROM audit_events WHERE action = 'SCHEDULER_CHANGED'")
+                .query(String.class)
+                .single())
+        .isEqualTo("local");
   }
 
   @Test

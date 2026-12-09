@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.jayway.jsonpath.JsonPath;
 import dev.testgrid.api.project.LocalProject;
+import dev.testgrid.api.support.TestTokens;
 import java.net.URI;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -26,6 +27,7 @@ class QualityApiTest extends WorkerApiTestBase {
       return http.send(
           HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + publicPort + path))
               .header("Content-Type", "application/json")
+              .header("Authorization", TestTokens.BEARER_ADMIN)
               .PUT(HttpRequest.BodyPublishers.ofString(body))
               .build(),
           HttpResponse.BodyHandlers.ofString());

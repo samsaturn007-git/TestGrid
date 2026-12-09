@@ -6,6 +6,7 @@ import com.jayway.jsonpath.JsonPath;
 import dev.testgrid.api.ApiApplication;
 import dev.testgrid.api.project.LocalProject;
 import dev.testgrid.api.support.PostgresTestcontainer;
+import dev.testgrid.api.support.TestTokens;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -88,6 +89,7 @@ class RestartPersistenceTest {
                 URI.create(
                     "http://127.0.0.1:" + port + "/api/v1/projects/" + LocalProject.ID + "/runs"))
             .header("Content-Type", "application/json")
+            .header("Authorization", TestTokens.BEARER_ADMIN)
             .POST(HttpRequest.BodyPublishers.ofString(json))
             .build(),
         HttpResponse.BodyHandlers.ofString());
@@ -95,7 +97,10 @@ class RestartPersistenceTest {
 
   private HttpResponse<String> get(int port, String path) throws Exception {
     return http.send(
-        HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path)).GET().build(),
+        HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
+            .header("Authorization", TestTokens.BEARER_ADMIN)
+            .GET()
+            .build(),
         HttpResponse.BodyHandlers.ofString());
   }
 

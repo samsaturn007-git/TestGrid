@@ -15,9 +15,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * PRD-08 FR-5, CONFLICT_REGISTER N33 through the real API: CI runs need the CI token, a bad token
- * is 401 everywhere (CI-004), scopes are enforced, and the dashboard's anonymous calls keep
- * working. Every token here is a fake test value.
+ * PRD-08 FR-5, CONFLICT_REGISTER N33, PRD-12 FR-1 through the real API: CI runs need the CI token,
+ * a bad token is 401 everywhere (CI-004), scopes are enforced, and from PRD-12 an anonymous call is
+ * 401 on every endpoint but the signed artifact content link (SEC-001). Every token here is a fake
+ * test value.
  */
 class ApiTokenApiTest extends WorkerApiTestBase {
 
@@ -25,11 +26,12 @@ class ApiTokenApiTest extends WorkerApiTestBase {
   private static final String READER = "test-only-reader-token-0123456789abcdef01234";
   private static final String REVOKED = "test-only-revoked-token-0123456789abcdef0123";
   private static final String EXPIRED = "test-only-expired-token-0123456789abcdef0123";
+  private static final String TRIAGE = "test-only-triage-token-0123456789abcdef0123";
   private static final String RUNS = "/api/v1/projects/" + LocalProject.ID + "/runs";
 
   @BeforeEach
   void tokens() {
-    jdbc.sql("DELETE FROM api_tokens").update();
+    jdbc.sql("DELETE FROM api_tokens WHERE name <> 'admin'").update();
     insert("ci", CI, "{runs:write,runs:read,quality:read}", "NULL", "NULL");
     insert("reader", READER, "{runs:read}", "NULL", "NULL");
     insert("revoked", REVOKED, "{runs:write,runs:read,quality:read}", "now()", "NULL");
@@ -100,9 +102,44 @@ class ApiTokenApiTest extends WorkerApiTestBase {
   }
 
   @Test
-  void theDashboardsAnonymousCallsStillWork() {
-    assertThat(call("POST", RUNS, runBody("MANUAL"), null).statusCode()).isEqualTo(202);
-    assertThat(call("GET", "/api/v1/runs", null, null).statusCode()).isEqualTo(200);
+  void sec001AnonymousCallsAre401EverywhereButTheSignedContentLink() {
+    String runId = createRun("checkout-smoke", "PASS", "chromium");
+    String project = "/api/v1/projects/" + LocalProject.ID;
+    String someId = UUID.randomUUID().toString();
+    for (String[] request :
+        new String[][] {
+          {"POST", RUNS, runBody("MANUAL")},
+          {"GET", "/api/v1/runs", null},
+          {"GET", "/api/v1/runs/" + runId, null},
+          {"GET", "/api/v1/runs/" + runId + "/events", null},
+          {"POST", "/api/v1/runs/" + runId + "/cancel", null},
+          {
+            "POST",
+            "/api/v1/runs/" + runId + "/rerun",
+            "{\"scope\":\"ALL\",\"idempotencyKey\":\"k\"}"
+          },
+          {"GET", "/api/v1/artifacts/" + someId, null},
+          {"POST", "/api/v1/artifacts/" + someId + "/links", null},
+          {"POST", project + "/quarantines", "{}"},
+          {"DELETE", "/api/v1/quarantines/" + someId, null},
+          {"PUT", project + "/quality-policy", "{}"},
+          {"PUT", "/api/v1/failure-groups/" + someId + "/override", "{}"},
+          {"PUT", "/api/v1/scheduler", "{}"},
+          {"GET", "/api/v1/tokens", null},
+          {"POST", "/api/v1/tokens", "{}"},
+          {"GET", "/api/v1/capabilities", null},
+        }) {
+      var response = call(request[0], request[1], request[2], null);
+      assertThat(response.statusCode())
+          .as(request[0] + " " + request[1] + " -> " + response.body())
+          .isEqualTo(401);
+      assertThat(response.headers().firstValue("WWW-Authenticate")).contains("Bearer");
+      assertThat(response.body()).contains("unauthorized");
+    }
+    // The content link's proof is its signature, checked before any lookup: 403, never 401.
+    var content = call("GET", "/api/v1/artifacts/" + someId + "/content", null, null);
+    assertThat(content.statusCode()).as(content.body()).isEqualTo(403);
+    assertThat(count("SELECT count(*) FROM runs")).isEqualTo(1);
   }
 
   @Test
@@ -179,8 +216,12 @@ class ApiTokenApiTest extends WorkerApiTestBase {
     assertThat(count("SELECT global_max_sessions FROM scheduler_settings")).isEqualTo(3);
     assertThat(count("SELECT count(*) FROM quality_policies")).isEqualTo(1);
     assertThat(count("SELECT count(*) FROM quarantines")).isZero();
-    // The same calls without a token are the dashboard's, open until PRD-12.
-    assertThat(call("POST", quarantinePath, quarantine, null).statusCode()).isEqualTo(201);
+    // PRD-12: anonymous is refused too; a token with quarantine:write is what it takes.
+    assertThat(call("POST", quarantinePath, quarantine, null).statusCode()).isEqualTo(401);
+    insert("triage", TRIAGE, "{quarantine:write}", "NULL", "NULL");
+    var granted = call("POST", quarantinePath, quarantine, "Bearer " + TRIAGE);
+    assertThat(granted.statusCode()).as(granted.body()).isEqualTo(201);
+    assertThat((String) JsonPath.read(granted.body(), "$.createdBy")).isEqualTo("triage");
   }
 
   @Test

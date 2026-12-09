@@ -4,6 +4,7 @@ import dev.testgrid.api.artifact.ArtifactKind;
 import dev.testgrid.api.artifact.ArtifactRepository;
 import dev.testgrid.api.artifact.ArtifactView;
 import dev.testgrid.api.audit.AuditRepository;
+import dev.testgrid.api.auth.ApiPrincipal;
 import dev.testgrid.api.common.Page;
 import dev.testgrid.api.common.Redactor;
 import dev.testgrid.api.domain.Engine;
@@ -124,7 +125,7 @@ public class FailureGroupService {
         .param("id", id)
         .param("c", request.category().name())
         .param("r", reason)
-        .param("by", AuditRepository.LOCAL_ACTOR)
+        .param("by", ApiPrincipal.actor())
         .update();
     Map<String, Object> metadata = new LinkedHashMap<>();
     metadata.put("from", before.effective().name());
@@ -135,7 +136,7 @@ public class FailureGroupService {
     metadata.put("algoVersion", before.algoVersion());
     metadata.put("fingerprint", before.fingerprint());
     metadata.put("reason", reason);
-    audit.record(AuditRepository.LOCAL_ACTOR, OVERRIDE_ACTION, OBJECT_TYPE, id, metadata);
+    audit.record(ApiPrincipal.actor(), OVERRIDE_ACTION, OBJECT_TYPE, id, metadata);
     log.info(
         "failure group {} overridden {} -> {} (rule {} {})",
         before.fingerprint(),

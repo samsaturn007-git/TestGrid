@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.jayway.jsonpath.JsonPath;
 import dev.testgrid.api.artifact.ArtifactKind;
+import dev.testgrid.api.support.TestTokens;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -130,6 +131,7 @@ class FailureGroupListApiTest extends WorkerApiTestBase {
                             + id
                             + "/override"))
                 .header("Content-Type", "application/json")
+                .header("Authorization", TestTokens.BEARER_ADMIN)
                 .PUT(
                     HttpRequest.BodyPublishers.ofString(
                         "{\"category\":\"PRODUCT_SUSPECTED\",\"reason\":\"checked by hand\"}"))

@@ -1,5 +1,6 @@
 package dev.testgrid.api.events;
 
+import dev.testgrid.api.support.TestTokens;
 import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -41,6 +42,7 @@ final class SseTestClient implements AutoCloseable {
     HttpRequest.Builder request =
         HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
             .header("Accept", "text/event-stream")
+            .header("Authorization", TestTokens.BEARER_ADMIN)
             .GET();
     if (lastEventId != null) {
       request.header("Last-Event-ID", lastEventId);
