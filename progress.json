@@ -1,7 +1,7 @@
 {
   "project": "TestGrid",
   "version": 2,
-  "updated_at": "2026-12-07T18:49:37+00:00",
+  "updated_at": "2026-12-09T20:48:25+00:00",
   "prds": {
     "PRD-00": {
       "title": "Product definition, ADRs and delivery governance",
@@ -503,7 +503,7 @@
         },
         "T6": {
           "label": "Run ≥5 paired trials per cell; publish raw CSV, plots, method, caveats and honest result.",
-          "done": false
+          "done": true
         },
         "T7": {
           "label": "Add scheduler/shard UI and benchmark chart if it will not delay core evidence.",
