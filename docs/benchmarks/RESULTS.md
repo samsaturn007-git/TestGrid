@@ -24,8 +24,12 @@ The benchmark asks whether they shorten runs on this stack. It also asks what th
 
   `cap` gate runs take every slot first, so all 12 are queued before either policy picks. LPT_AGING runs with aging weight 0.5: nothing that arrives more than 60 s after a target overtakes it.
 - **Experiment B (sharding).** The 15-case `synthetic-duration` suite (6 S, 4 M, 3 L, 2 XL in a seeded order) at cap 3: `NONE`, then `PLAYWRIGHT_NATIVE` and `DURATION_BALANCED` at 2 and 3 shards.
-  - With no history, the predictions are the manifest's class durations.
+  - The shards were planned from `HISTORY` predictions, not the manifest's class durations (see Predictions below).
   - Observed: `NONE`, `PLAYWRIGHT_NATIVE-3` and `DURATION_BALANCED-3` on `catalog-regression`. Its sessions keep Playwright's default 3 workers.
+- **Predictions** (read back from `GET /runs/{id}` after the run, since `runs.csv` doesn't record them):
+  - Every experiment A target and every `synthetic-duration` target was predicted from `HISTORY`: the p50 of the case's last 10 or fewer passed durations. The T5 check run on 2026-12-07 had already given these suite revisions a history, so none used the manifest fallback.
+  - History includes each case's browser and page overhead, so these predictions sit closer to the real durations than the class durations would.
+  - On `catalog-regression`, the first execution (`NONE`, trial 1) had no history and was predicted `DEFAULT`. With one unsharded target that prediction changes nothing. Every sharded run after it was planned from `HISTORY`.
 - **Matched trials.**
   - 5 per cell. Every trial runs each strategy once: forward on odd trials, reversed on even ones.
   - Each cell starts with the same warm-up, and every execution starts from an idle stack.
