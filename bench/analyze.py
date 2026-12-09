@@ -387,7 +387,9 @@ def generated_section(results: Path, cold: Path | None, img_dir: Path, doc: Path
         START,
         "",
         f"Source: `{results.resolve().relative_to(ROOT).as_posix()}` ({len(rows)} executions). Regenerate with "
-        f"`make bench-analyze RESULTS_DIR={results.resolve().relative_to(ROOT).as_posix()}`.",
+        f"`make bench-analyze RESULTS_DIR={results.resolve().relative_to(ROOT).as_posix()}"
+        + ("" if cold is None else f" COLD_DIR={cold.resolve().relative_to(ROOT).as_posix()}")
+        + "`.",
         "",
         "### Environment",
         "",
@@ -415,7 +417,7 @@ def generated_section(results: Path, cold: Path | None, img_dir: Path, doc: Path
     out += ["", "### Experiment A: LPT_AGING − FIFO, paired by trial", ""]
     out += paired_table(comp["A"], "Pair")
     out += ["", "### Experiment B (sharding): per cell", ""]
-    out += stats_table(stats, "B") + [""] + stats_table(stats, "B-observed")[2:]
+    out += stats_table(stats, "B") + stats_table(stats, "B-observed")[2:]
     out += ["", "### Experiment B: paired by trial", ""]
     out += paired_table(comp["B"], "Pair")
     out += ["", "### Neutral or worse (generated: median Δ ≥ 0, or not better in most pairs)", ""]

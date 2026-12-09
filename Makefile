@@ -119,8 +119,8 @@ bench-setup: ## PRD-11 FR-7: the analysis venv (bench/.venv) with the pinned mat
 	python3 -m venv bench/.venv
 	bench/.venv/bin/pip install --quiet --disable-pip-version-check --only-binary=:all: -r bench/requirements.txt
 
-bench-analyze: ## PRD-11 FR-7: tables and plots from RESULTS_DIR (default: the newest bench/results/*)
-	bench/.venv/bin/python bench/analyze.py $(RESULTS_DIR)
+bench-analyze: ## PRD-11 FR-7: tables and plots from RESULTS_DIR (default: the newest bench/results/*), plus COLD_DIR if given
+	bench/.venv/bin/python bench/analyze.py $(RESULTS_DIR) $(if $(COLD_DIR),--cold $(COLD_DIR))
 
 test-analyze: ## PRD-11: bench/analyze.py's statistics (standard library only)
 	python3 -m unittest bench/test_analyze.py
