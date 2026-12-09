@@ -96,3 +96,11 @@ export type ChaosReportSummary = Schemas['ChaosReportSummary'];
 export type ChaosReport = Schemas['ChaosReport'];
 export type ChaosDrillSummary = Schemas['ChaosDrillSummary'];
 export type ChaosIteration = Schemas['ChaosIteration'];
+
+// PRD-11
+export type SchedulerView = Schemas['SchedulerView'];
+export type SchedulerUpdateRequest = Schemas['SchedulerUpdateRequest'];
+export type SchedulerPolicy = Schemas['SchedulerView']['policy'];
+export type PredictionSource = NonNullable<Schemas['RunTarget']['predictionSource']>;
+export type Sharding = Schemas['Sharding'];
+export type ShardingMode = Schemas['Sharding']['mode'];
