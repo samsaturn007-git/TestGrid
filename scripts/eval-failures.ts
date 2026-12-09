@@ -22,6 +22,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import type { components } from '../packages/contracts/src/api.ts';
+import { adminAuth } from './admin-token.ts';
 
 type Schemas = components['schemas'];
 type Category = Schemas['FailureGroupView']['category'];
@@ -115,6 +116,7 @@ async function api<T>(method: string, route: string, body?: unknown): Promise<T>
     method,
     headers: {
       Accept: 'application/json',
+      ...adminAuth(),
       ...(body ? { 'Content-Type': 'application/json' } : {}),
     },
     ...(body ? { body: JSON.stringify(body) } : {}),

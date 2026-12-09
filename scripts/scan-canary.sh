@@ -13,6 +13,8 @@
 # secret-value rule can catch it. Afterwards api and worker are recreated without the canary.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# shellcheck source=scripts/lib/api-auth.sh
+source scripts/lib/api-auth.sh
 COMPOSE=(docker compose -f infra/compose/compose.yaml --env-file .env)
 API=${API_URL:-http://127.0.0.1:8080}
 PROJECT=00000000-0000-4000-8000-000000000001
@@ -38,12 +40,12 @@ TESTGRID_CANARY_SECRET="$CANARY" "${COMPOSE[@]}" up -d --build --wait --wait-tim
 rm "$work/up.log"
 
 body=$(printf '{"suiteKey":"checkout-smoke","targets":[{"executor":"LOCAL","engine":"chromium"}],"trigger":"MANUAL","idempotencyKey":"scan-canary-%s","fixture":{"mode":"PRODUCT_DEFECT","seed":42}}' "$(date +%s)")
-run=$(curl -fsS -X POST -H 'content-type: application/json' -d "$body" "$API/api/v1/projects/$PROJECT/runs" \
+run=$(curl "${AUTH[@]}" -fsS -X POST -H 'content-type: application/json' -d "$body" "$API/api/v1/projects/$PROJECT/runs" \
   | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
 echo "created run $run (PRODUCT_DEFECT on chromium)"
 status=""
 for _ in $(seq 1 240); do
-  status=$(curl -fsS "$API/api/v1/runs/$run" | python3 -c 'import json,sys; print(json.load(sys.stdin)["status"])')
+  status=$(curl "${AUTH[@]}" -fsS "$API/api/v1/runs/$run" | python3 -c 'import json,sys; print(json.load(sys.stdin)["status"])')
   case "$status" in PASSED|FAILED|TIMED_OUT|INFRA_ERROR|CANCELLED) break ;; esac
   sleep 1
 done
@@ -51,12 +53,12 @@ echo "run finished: $status"
 
 echo "--- collecting what the run stored and served"
 mkdir -p "$work/api" "$work/db" "$work/unzipped"
-curl -fsS "$API/api/v1/runs/$run" >"$work/api/run.json"
-curl -fsS "$API/api/v1/runs/$run/results" >"$work/api/results.json"
-curl -fsS "$API/api/v1/runs?limit=100" >"$work/api/runs.json"
-curl -fsS "$API/api/v1/workers" >"$work/api/workers.json"
+curl "${AUTH[@]}" -fsS "$API/api/v1/runs/$run" >"$work/api/run.json"
+curl "${AUTH[@]}" -fsS "$API/api/v1/runs/$run/results" >"$work/api/results.json"
+curl "${AUTH[@]}" -fsS "$API/api/v1/runs?limit=100" >"$work/api/runs.json"
+curl "${AUTH[@]}" -fsS "$API/api/v1/workers" >"$work/api/workers.json"
 # Last-Event-ID: 0 replays every event of the run, then the stream is cut after 3 s.
-curl -sS -N --max-time 3 -H 'Last-Event-ID: 0' "$API/api/v1/runs/$run/events" >"$work/api/events.txt" 2>/dev/null || true
+curl "${AUTH[@]}" -sS -N --max-time 3 -H 'Last-Event-ID: 0' "$API/api/v1/runs/$run/events" >"$work/api/events.txt" 2>/dev/null || true
 for table in runs run_targets attempts case_results run_events artifacts workers; do
   sql "SELECT row_to_json(t)::text FROM $table t" >"$work/db/$table.jsonl"
 done

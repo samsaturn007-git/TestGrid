@@ -1,12 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
+import { STREAM_CLOSED, STREAM_OPEN, streams, type RunStream } from '../api/eventStream.ts';
 import { queryKeys } from '../api/queries.ts';
 
 export { POLL_MS } from '../api/queries.ts';
 
 /**
  * How the run page is kept current (PRD-05 FR-3):
- * - `connecting`: the stream is opening or reconnecting (EventSource retries by itself).
+ * - `connecting`: the stream is opening or reconnecting (the stream retries by itself).
  * - `live`: the stream is open; each event refetches the snapshot.
  * - `polling`: the stream failed twice in a row; the snapshot is refetched every 5 s, and a new
  *   stream is tried every 30 s.
@@ -58,7 +59,7 @@ export function useRunEvents(
 
   useEffect(() => {
     if (!active) return;
-    let source: EventSource | null = null;
+    let source: RunStream | null = null;
     let failures = 0;
     let lastId = 0;
     let coalesce: ReturnType<typeof setTimeout> | undefined;
@@ -95,7 +96,7 @@ export function useRunEvents(
       refetchSoon();
     };
 
-    const fallBack = (es: EventSource) => {
+    const fallBack = (es: RunStream) => {
       clearTimeout(watchdog);
       watchdog = undefined;
       es.close();
@@ -105,7 +106,8 @@ export function useRunEvents(
     };
 
     const connect = () => {
-      const es = new EventSource(`/api/v1/runs/${encodeURIComponent(runId)}/events`);
+      // PRD-12: a fetch-based stream, so the request can carry the bearer token (eventStream.ts).
+      const es = streams.open(`/api/v1/runs/${encodeURIComponent(runId)}/events`);
       source = es;
       es.onopen = () => {
         failures = 0;
@@ -114,19 +116,19 @@ export function useRunEvents(
         onMode('live');
       };
       for (const type of [...RUN_EVENT_TYPES, RESYNC]) {
-        es.addEventListener(type, onEvent as EventListener);
+        es.addEventListener(type, onEvent);
       }
       es.onerror = () => {
-        // The first error is the drop (or a failed first connect); EventSource then retries on
+        // The first error is the drop (or a failed first connect); the stream then retries on
         // its own, with Last-Event-ID. Each further error is a failed reconnect. A CLOSED
         // source (a non-200 answer) will not retry at all.
-        failures += es.readyState === EventSource.CLOSED ? MAX_FAILED_RECONNECTS + 1 : 1;
+        failures += es.readyState === STREAM_CLOSED ? MAX_FAILED_RECONNECTS + 1 : 1;
         if (failures > MAX_FAILED_RECONNECTS) {
           fallBack(es);
         } else {
           onMode('connecting');
           watchdog ??= setTimeout(() => {
-            if (source === es && es.readyState !== EventSource.OPEN) fallBack(es);
+            if (source === es && es.readyState !== STREAM_OPEN) fallBack(es);
           }, RECONNECT_TIMEOUT_MS);
         }
       };

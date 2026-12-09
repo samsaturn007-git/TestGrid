@@ -16,6 +16,8 @@
 # every scenario behaved as expected.
 set -uo pipefail
 cd "$(dirname "$0")/.."
+# shellcheck source=scripts/lib/api-auth.sh
+source scripts/lib/api-auth.sh
 
 API=${TESTGRID_API_URL:-http://127.0.0.1:8080}
 OUT=${OUT:-tmp/gate-scenarios}
@@ -99,7 +101,7 @@ scenario_infra() {
   run_id=$(json "$OUT/infra.json" 'd.runId')
   "${COMPOSE[@]}" start worker >/dev/null 2>&1
   # The stuck run would otherwise start once the worker is back; it has served its purpose.
-  if [ -n "$run_id" ]; then curl -fsS -X POST "$API/api/v1/runs/$run_id/cancel" >/dev/null || true; fi
+  if [ -n "$run_id" ]; then curl "${AUTH[@]}" -fsS -X POST "$API/api/v1/runs/$run_id/cancel" >/dev/null || true; fi
   check "workers stopped (CI-003)" 2 "$code" \
     "deadlineReached $(json "$OUT/infra.json" 'd.deadlineReached'), run $(json "$OUT/infra.json" 'd.runStatus')"
 }
@@ -108,9 +110,9 @@ scenario_quarantined() {
   local before code expires_at id
   before=$(psql "SELECT count(*) FROM audit_events WHERE action IN ('QUARANTINE_CREATED','QUARANTINE_EXPIRED')")
   # The expiry is set from the API's clock, which decides whether the quarantine is in force.
-  expires_at=$(curl -fsS "$API/api/v1/projects/00000000-0000-4000-8000-000000000001/quarantines" |
+  expires_at=$(curl "${AUTH[@]}" -fsS "$API/api/v1/projects/00000000-0000-4000-8000-000000000001/quarantines" |
     node -e 'let s="";process.stdin.on("data",c=>s+=c).on("end",()=>console.log(new Date(Date.parse(JSON.parse(s).serverNow)+Number(process.argv[1])*1000).toISOString()))' "$QUARANTINE_SECONDS")
-  id=$(curl -fsS -X POST -H 'Content-Type: application/json' \
+  id=$(curl "${AUTH[@]}" -fsS -X POST -H 'Content-Type: application/json' \
     "$API/api/v1/projects/00000000-0000-4000-8000-000000000001/quarantines" \
     -d "{\"caseKey\":\"cart-total\",\"reason\":\"gate-scenarios: QUA-001 / QUA-002\",\"expiresAt\":\"$expires_at\"}" |
     node -e 'let s="";process.stdin.on("data",c=>s+=c).on("end",()=>console.log(JSON.parse(s).id))')

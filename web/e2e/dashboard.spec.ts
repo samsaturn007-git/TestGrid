@@ -1,4 +1,3 @@
-import { expect, test } from '@playwright/test';
 import {
   cancelRun,
   cleanUp,
@@ -11,6 +10,8 @@ import {
   runIdFromUrl,
   tabTo,
   waitForRun,
+  expect,
+  test,
 } from './support.ts';
 
 // PRD-05 T7: the dashboard end to end against the real stack (API, worker, demo shop; not

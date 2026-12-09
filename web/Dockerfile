@@ -19,6 +19,7 @@ COPY web/ web/
 RUN pnpm --filter web build
 
 FROM nginxinc/nginx-unprivileged:1.30.6-alpine3.24
-COPY web/nginx.conf /etc/nginx/conf.d/default.conf
+# PRD-12: a template; the image's entrypoint renders it into /etc/nginx/conf.d with the token.
+COPY web/nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=build /repo/web/dist /usr/share/nginx/html
 EXPOSE 8080

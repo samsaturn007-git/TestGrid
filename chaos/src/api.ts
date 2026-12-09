@@ -5,13 +5,22 @@ import { dotenv } from './stack.ts';
 
 const base = () => `http://127.0.0.1:${dotenv().API_PORT || '8080'}/api/v1`;
 
+/** PRD-12 FR-1: the drills act as the operator, with the admin token from .env (or the shell). */
+export function adminAuth(): Record<string, string> {
+  const token = process.env.TESTGRID_ADMIN_TOKEN || dotenv().TESTGRID_ADMIN_TOKEN;
+  if (!token) throw new Error('set TESTGRID_ADMIN_TOKEN in .env (copy .env.example)');
+  return { Authorization: `Bearer ${token}` };
+}
+
 async function call<T>(method: string, route: string, body?: unknown): Promise<T> {
   const res = await fetch(base() + route, {
     method,
     signal: AbortSignal.timeout(10_000),
-    ...(body === undefined
-      ? {}
-      : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
+    headers: {
+      ...adminAuth(),
+      ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+    },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
   const text = await res.text();
   if (!res.ok) throw new Error(`${method} ${route} answered ${res.status}: ${text.slice(0, 300)}`);

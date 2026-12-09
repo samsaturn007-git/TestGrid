@@ -74,6 +74,14 @@ services:
       # PRD-08 FR-5 CI token (CONFLICT_REGISTER N33). Optional: unset means trigger CI runs are
       # refused. The API stores only its sha256; the CLI sends it from TESTGRID_TOKEN.
       TESTGRID_CI_TOKEN: ${TESTGRID_CI_TOKEN:-}
+      # PRD-12 FR-1: every /api/v1 call needs a token. The dashboard's (served into its page by
+      # the web container) and the bootstrap admin token; only their sha256 is stored.
+      TESTGRID_UI_TOKEN: ${TESTGRID_UI_TOKEN:-}
+      TESTGRID_ADMIN_TOKEN: ${TESTGRID_ADMIN_TOKEN:-}
+      # FR-2: CORS allows only the dashboard's origins; per-token rate limits (0 = off).
+      TESTGRID_WEB_ORIGINS: http://127.0.0.1:${WEB_PORT:-3000},http://localhost:${WEB_PORT:-3000}
+      TESTGRID_RATE_LIMIT_RUNS_PER_MINUTE: ${TESTGRID_RATE_LIMIT_RUNS_PER_MINUTE:-60}
+      TESTGRID_RATE_LIMIT_QUARANTINES_PER_MINUTE: ${TESTGRID_RATE_LIMIT_QUARANTINES_PER_MINUTE:-10}
       # PRD-04 outbox publisher and topology.
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_USER: ${RABBITMQ_USER:-testgrid}
@@ -127,6 +135,9 @@ services:
       context: ../..
       dockerfile: web/Dockerfile
     image: testgrid/web:dev
+    environment:
+      # PRD-12 FR-1: nginx writes it into index.html; the dashboard sends it as a bearer token.
+      TESTGRID_UI_TOKEN: ${TESTGRID_UI_TOKEN:-}
     ports:
       - '127.0.0.1:${WEB_PORT:-3000}:8080'
     depends_on:
@@ -139,7 +150,10 @@ services:
       retries: 20
     <<: *hardening
     read_only: true
-    tmpfs: [/tmp]
+    # /etc/nginx/conf.d holds the config rendered from the template at start (nginx is uid 101).
+    tmpfs:
+      - /tmp
+      - /etc/nginx/conf.d:uid=101,gid=101,mode=0755
     networks: [edge]
     mem_limit: 256m
     cpus: 0.5

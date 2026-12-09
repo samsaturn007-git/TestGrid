@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
-import { cleanUp, createRun, isTerminal, projectId, waitForRun } from './support.ts';
+import type { Page } from '@playwright/test';
+import { cleanUp, createRun, expect, isTerminal, projectId, test, waitForRun } from './support.ts';
 
 // PRD-05 AC-4 in a real browser: axe on every page, in both themes, with every WCAG 2.x A/AA
 // rule including colour contrast (which jsdom cannot check). Serious and critical findings fail.

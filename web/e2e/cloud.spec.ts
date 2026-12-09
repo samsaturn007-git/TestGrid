@@ -1,6 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
-import { projectId } from './support.ts';
+import { expect, projectId, test } from './support.ts';
 
 // PRD-09 CLOUD-001 / AC-1 on the real stack (not mocked), which runs without BrowserStack
 // credentials: local mode works (the other specs), the cloud option is disabled with its reason,

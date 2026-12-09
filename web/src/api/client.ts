@@ -1,3 +1,4 @@
+import { authHeaders } from './auth.ts';
 import type { Problem } from './types.ts';
 
 const API_BASE = '/api/v1';
@@ -38,7 +39,10 @@ async function send(
 ): Promise<{ response: Response; body: unknown }> {
   let response: Response;
   try {
-    response = await fetch(API_BASE + path, init);
+    response = await fetch(API_BASE + path, {
+      ...init,
+      headers: { ...(init.headers as Record<string, string> | undefined), ...authHeaders() },
+    });
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') throw error;
     throw new ApiError(0, null);
