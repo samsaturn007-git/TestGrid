@@ -7,6 +7,8 @@ import dev.testgrid.api.domain.Engine;
 import dev.testgrid.api.domain.Executor;
 import dev.testgrid.api.domain.SchedulerPolicy;
 import dev.testgrid.api.domain.Trigger;
+import dev.testgrid.api.problem.ApiProblemException;
+import dev.testgrid.api.problem.ProblemType;
 import dev.testgrid.api.project.LocalProject;
 import dev.testgrid.api.run.CreateRunRequest;
 import dev.testgrid.api.run.RunCreationService;
@@ -32,12 +34,24 @@ class SchedulerSettingsTest {
   @Autowired private JdbcClient jdbc;
   @Autowired private SchedulerSettingsRepository settings;
   @Autowired private RunCreationService runCreation;
+  @Autowired private SchedulerService scheduler;
 
   @Test
   void startupSeedsTheRowFromTheDocumentedDefaults() {
     // ARCHITECTURE §6: lease TTL 30 s, max attempts 3; the cap of 3 matches PRD-04's demo.
     assertThat(settings.current())
         .isEqualTo(new SchedulerSettings(3, SchedulerPolicy.FIFO, 0.0, 3, 30));
+  }
+
+  @Test
+  void theSchedulerCannotBeChangedOutsideTheLocalProfile() {
+    // CONFLICT_REGISTER N54: this context has no TESTGRID_PROFILE, a shared deployment.
+    var request = new SchedulerUpdateRequest(SchedulerPolicy.LPT_AGING, 1.0, 3, "try");
+    assertThatThrownBy(() -> scheduler.update(request))
+        .isInstanceOfSatisfying(
+            ApiProblemException.class, e -> assertThat(e.type()).isEqualTo(ProblemType.FORBIDDEN));
+    assertThat(settings.current().policy()).isEqualTo(SchedulerPolicy.FIFO);
+    assertThat(scheduler.get().policy()).isEqualTo(SchedulerPolicy.FIFO);
   }
 
   @Test

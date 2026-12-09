@@ -60,9 +60,9 @@ To be ratified as **ADR-004** in PRD-00.
 - **The dispatcher**
   - Runs as a scheduled loop of about 250 ms, plus a nudge on `RUN_CREATED` and on every completion.
   - Under a `pg_advisory_xact_lock`, it computes `free = global_max_sessions − active_attempts − dispatched_unclaimed`.
-  - It selects up to `free` eligible targets using the active policy:
+  - It selects up to `free` eligible targets using the active policy (PRD-11 FR-2: a `Scheduler` picks from a window of the 500 oldest eligible targets, read without locking; only the picked rows are then locked, `SKIP LOCKED`, with the conditions checked again):
     - `FIFO` in PRD-04
-    - `LPT_AGING` in PRD-11
+    - `LPT_AGING` in PRD-11 (below)
   - For each one it sets `dispatched_at`, increments `dispatch_generation`, and writes `outbox_events`, all in one transaction.
 - **Why:** this keeps the broker queue short (at most the cap), so the scheduling policy actually controls execution order. It also makes the global cap enforceable in a single place.
 - **Defence in depth:** the claim still re-checks capacity and the generation.
@@ -70,6 +70,79 @@ To be ratified as **ADR-004** in PRD-00.
   - It is single-instance in local mode; the advisory lock makes running several copies safe.
   - It adds up to one dispatch tick of latency.
   - The evidence must measure that latency, not assume it.
+
+### LPT_AGING and its maximum wait (PRD-11 FR-2)
+
+`PUT /scheduler` switches between `FIFO` and `LPT_AGING`, and sets the aging weight `w` and the cap `c`. It is local profile only and audited (CONFLICT_REGISTER N54). The dispatcher reads the row on every tick, and `TARGET_DISPATCHED` records the `policy` and `predictedMs` used.
+
+**The rule.** Each waiting target x has an arrival time `a_x` (`queued_at`), a prediction `p_x` (`predicted_ms`, 0 if missing) and at time t the score `effective_x(t) = p_x + w·(t − a_x)`. The highest score goes first. Ties go to the older target, then the smaller id. A max-heap is built bottom-up over the window in O(n). Each of the `free` releases is an O(log n) poll.
+
+**The order is fixed while targets wait.** For two waiting targets i and j:
+
+`effective_i(t) − effective_j(t) = (p_i − w·a_i) − (p_j − w·a_j)`.
+
+The time t cancels out. So LPT_AGING is the same as sorting by the fixed key `k = a − p/w`, smallest first, and the order of two waiting targets never flips. This is why `w > 0` is required: the database CHECK `scheduler_settings_lpt_needs_aging` and a `400` on `PUT` enforce it. With `w = 0` there is no key, and a stream of long targets starves a short one for as long as the stream lasts (`LptAgingSchedulerTest.pureLptStarvesAShortTargetAndAgingBoundsItsWait`).
+
+**Who can overtake x.** Target j goes before x only if `k_j ≤ k_x`, that is `a_j ≤ a_x + (p_j − p_x)/w`. With `P_MAX` the largest prediction in the workload:
+
+- `Δ_x = (P_MAX − p_x)/w ≤ P_MAX/w`.
+- Nothing that arrives later than `a_x + Δ_x` ever starts before x.
+- The 500-target window does not change this. It holds the oldest waiting targets, so a target newer than x is in the window only if x is.
+
+**The bound.** Notation:
+
+- `S_x` is every other target that was not yet running at `a_x` and arrived by `a_x + Δ_x`.
+- `d_j` is the time j actually holds a slot, counted from dispatch to its end and over all of its attempts. It is the real duration, not the prediction.
+- `R_x` is what the targets already holding a slot at `a_x` still have left to run.
+- `τ` is the longest gap between dispatcher ticks. It is near 0 here, because every completion nudges the dispatcher.
+
+While x waits, every tick fills every free slot, otherwise x would be picked. So the c slots are idle only between a slot freeing up and the next tick. Every slot-millisecond in `[a_x, s_x)` therefore belongs to `R_x`, to a target in `S_x`, or to such a gap. That gives:
+
+`W_x = s_x − a_x ≤ τ + (R_x + Σ_{j∈S_x} (d_j + τ)) / c ≤ D_run + τ + Σ_{j∈S_x} (d_j + τ) / c`
+
+`D_run` is the longest remaining run among the targets in flight at `a_x`.
+
+- **FIFO** has the same bound with `Δ = 0`: only older targets count.
+- **LPT_AGING** costs x at most the work that arrives in the next `Δ_x`. If at most λ targets arrive per ms and none holds a slot longer than `D_MAX`, then `|S_x| ≤ Q(a_x) + λ·Δ_x`, where `Q(a_x)` is the queue length at `a_x`. So the wait is finite and computable for any `w > 0`.
+- **The weight is the knob.** A larger `w` shrinks Δ towards FIFO. A smaller `w` widens it towards pure LPT, which packs the makespan better but makes short targets wait longer.
+- **Example:** with `P_MAX` = 30 s (an XL target) and `w = 1`, nothing that arrives more than 30 s after x goes first.
+
+**Tested (PRD-11 T3).** `SchedulerPropertiesTest` runs properties through `PropertyCheck`, a seeded plain-JUnit harness with shrinking (CONFLICT_REGISTER N60), against `DispatchModel`, a model of this dispatcher. Each simulated workload has:
+
+- 1–4 slots;
+- a window from the cap to the cap + 8;
+- ticks on every event (τ = 0) or on a 250 ms, 1 s or 5 s timer alone;
+- dyadic weights from 1/64 to 16;
+- predictions that are missing, a duration class, or arbitrary;
+- real durations ±50 % off the prediction.
+
+The properties:
+
+- **Order:** `select` returns the first `free` of the documented total order, for both policies, and that order never changes while targets wait.
+- **The bound:** `c·W_x ≤ c·τ + R_x + Σ_{S_x}(d_j + τ)` holds for every target, nothing from beyond `a_x + Δ_x` starts before x, and the slots in use never exceed c.
+- **No priority inversion:** no tick releases a target while a better-ranked one in the window waits, and no free slot is left while the window has targets.
+- **SCHED-002:** with no history the prediction is deterministic (case order and map type don't matter), and the bound holds on those predictions.
+
+Planting a bug shows the properties have teeth. Each of these fails a property and is shrunk to a 1–5-target counterexample:
+
+- the aging sign flipped;
+- the weight ignored;
+- the tie-break reversed;
+- the τ terms dropped from the bound.
+
+`LptAgingSchedulerTest` keeps the worked examples. `DispatchPolicyInvariantsTest` checks, against PostgreSQL and for both policies:
+
+- the cap, I7 and dispatch generations through a random walk of claims, completions and lost leases;
+- concurrent ticks;
+- lease fencing on a retry.
+
+The window must be at least the cap, otherwise a tick could leave a slot idle while targets wait outside it. 500 ≥ 64 holds.
+
+**Outside the bound:**
+
+- A target skipped because a claim, the reaper or a cancel held its row lock (`SKIP LOCKED`). That wait is one tick. Its slot stays empty for that tick: the dispatcher does not promote the next-ranked target in its place, so a lock never causes a priority inversion (`DispatchPolicyInvariantsTest.aLockedPickKeepsItsSlotRatherThanPromotingAWorseRankedTarget`).
+- Retry backoff (`not_before`). A retried target keeps its `queued_at`, so it ages from its first arrival.
+- Cloud targets, which have their own cap (PRD-09).
 
 ## 4. Lease protocol
 
@@ -140,12 +213,31 @@ These are starting values to tune with evidence, not claims. The full PRD-04 lis
 
 ## 7. Smart sharding (PRD-11)
 
-- **What it does:** a run can ask for `sharding: {mode, shards: 1..4}`. The API then creates `shards` targets per engine and records which cases each one runs in `target_case_assignments`.
-- **Modes**
-  - `PLAYWRIGHT_NATIVE`: Playwright's own `--shard=i/n`, which splits by test file. This is the baseline.
-  - `DURATION_BALANCED`: greedy LPT bin-packing. Sort cases by predicted duration (longest first), then give each one to the currently lightest shard using a min-heap. That's O(c log s).
-- **How a shard runs its cases:** the worker builds `--grep` from the manifest tags of its assigned cases (allowlisted, escaped). The grep string never comes from a client.
-- **Data rule:** every case is assigned to exactly one shard (test SHD-001).
+- **What it does:** a run can ask for `sharding: {mode, shards: 1..4}`.
+  - The API creates `shards` targets per engine (`local:<engine>:<i>`).
+  - It records which cases each shard runs in `target_case_assignments`, written once with the target.
+  - Every case is assigned to exactly one shard of its engine (test SHD-001).
+  - A BrowserStack target is one paid session and is never split.
+  - Asking for more shards than the suite has cases is `400`.
+- **Modes** (`ShardPlanner`):
+  - **`PLAYWRIGHT_NATIVE`** is Playwright's own `--shard=i/n` and the baseline.
+    - With `fullyParallel: true` it splits by test, not by file (CONFLICT_REGISTER N56). Playwright 1.65.1's `filterForShard` then gives contiguous slices of the test order: ⌊c/n⌋ tests each, and one more for each of the first `c mod n` shards.
+    - The API applies that rule to the manifest order (`test_cases.position`) and records the result.
+    - `worker/test/shard-split.test.ts` asks the pinned Playwright (`--list --shard`) for every suite and 1–4 shards, and checks that the manifest order is Playwright's order.
+    - The worker runs the shard with `--grep` over every case of the suite plus `--shard=i/n`. If Playwright ran any case the claim doesn't list, or skipped one it does, the attempt is `INFRA_ERROR` / `CONFIG`. A case is never lost or run twice silently.
+  - **`DURATION_BALANCED`** is greedy LPT bin-packing.
+    - Cases are sorted by predicted duration, longest first. Each prediction is the case's own p50, the manifest, the suite median or the default (§FR-1).
+    - Each case goes to the lightest shard, found with a min-heap on (load, cases so far, index), in O(c log c + c log s).
+    - The case count in the key keeps zero-ms predictions from leaving a shard empty.
+    - Graham's bound holds: makespan ≤ (4/3 − 1/(3m))·OPT. `ShardPlannerTest` checks it against brute force on small suites.
+- **How a shard runs its cases:** the claim's `caseKeys` are the target's assignments and `shard` says `{mode, index, count}`.
+  - For `DURATION_BALANCED` the worker builds `--grep` from the manifest tags of exactly those cases (allowlisted, escaped). The grep string never comes from a client.
+  - A completion must report exactly the claimed cases (`422` otherwise).
+- **Rerun failed cases (FR-4):** `scope: FAILED_CASES` looks at each target that ended `FAILED`, `TIMED_OUT` or `INFRA_ERROR`.
+  - It takes that target's last attempt. If the attempt reported results, its `FAILED` and `TIMED_OUT` cases are taken. If it reported none, every case the target was to run is taken.
+  - The cases are merged per engine, across shards, into one unsharded target with those cases as its assignment.
+  - Nothing to rerun is `422 invalid-rerun`.
+  - `ALL` and `FAILED_TARGETS` copy each chosen target with its shard and its assignment.
 
 ## 8. Observability (PRD-03 → PRD-12)
 

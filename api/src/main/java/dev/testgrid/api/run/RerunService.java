@@ -5,19 +5,24 @@ import dev.testgrid.api.common.Hashing;
 import dev.testgrid.api.config.TestgridProperties;
 import dev.testgrid.api.dispatch.DispatchSignal;
 import dev.testgrid.api.dispatch.SchedulerSettingsRepository;
+import dev.testgrid.api.domain.Engine;
 import dev.testgrid.api.domain.EventType;
+import dev.testgrid.api.domain.Executor;
 import dev.testgrid.api.domain.TargetStatus;
 import dev.testgrid.api.domain.Trigger;
+import dev.testgrid.api.duration.TargetPrediction;
 import dev.testgrid.api.problem.ApiProblemException;
 import dev.testgrid.api.problem.FieldError;
 import dev.testgrid.api.problem.ProblemType;
 import dev.testgrid.api.project.CallerScope;
 import java.security.MessageDigest;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,6 +48,7 @@ public class RerunService {
   private final CallerScope scope;
   private final SchedulerSettingsRepository settings;
   private final DispatchSignal signal;
+  private final TargetPrediction predictions;
 
   public RerunService(
       RunRepository runs,
@@ -50,13 +56,15 @@ public class RerunService {
       JsonMapper mapper,
       CallerScope scope,
       SchedulerSettingsRepository settings,
-      DispatchSignal signal) {
+      DispatchSignal signal,
+      TargetPrediction predictions) {
     this.runs = runs;
     this.properties = properties;
     this.mapper = mapper;
     this.scope = scope;
     this.settings = settings;
     this.signal = signal;
+    this.predictions = predictions;
   }
 
   @Transactional
@@ -91,6 +99,16 @@ public class RerunService {
           "run " + parentId + " has no FAILED, TIMED_OUT or INFRA_ERROR target to rerun",
           List.of(new FieldError("scope", "no failed targets")));
     }
+    // PRD-11 FR-4: FAILED_CASES reruns, per engine, only the cases of those targets that didn't
+    // pass, as one unsharded target each.
+    Map<CaseGroup, Set<String>> failedCases =
+        request.scope() == RerunRequest.Scope.FAILED_CASES ? failedCases(parent, chosen) : null;
+    if (failedCases != null && failedCases.isEmpty()) {
+      throw new ApiProblemException(
+          ProblemType.INVALID_RERUN,
+          "run " + parentId + " has no failed case to rerun",
+          List.of(new FieldError("scope", "no failed cases")));
+    }
 
     // The same revision, or nothing: a rerun on newer code would not be the same test.
     runs.findCurrentSuite(projectId, parent.suiteKey())
@@ -121,7 +139,7 @@ public class RerunService {
                 parent.source(),
                 request.idempotencyKey(),
                 requestHash,
-                parent.sharding(),
+                failedCases == null ? parent.sharding() : CreateRunRequest.Sharding.NONE,
                 parentId));
     if (inserted.isEmpty()) {
       // A concurrent request with the same key committed first; our INSERT waited for it.
@@ -135,12 +153,59 @@ public class RerunService {
 
     int maxAttempts = settings.current().maxAttempts();
     List<String> targetKeys = new ArrayList<>();
-    for (RunResponse.Target target : chosen) {
-      String key =
-          RunCreationService.targetKey(
-              new CreateRunRequest.Target(target.executor(), target.engine()));
-      runs.insertTarget(runId, key, target.executor(), target.engine(), maxAttempts);
-      targetKeys.add(key);
+    Map<Engine, TargetPrediction.SuiteDurations> durations = new EnumMap<>(Engine.class);
+    if (failedCases == null) {
+      // The same targets, shards and case assignments as the old run.
+      for (RunResponse.Target target : chosen) {
+        var suiteDurations =
+            durations.computeIfAbsent(
+                target.engine(),
+                e -> predictions.inputs(parent.suiteId(), parent.suiteRevision(), e));
+        UUID targetId =
+            runs.insertTarget(
+                runId,
+                new RunRepository.NewTarget(
+                    target.targetKey(),
+                    target.executor(),
+                    target.engine(),
+                    target.profileKey(),
+                    target.shardIndex(),
+                    target.shardCount(),
+                    maxAttempts,
+                    target.caseKeys() == null
+                        ? suiteDurations.forAll()
+                        : suiteDurations.forCases(target.caseKeys())));
+        if (target.caseKeys() != null) {
+          runs.insertAssignments(targetId, target.caseKeys());
+        }
+        targetKeys.add(target.targetKey());
+      }
+    } else {
+      for (var entry : failedCases.entrySet()) {
+        CaseGroup group = entry.getKey();
+        String key =
+            RunCreationService.targetKey(
+                new CreateRunRequest.Target(group.executor(), group.engine(), group.profileKey()),
+                0);
+        var suiteDurations =
+            durations.computeIfAbsent(
+                group.engine(),
+                e -> predictions.inputs(parent.suiteId(), parent.suiteRevision(), e));
+        UUID targetId =
+            runs.insertTarget(
+                runId,
+                new RunRepository.NewTarget(
+                    key,
+                    group.executor(),
+                    group.engine(),
+                    group.profileKey(),
+                    0,
+                    1,
+                    maxAttempts,
+                    suiteDurations.forCases(entry.getValue())));
+        runs.insertAssignments(targetId, entry.getValue());
+        targetKeys.add(key);
+      }
     }
 
     Map<String, Object> payload = new LinkedHashMap<>();
@@ -154,6 +219,41 @@ public class RerunService {
     signal.dispatchAfterCommit();
 
     return new RunCreationService.Result(runs.findRun(projectId, runId).orElseThrow(), false);
+  }
+
+  /** One FAILED_CASES target: an engine on an executor (and, for the cloud, a profile). */
+  record CaseGroup(Executor executor, Engine engine, String profileKey) {}
+
+  /**
+   * The cases that didn't pass, per engine (PRD-11 FR-4). For each target that ended FAILED,
+   * TIMED_OUT or INFRA_ERROR, look at its last attempt: if it reported results, its FAILED and
+   * TIMED_OUT cases; if not (it never got that far), every case the target was to run. Shards of
+   * one engine merge into one group; groups keep the order of the old run's targets.
+   */
+  private Map<CaseGroup, Set<String>> failedCases(
+      RunResponse parent, List<RunResponse.Target> failedTargets) {
+    Map<UUID, List<String>> notPassed = runs.notPassedCasesOfLastAttempt(parent.id());
+    List<String> allCases = null;
+    Map<CaseGroup, Set<String>> out = new LinkedHashMap<>();
+    for (RunResponse.Target t : failedTargets) {
+      List<String> cases = notPassed.get(t.id());
+      if (cases == null) {
+        if (t.caseKeys() != null) {
+          cases = t.caseKeys();
+        } else {
+          if (allCases == null) {
+            allCases = runs.caseKeys(parent.suiteId());
+          }
+          cases = allCases;
+        }
+      }
+      if (!cases.isEmpty()) {
+        out.computeIfAbsent(
+                new CaseGroup(t.executor(), t.engine(), t.profileKey()), g -> new TreeSet<>())
+            .addAll(cases);
+      }
+    }
+    return out;
   }
 
   /** sha256 of the canonical {@code {"rerunOf": <runId>, "scope": <scope>}}. */

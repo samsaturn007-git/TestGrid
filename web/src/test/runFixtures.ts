@@ -38,6 +38,11 @@ export function target(
     queuedAt: T0,
     finishedAt: terminal ? T2 : null,
     latestAttempt: null,
+    predictedMs: null,
+    predictionSource: null,
+    shardIndex: 0,
+    shardCount: 1,
+    caseKeys: null,
     ...overrides,
   };
 }

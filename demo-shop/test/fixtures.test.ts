@@ -172,6 +172,29 @@ describe('AC-3 fixture session isolation', () => {
     assert.equal((await c.request('POST', '/__fixture/reset')).status, 204);
     assert.deepEqual((await c.request('GET', '/api/cart')).body.lines, []);
   });
+
+  it('PRD-11: /__fixture/slow answers after its duration class, and only for a class', async () => {
+    const started = Date.now();
+    const res = await fetch(`${shop.baseUrl}/__fixture/slow?class=S`);
+    const elapsed = Date.now() - started;
+    assert.equal(res.status, 200);
+    assert.match(await res.text(), /data-testid="slow-done">S after 1000 ms/);
+    assert.ok(elapsed >= 990 && elapsed < 3_000, `took ${elapsed} ms`);
+    for (const query of ['', '?class=XXL', '?class=1000', '?class=S&ms=1', '?class=S&class=M']) {
+      const bad = await fetch(`${shop.baseUrl}/__fixture/slow${query}`);
+      assert.equal(bad.status, 400, query);
+      await bad.text();
+    }
+  });
+
+  it('PRD-11: a client that leaves stops the slow fixture early', async () => {
+    const controller = new AbortController();
+    const pending = fetch(`${shop.baseUrl}/__fixture/slow?class=XL`, {
+      signal: controller.signal,
+    }).catch((e: Error) => e.name);
+    setTimeout(() => controller.abort(), 100);
+    assert.equal(await pending, 'AbortError');
+  });
 });
 
 // PRD-01 AC-4: /__fixture/* returns 404 when fixtures are disabled.

@@ -1,7 +1,12 @@
 package dev.testgrid.api.dispatch;
 
 import dev.testgrid.api.domain.Engine;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -50,37 +55,66 @@ public class DispatchRepository {
         .single();
   }
 
-  public record Candidate(UUID targetId, UUID runId, Engine engine) {}
+  /**
+   * A dispatchable target as a policy sees it: when it was queued and its predicted duration
+   * (PRD-11 FR-1; 0 for a target created before PRD-11, which had no prediction).
+   */
+  public record Candidate(
+      UUID targetId, UUID runId, Engine engine, Instant queuedAt, long predictedMs) {}
 
-  static final String PICK_FIFO =
+  /** The candidate window and the database clock it was read at. */
+  public record Window(Instant now, List<Candidate> candidates) {}
+
+  static final String DISPATCHABLE =
       """
-      SELECT t.id, t.run_id, t.engine
-      FROM run_targets t
-      JOIN runs r ON r.id = t.run_id
-      WHERE t.status = 'QUEUED'
+      t.status = 'QUEUED'
         AND t.dispatched_at IS NULL
         AND (t.not_before IS NULL OR t.not_before <= now())
         AND t.attempt_count < t.max_attempts
         AND r.cancel_requested_at IS NULL
-      ORDER BY t.queued_at, t.id
-      LIMIT :limit
-      FOR UPDATE OF t SKIP LOCKED
       """;
 
   /**
-   * FIFO policy: the oldest dispatchable targets, locked. Served by {@code run_targets_dispatchable
-   * (queued_at, id) WHERE status = 'QUEUED' AND dispatched_at IS NULL}. SKIP LOCKED steps over a
-   * row a claim or the reaper holds instead of waiting on it.
+   * PRD-11 FR-2: up to {@code limit} dispatchable targets, oldest first, read without locking (the
+   * dispatch advisory lock keeps other ticks out). Served by {@code run_targets_dispatchable}.
    */
-  public List<Candidate> pickFifo(int limit) {
-    return jdbc.sql(PICK_FIFO)
-        .param("limit", limit)
-        .query((rs, i) ->
-            new Candidate(
-                rs.getObject("id", UUID.class),
-                rs.getObject("run_id", UUID.class),
-                Engine.fromWireName(rs.getString("engine"))))
-        .list();
+  public Window window(int limit) {
+    Instant now = jdbc.sql("SELECT now()").query(OffsetDateTime.class).single().toInstant();
+    List<Candidate> candidates =
+        jdbc.sql(
+                "SELECT t.id, t.run_id, t.engine, t.queued_at, coalesce(t.predicted_ms, 0) AS p"
+                    + " FROM run_targets t JOIN runs r ON r.id = t.run_id WHERE "
+                    + DISPATCHABLE
+                    + " ORDER BY t.queued_at, t.id LIMIT :limit")
+            .param("limit", limit)
+            .query((rs, i) ->
+                new Candidate(
+                    rs.getObject("id", UUID.class),
+                    rs.getObject("run_id", UUID.class),
+                    Engine.fromWireName(rs.getString("engine")),
+                    rs.getObject("queued_at", OffsetDateTime.class).toInstant(),
+                    rs.getLong("p")))
+            .list();
+    return new Window(now, candidates);
+  }
+
+  /**
+   * Locks the selected targets that are still dispatchable, skipping any a claim, the reaper or a
+   * cancel holds right now; returns the ids it locked. Conditions are checked again under the lock.
+   */
+  public Set<UUID> lockDispatchable(Collection<UUID> targetIds) {
+    if (targetIds.isEmpty()) {
+      return Set.of();
+    }
+    return new HashSet<>(
+        jdbc.sql(
+                "SELECT t.id FROM run_targets t JOIN runs r ON r.id = t.run_id WHERE t.id IN"
+                    + " (:ids) AND "
+                    + DISPATCHABLE
+                    + " FOR UPDATE OF t SKIP LOCKED")
+            .param("ids", targetIds)
+            .query(UUID.class)
+            .list());
   }
 
   /** The new dispatch generation; the old one becomes stale for any claim that carries it. */

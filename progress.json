@@ -1,7 +1,7 @@
 {
   "project": "TestGrid",
   "version": 2,
-  "updated_at": "2026-12-07T15:56:23+00:00",
+  "updated_at": "2026-12-09T21:27:53+00:00",
   "prds": {
     "PRD-00": {
       "title": "Product definition, ADRs and delivery governance",
@@ -472,7 +472,7 @@
     "PRD-11": {
       "title": "Duration-aware scheduling, smart sharding and transparent benchmarks",
       "filename": "prds/PRD-11-adaptive-scheduler.md",
-      "status": "not_started",
+      "status": "done",
       "deps": [
         "PRD-10"
       ],
@@ -483,34 +483,34 @@
       "tasks": {
         "T1": {
           "label": "Add duration_stats rollup, prediction with fallbacks, and scheduler interface in the dispatcher.",
-          "done": false
+          "done": true
         },
         "T2": {
           "label": "Implement FIFO and LPT_AGING schedulers with a documented max-wait bound.",
-          "done": false
+          "done": true
         },
         "T3": {
           "label": "Unit/property tests: ordering, starvation bound, cap and lease invariants unchanged, priority inversion.",
-          "done": false
+          "done": true
         },
         "T4": {
           "label": "Implement sharding modes with LPT bin-packing, case assignments and rerun-failed-cases.",
-          "done": false
+          "done": true
         },
         "T5": {
           "label": "Implement reproducible synthetic workload generator and benchmark runner.",
-          "done": false
+          "done": true
         },
         "T6": {
           "label": "Run ≥5 paired trials per cell; publish raw CSV, plots, method, caveats and honest result.",
-          "done": false
+          "done": true
         },
         "T7": {
           "label": "Add scheduler/shard UI and benchmark chart if it will not delay core evidence.",
-          "done": false
+          "done": true
         }
       },
-      "evidence": null,
+      "evidence": "docs/evidence/PRD-11.md",
       "blocker": null
     },
     "PRD-12": {

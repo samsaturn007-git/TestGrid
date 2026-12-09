@@ -35,6 +35,7 @@ function claim(mode: NonNullable<Claim['fixture']>['mode'], seed = 42): Claim {
     ],
     fixture: { mode, seed },
     timeoutMs: 120_000,
+    shard: null,
   };
 }
 
@@ -108,6 +109,46 @@ describe('executeAttempt', () => {
     const done = await executeAttempt(claim('PASS', 3), deps(), controller.signal);
     assert.equal(done.status, 'INFRA_ERROR');
     assert.equal(done.workerError?.errorClass, 'WORKER_SHUTDOWN');
+  });
+
+  it('PRD-11 N56: a native shard whose report differs from the claimed split is CONFIG', async () => {
+    // The replayed report has all six cases, as if Playwright had ignored --shard=1/2.
+    const spawned: string[][] = [];
+    const shard = {
+      ...claim('PRODUCT_DEFECT'),
+      caseKeys: ['browse-catalog', 'add-to-cart', 'cart-total'],
+      shard: { mode: 'PLAYWRIGHT_NATIVE' as const, index: 0, count: 2 },
+    };
+    const done = await executeAttempt(shard, deps(spawned));
+    assert.equal(done.status, 'INFRA_ERROR');
+    assert.equal(done.workerError?.errorClass, 'CONFIG');
+    assert.match(
+      done.workerError?.message ?? '',
+      /--shard=1\/2 split differs from the claim: ran unclaimed \[apply-coupon, card-declined, checkout-happy-path\]/,
+    );
+    assert.ok(spawned[0]?.includes('--shard=1/2'));
+    // The same report under a 1/1 shard is exactly the claim: results as usual.
+    const whole = await executeAttempt(
+      { ...claim('PRODUCT_DEFECT'), shard: { mode: 'PLAYWRIGHT_NATIVE', index: 0, count: 1 } },
+      deps(),
+    );
+    assert.equal(whole.status, 'COMPLETED_WITH_RESULTS');
+  });
+
+  it('PRD-11: a DURATION_BALANCED shard reports only its assigned cases', async () => {
+    const done = await executeAttempt(
+      {
+        ...claim('PRODUCT_DEFECT'),
+        caseKeys: ['cart-total', 'card-declined'],
+        shard: { mode: 'DURATION_BALANCED', index: 1, count: 2 },
+      },
+      deps(),
+    );
+    assert.equal(done.status, 'COMPLETED_WITH_RESULTS');
+    assert.deepEqual(
+      done.caseResults.map((c) => c.caseKey),
+      ['cart-total', 'card-declined'],
+    );
   });
 
   it('a revision mismatch runs nothing and reports CONFIG', async () => {

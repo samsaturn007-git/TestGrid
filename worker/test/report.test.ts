@@ -126,6 +126,31 @@ describe('Playwright JSON report (recorded 1.65.1 samples)', () => {
     assert.equal(one.cases.length, 1);
   });
 
+  it('PRD-11: lists suite cases that ran although not claimed, for this engine only', () => {
+    const shard = mapReport(
+      parseReport(sample('checkout-smoke-chromium-product-defect.json')),
+      'chromium',
+      ['cart-total', 'add-to-cart'],
+      RECORDED_ROOT,
+      CHECKOUT,
+    );
+    assert.deepEqual(shard.unclaimed, [
+      'apply-coupon',
+      'browse-catalog',
+      'card-declined',
+      'checkout-happy-path',
+    ]);
+    assert.deepEqual(mapped('product-defect').unclaimed, []);
+    const otherEngine = mapReport(
+      parseReport(sample('checkout-smoke-chromium-product-defect.json')),
+      'firefox',
+      ['cart-total'],
+      RECORDED_ROOT,
+      CHECKOUT,
+    );
+    assert.deepEqual(otherEngine.unclaimed, []);
+  });
+
   it('rejects truncated, empty and foreign JSON', () => {
     assert.throws(() => parseReport(sample('truncated.json')), ReportError);
     assert.throws(() => parseReport(''), ReportError);

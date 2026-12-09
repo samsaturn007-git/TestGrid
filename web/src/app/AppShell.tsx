@@ -14,6 +14,7 @@ const NAV_ICONS = {
   policy: 'M8 2l5 2v4c0 3-2.2 5.2-5 6-2.8-.8-5-3-5-6V4zM5.8 8l1.6 1.6L10.4 6.6',
   quarantines: 'M8 2.5a5.5 5.5 0 1 1 0 11a5.5 5.5 0 1 1 0-11zM4.2 4.2l7.6 7.6',
   chaos: 'M9 1.5L3.5 9H8l-1 5.5L12.5 7H8z',
+  benchmarks: 'M2.5 13.5h11M4.5 11V7M8 11V3.5M11.5 11V8.5',
 };
 
 function NavItem({ to, icon, label }: { to: string; icon: string; label: string }) {
@@ -113,6 +114,7 @@ export function AppShell() {
             />
             <NavItem to="/quarantines" icon={NAV_ICONS.quarantines} label="Quarantines" />
             <NavItem to="/workers" icon={NAV_ICONS.workers} label="Workers" />
+            <NavItem to="/benchmarks" icon={NAV_ICONS.benchmarks} label="Benchmarks" />
             {/* PRD-10: only where the chaos reports are served (local profile, chaos enabled). */}
             {capabilities.data?.chaos ? (
               <NavItem to="/chaos" icon={NAV_ICONS.chaos} label="Chaos" />

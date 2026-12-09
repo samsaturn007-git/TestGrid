@@ -18,6 +18,8 @@ export interface ManifestCase {
   tag: string;
   critical: boolean;
   expectedDurationMs?: number;
+  /** PRD-11 FR-5 (N55): a synthetic benchmark case's duration class. */
+  durationClass?: 'S' | 'M' | 'L' | 'XL';
 }
 
 export interface ManifestSuite {
@@ -28,6 +30,8 @@ export interface ManifestSuite {
   allowedEngines: Engine[];
   timeoutMs: number;
   playwrightRetries: number;
+  /** PRD-11 (N62): Playwright's --workers for this suite; absent leaves the config's default. */
+  playwrightWorkers?: number;
   baseUrlRef: 'DEMO_SHOP_INTERNAL';
   fixtureModes: string[];
   cases: ManifestCase[];

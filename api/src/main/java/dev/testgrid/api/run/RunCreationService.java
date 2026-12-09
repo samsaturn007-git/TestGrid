@@ -9,6 +9,7 @@ import dev.testgrid.api.domain.EventType;
 import dev.testgrid.api.domain.Executor;
 import dev.testgrid.api.domain.ShardingMode;
 import dev.testgrid.api.domain.Trigger;
+import dev.testgrid.api.duration.TargetPrediction;
 import dev.testgrid.api.manifest.CapabilityProfiles;
 import dev.testgrid.api.problem.ApiProblemException;
 import dev.testgrid.api.problem.FieldError;
@@ -16,6 +17,7 @@ import dev.testgrid.api.problem.ProblemType;
 import dev.testgrid.api.project.CallerScope;
 import java.security.MessageDigest;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -39,6 +41,7 @@ public class RunCreationService {
   private final DispatchSignal signal;
   private final CapabilityProfiles profiles;
   private final CloudAvailability cloud;
+  private final TargetPrediction predictions;
 
   public RunCreationService(
       RunRepository runs,
@@ -48,7 +51,8 @@ public class RunCreationService {
       SchedulerSettingsRepository settings,
       DispatchSignal signal,
       CapabilityProfiles profiles,
-      CloudAvailability cloud) {
+      CloudAvailability cloud,
+      TargetPrediction predictions) {
     this.runs = runs;
     this.properties = properties;
     this.mapper = mapper;
@@ -57,7 +61,11 @@ public class RunCreationService {
     this.signal = signal;
     this.profiles = profiles;
     this.cloud = cloud;
+    this.predictions = predictions;
   }
+
+  /** PRD-11 FR-3: shards per engine. */
+  static final int MAX_SHARDS = 4;
 
   /** {@code replay} is true when the key was already used with the same request. */
   public record Result(RunResponse run, boolean replay) {}
@@ -92,6 +100,23 @@ public class RunCreationService {
                     List.of(new FieldError("suiteKey", "unknown suite"))));
     checkEngines(request, suite);
     checkFixture(request, suite);
+    CreateRunRequest.Sharding sharding = request.shardingOrDefault();
+    // One read of the cases and their history per engine, for the predictions and the shard plan.
+    Map<Engine, TargetPrediction.SuiteDurations> durations = new EnumMap<>(Engine.class);
+    for (CreateRunRequest.Target target : request.targets()) {
+      durations.computeIfAbsent(
+          engineOf(target), e -> predictions.inputs(suite.id(), suite.revision(), e));
+    }
+    int caseCount = durations.values().iterator().next().cases().size();
+    if (sharding.shards() > caseCount) {
+      throw new ApiProblemException(
+          ProblemType.VALIDATION_FAILED,
+          "the request has invalid fields",
+          List.of(
+              new FieldError(
+                  "sharding.shards",
+                  "suite " + request.suiteKey() + " has only " + caseCount + " case(s)")));
+    }
 
     var inserted =
         runs.insertRunIfAbsent(
@@ -117,14 +142,35 @@ public class RunCreationService {
     int maxAttempts = settings.current().maxAttempts();
     List<String> targetKeys = new ArrayList<>();
     for (CreateRunRequest.Target target : request.targets()) {
-      String key = targetKey(target);
-      // A cloud target's engine is the one its profile drives (ADR-006); it is never a label.
-      Engine engine =
-          target.executor() == Executor.LOCAL
-              ? target.engine()
-              : Engine.fromWireName(profiles.find(target.profileKey()).orElseThrow().engine());
-      runs.insertTarget(runId, key, target.executor(), engine, target.profileKey(), maxAttempts);
-      targetKeys.add(key);
+      Engine engine = engineOf(target);
+      TargetPrediction.SuiteDurations suiteDurations = durations.get(engine);
+      // PRD-11 FR-3: NONE is one target that runs every case; otherwise one per shard, each with
+      // the cases the plan gives it.
+      List<List<String>> plan =
+          sharding.mode() == ShardingMode.NONE
+              ? null
+              : ShardPlanner.plan(sharding.mode(), suiteDurations.perCase(), sharding.shards());
+      for (int shard = 0; shard < sharding.shards(); shard++) {
+        String key = targetKey(target, shard);
+        UUID targetId =
+            runs.insertTarget(
+                runId,
+                new RunRepository.NewTarget(
+                    key,
+                    target.executor(),
+                    engine,
+                    target.profileKey(),
+                    shard,
+                    sharding.shards(),
+                    maxAttempts,
+                    plan == null
+                        ? suiteDurations.forAll()
+                        : suiteDurations.forCases(plan.get(shard))));
+        if (plan != null) {
+          runs.insertAssignments(targetId, plan.get(shard));
+        }
+        targetKeys.add(key);
+      }
     }
 
     Map<String, Object> payload = new LinkedHashMap<>();
@@ -158,13 +204,20 @@ public class RunCreationService {
   }
 
   /**
-   * {@code local:<engine>:0} or {@code browserstack:<profileKey>:0} (CONFLICT_REGISTER N39). Shard
-   * index is always 0 until PRD-11 adds sharding.
+   * {@code local:<engine>:<shard>} or {@code browserstack:<profileKey>:0} (CONFLICT_REGISTER N39,
+   * PRD-11 FR-3).
    */
-  static String targetKey(CreateRunRequest.Target target) {
+  static String targetKey(CreateRunRequest.Target target, int shardIndex) {
     String which =
         target.executor() == Executor.LOCAL ? target.engine().wireName() : target.profileKey();
-    return target.executor().name().toLowerCase(Locale.ROOT) + ":" + which + ":0";
+    return target.executor().name().toLowerCase(Locale.ROOT) + ":" + which + ":" + shardIndex;
+  }
+
+  /** A cloud target's engine is the one its profile drives (ADR-006); it is never a label. */
+  private Engine engineOf(CreateRunRequest.Target target) {
+    return target.executor() == Executor.LOCAL
+        ? target.engine()
+        : Engine.fromWireName(profiles.find(target.profileKey()).orElseThrow().engine());
   }
 
   /**
@@ -227,13 +280,21 @@ public class RunCreationService {
         }
       }
       // A target with its own field errors has no key to compare; the others still do.
-      if (errors.size() == before && !seen.add(targetKey(target))) {
+      if (errors.size() == before && !seen.add(targetKey(target, 0))) {
         errors.add(new FieldError("targets[" + i + "]", "duplicate target"));
       }
     }
+    // PRD-11 FR-3: 1 … 4 shards per engine; NONE means exactly one.
     CreateRunRequest.Sharding sharding = request.shardingOrDefault();
-    if (sharding.mode() != ShardingMode.NONE || sharding.shards() != 1) {
-      errors.add(new FieldError("sharding", "only mode NONE with 1 shard (sharding: PRD-11)"));
+    if (sharding.mode() == ShardingMode.NONE && sharding.shards() != 1) {
+      errors.add(new FieldError("sharding.shards", "must be 1 when mode is NONE"));
+    } else if (sharding.shards() > MAX_SHARDS) {
+      errors.add(new FieldError("sharding.shards", "must be 1 … " + MAX_SHARDS));
+    }
+    // A BrowserStack target is one paid session: it is never split (PRD-09 budget, N45).
+    if (sharding.mode() != ShardingMode.NONE
+        && request.targets().stream().anyMatch(t -> t.executor() == Executor.BROWSERSTACK)) {
+      errors.add(new FieldError("sharding.mode", "applies only to LOCAL targets"));
     }
     if (!errors.isEmpty()) {
       throw new ApiProblemException(

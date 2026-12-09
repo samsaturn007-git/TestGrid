@@ -7,6 +7,7 @@ import { RefreshNotice } from '../components/RefreshNotice.tsx';
 import { EmptyState, ErrorState, LoadingState } from '../components/States.tsx';
 import { StatusBadge } from '../components/StatusBadge.tsx';
 import { formatAbsolute, formatAgo, formatClock, useNow } from '../lib/time.ts';
+import { SchedulerPanel } from '../scheduler/SchedulerPanel.tsx';
 import { Page } from './Page.tsx';
 
 /** `/workers` (PRD-05 FR-2): the registry with state, slots in use and time since last seen. */
@@ -69,7 +70,13 @@ export function WorkersPage() {
               <WorkerStateCounts workers={data} />
             </Card>
           </section>
-
+        </>
+      ) : null}
+      {/* PRD-11 FR-8: how the dispatcher orders waiting targets, and the cap it fills. Read on
+          its own, so it shows even when the registry can't be loaded. */}
+      <SchedulerPanel />
+      {data ? (
+        <>
           {data.items.length === 0 ? (
             <EmptyState title="No worker has registered">
               Workers register with the API when they start (

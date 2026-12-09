@@ -254,7 +254,7 @@ class RerunApiTest {
     UUID parent = finishedRun("FAILED", "PASSED", "PASSED");
     for (String bad :
         new String[] {
-          "{\"scope\":\"FAILED_CASES\",\"idempotencyKey\":\"k1\"}",
+          "{\"scope\":\"FAILED_SHARDS\",\"idempotencyKey\":\"k1\"}",
           "{\"scope\":\"ALL\"}",
           "{\"scope\":\"ALL\",\"idempotencyKey\":\"has space\"}",
           "{\"scope\":\"ALL\",\"idempotencyKey\":\"k2\",\"targets\":[]}"

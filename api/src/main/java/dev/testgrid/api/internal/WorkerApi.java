@@ -7,6 +7,7 @@ import dev.testgrid.api.domain.ErrorClass;
 import dev.testgrid.api.domain.Executor;
 import dev.testgrid.api.domain.FixtureMode;
 import dev.testgrid.api.domain.RunStatus;
+import dev.testgrid.api.domain.ShardingMode;
 import dev.testgrid.api.domain.TargetStatus;
 import dev.testgrid.api.failure.FingerprintV1;
 import dev.testgrid.api.worker.WorkerState;
@@ -78,7 +79,8 @@ public final class WorkerApi {
       CloudBudget cloudBudget,
       List<String> caseKeys,
       Fixture fixture,
-      int timeoutMs) {
+      int timeoutMs,
+      Shard shard) {
 
     /** The token is a credential: keep it out of any accidental log or toString. */
     @Override
@@ -93,6 +95,15 @@ public final class WorkerApi {
    * with CONFIG when {@code sessionsToday > maxPerDay}. Null for a LOCAL target.
    */
   public record CloudBudget(int sessionsToday, int maxPerDay) {}
+
+  /**
+   * PRD-11 FR-3: which shard of its engine the target is (0-based {@code index} of {@code count})
+   * and how the run was split. Null for an unsharded run. For {@code PLAYWRIGHT_NATIVE} the worker
+   * runs Playwright's {@code --shard=index+1/count} over the whole suite, and {@code caseKeys} is
+   * the split that gives (CONFLICT_REGISTER N56); for {@code DURATION_BALANCED} it greps {@code
+   * caseKeys}.
+   */
+  public record Shard(ShardingMode mode, int index, int count) {}
 
   /** {@code POST /internal/v1/attempts/{id}/external-session} (PRD-09 FR-4, contracts §7). */
   public record ExternalSessionRequest(

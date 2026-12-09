@@ -6,6 +6,7 @@ import type {
   PageRunSummary,
   Problem,
   RunSummary,
+  SchedulerView,
   Suite,
   SuiteDetail,
   TestCase,
@@ -152,9 +153,21 @@ export interface ApiOptions {
   chaos?: boolean;
   suites?: Suite[];
   details?: Record<string, SuiteDetail>;
+  /** PRD-11: GET /scheduler; FIFO at cap 3 by default. */
+  scheduler?: SchedulerView;
 }
 
-/** GET /projects, /capabilities, /projects/{id}/suites and /suites/{id}; anything else 404s. */
+export const SCHEDULER: SchedulerView = {
+  policy: 'FIFO',
+  agingWeight: 0,
+  globalMaxSessions: 3,
+  maxAttempts: 3,
+  leaseTtlSeconds: 30,
+  version: 0,
+  updatedAt: '2026-11-22T07:40:00Z',
+};
+
+/** GET /projects, /capabilities, /scheduler, /projects/{id}/suites and /suites/{id}; anything else 404s. */
 export function catalogApi(options: ApiOptions = {}): StubHandler {
   const suites = options.suites ?? [CHECKOUT, CATALOG];
   const details = options.details ?? { [CHECKOUT.id]: { suite: CHECKOUT, cases: CHECKOUT_CASES } };
@@ -168,6 +181,7 @@ export function catalogApi(options: ApiOptions = {}): StubHandler {
         chaos: options.chaos ?? false,
       });
     }
+    if (path === '/scheduler') return json(options.scheduler ?? SCHEDULER);
     if (path === `/projects/${PROJECT_ID}/suites`) return json({ items: suites, nextCursor: null });
     // The run list defaults to empty; runListApi() answers it with real pages.
     if (path === '/runs' || path.startsWith('/runs?')) return json({ items: [], nextCursor: null });

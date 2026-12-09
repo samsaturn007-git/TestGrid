@@ -13,6 +13,8 @@ COPY tsconfig.base.json ./
 # The Signal tokens and the generated API types are read from their one source (PRD-05 FR-1).
 COPY docs/design/tokens.css docs/design/tokens.json docs/design/
 COPY packages/contracts/ packages/contracts/
+# PRD-11 FR-8: the benchmark page is computed from the committed raw CSV.
+COPY bench/results/2026-12-09/runs.csv bench/results/2026-12-09/
 COPY web/ web/
 RUN pnpm --filter web build
 

@@ -13,11 +13,15 @@ public record RerunRequest(
         @Pattern(regexp = "^[A-Za-z0-9._:-]{1,200}$", message = CreateRunRequest.MSG_IDEMPOTENCY)
         String idempotencyKey) {
 
-  /** {@code FAILED_CASES} arrives with PRD-11's sharding; until then it is not a valid value. */
   public enum Scope {
     /** Targets that ended FAILED, TIMED_OUT or INFRA_ERROR. Not PASSED, not CANCELLED. */
     FAILED_TARGETS,
     /** Every target of the run. */
-    ALL
+    ALL,
+    /**
+     * PRD-11 FR-4: per engine, one unsharded target with only the cases of those failed targets
+     * that didn't pass.
+     */
+    FAILED_CASES
   }
 }

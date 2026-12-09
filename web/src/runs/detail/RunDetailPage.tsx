@@ -20,6 +20,7 @@ import { BrowserMatrix } from './BrowserMatrix.tsx';
 import { CaseTable } from './CaseTable.tsx';
 import { buildMatrix, latestAttempt, tally } from './model.ts';
 import { RunHeader } from './RunHeader.tsx';
+import { ShardView } from './ShardView.tsx';
 import { useRunEvents, type LiveMode } from '../useRunEvents.ts';
 import { LiveNote } from './LiveNote.tsx';
 import { QualityPanel } from '../../quality/QualityPanel.tsx';
@@ -142,6 +143,7 @@ export function RunDetailPage({ runId }: { runId: string }) {
           setOpen({ targetId, caseKey });
         }}
       />
+      <ShardView run={data} live={live} />
       <AttemptsList targets={data.targets} results={results.data} live={live} />
       {hasCloud ? (
         <ExternalSessions

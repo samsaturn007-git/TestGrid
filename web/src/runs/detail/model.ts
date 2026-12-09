@@ -1,5 +1,6 @@
 import type {
   AttemptResults,
+  PredictionSource,
   CaseResult,
   CaseStatus,
   RunResponse,
@@ -21,7 +22,10 @@ export interface MatrixColumn {
 }
 
 export type MatrixCell =
-  { kind: 'case'; result: CaseResult } | { kind: 'target'; status: TargetStatus };
+  | { kind: 'case'; result: CaseResult }
+  | { kind: 'target'; status: TargetStatus }
+  /** PRD-11: the target has a case assignment (a shard or a rerun) that leaves this case out. */
+  | { kind: 'unassigned' };
 
 export interface MatrixRow {
   caseKey: string;
@@ -57,7 +61,11 @@ export function buildMatrix(
     title: titles.get(caseKey) ?? null,
     cells: columns.map(({ target, latest }): MatrixCell => {
       const result = latest?.caseResults.find((r) => r.caseKey === caseKey);
-      return result ? { kind: 'case', result } : { kind: 'target', status: target.status };
+      if (result) return { kind: 'case', result };
+      if (target.caseKeys !== null && !target.caseKeys.includes(caseKey)) {
+        return { kind: 'unassigned' };
+      }
+      return { kind: 'target', status: target.status };
     }),
   }));
   return { columns, rows };
@@ -137,5 +145,63 @@ export function sortCases(results: CaseResult[], sort: CaseSort): CaseResult[] {
     if (primary !== 0) return sign * primary;
     const secondary = sort.by === 'status' ? byDuration(b, a) : byStatus(a, b);
     return secondary !== 0 ? secondary : a.caseKey.localeCompare(b.caseKey);
+  });
+}
+
+/** PRD-11 FR-1: where a target's predicted duration came from, in the words the UI uses. */
+export const PREDICTION_SOURCE_LABEL: Record<PredictionSource, string> = {
+  HISTORY: 'history',
+  MANIFEST: 'manifest',
+  SUITE_MEDIAN: 'suite median',
+  DEFAULT: 'default',
+};
+
+export interface ShardRow {
+  target: RunTarget;
+  /** Cases assigned to this shard; null when the target runs every case of the suite. */
+  caseCount: number | null;
+  /** The latest attempt's running time, start to finish; null until it has finished. */
+  actualMs: number | null;
+}
+
+export interface ShardGroup {
+  /** One group per engine or cloud profile: each splits the same cases into its own shards. */
+  label: string;
+  rows: ShardRow[];
+  /** max − min of the predictions (AC-4's spread); null unless every shard has one. */
+  predictedSpreadMs: number | null;
+  /** max − min of the finished shards' running times; null until every shard has finished. */
+  actualSpreadMs: number | null;
+}
+
+function spread(values: (number | null)[]): number | null {
+  if (values.length === 0 || values.some((v) => v === null)) return null;
+  const xs = values as number[];
+  return Math.max(...xs) - Math.min(...xs);
+}
+
+/** The shard view: a sharded run's targets grouped by engine, in shard order. */
+export function shardGroups(run: RunResponse): ShardGroup[] {
+  const byLabel = new Map<string, RunTarget[]>();
+  for (const target of run.targets) {
+    const label =
+      target.executor === 'BROWSERSTACK' ? (target.profileKey ?? 'cloud') : target.engine;
+    byLabel.set(label, [...(byLabel.get(label) ?? []), target]);
+  }
+  return [...byLabel.entries()].map(([label, targets]) => {
+    const rows = [...targets]
+      .sort((a, b) => a.shardIndex - b.shardIndex)
+      .map((target): ShardRow => {
+        const a = target.latestAttempt;
+        const actualMs =
+          a?.startedAt && a.finishedAt ? Date.parse(a.finishedAt) - Date.parse(a.startedAt) : null;
+        return { target, caseCount: target.caseKeys?.length ?? null, actualMs };
+      });
+    return {
+      label,
+      rows,
+      predictedSpreadMs: spread(rows.map((r) => r.target.predictedMs)),
+      actualSpreadMs: spread(rows.map((r) => r.actualMs)),
+    };
   });
 }

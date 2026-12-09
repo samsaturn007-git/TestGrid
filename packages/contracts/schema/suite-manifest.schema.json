@@ -98,6 +98,7 @@
         },
         "timeoutMs": { "type": "integer", "minimum": 1000, "maximum": 3600000 },
         "playwrightRetries": { "type": "integer", "minimum": 0, "maximum": 3 },
+        "playwrightWorkers": { "type": "integer", "minimum": 1, "maximum": 4 },
         "baseUrlRef": { "enum": ["DEMO_SHOP_INTERNAL"] },
         "fixtureModes": {
           "type": "array",
@@ -123,7 +124,8 @@
         "title": { "type": "string", "minLength": 1, "maxLength": 200 },
         "tag": { "type": "string", "pattern": "^@[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 65 },
         "critical": { "type": "boolean" },
-        "expectedDurationMs": { "type": "integer", "minimum": 1, "maximum": 3600000 }
+        "expectedDurationMs": { "type": "integer", "minimum": 1, "maximum": 3600000 },
+        "durationClass": { "enum": ["S", "M", "L", "XL"] }
       }
     }
   }

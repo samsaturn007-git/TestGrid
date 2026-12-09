@@ -49,9 +49,12 @@ abstract class DispatchTestBase {
   void cleanState() {
     // TRUNCATE skips the row-level guards on run_events and outbox_events.
     jdbc.sql(
-            "TRUNCATE outbox_events, quality_evaluations, external_sessions, artifacts, attempt_heartbeats, case_results, attempts, failure_fingerprints, audit_events, case_health, run_events, run_targets, runs")
+            "TRUNCATE outbox_events, quality_evaluations, external_sessions, duration_stats, target_case_assignments, artifacts, attempt_heartbeats, case_results, attempts, failure_fingerprints, audit_events, case_health, run_events, run_targets, runs")
         .update();
-    jdbc.sql("UPDATE scheduler_settings SET global_max_sessions = 3, max_attempts = 3").update();
+    jdbc.sql(
+            "UPDATE scheduler_settings SET global_max_sessions = 3, max_attempts = 3, policy = 'FIFO',"
+                + " aging_weight = 0")
+        .update();
     faults.disarm();
     admin.initialize();
     QUEUES.forEach(queue -> admin.purgeQueue(queue, false));
@@ -59,7 +62,10 @@ abstract class DispatchTestBase {
 
   @AfterEach
   void restoreSettings() {
-    jdbc.sql("UPDATE scheduler_settings SET global_max_sessions = 3, max_attempts = 3").update();
+    jdbc.sql(
+            "UPDATE scheduler_settings SET global_max_sessions = 3, max_attempts = 3, policy = 'FIFO',"
+                + " aging_weight = 0")
+        .update();
     faults.disarm();
   }
 

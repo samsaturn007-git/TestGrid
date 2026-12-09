@@ -125,6 +125,13 @@ Source: `https://registry.npmjs.org/<name>` (`dist-tags.latest`, `time.modified`
 
 Source: `npm view browserstack-node-sdk@1.81.0`, `npm view browserstack-local`; the docs read are listed in `docs/integrations/browserstack.md`.
 
+### 1.7 PRD-11 test libraries (checked 2026-12-07)
+
+| Component | Pin | Source and note |
+|---|---|---|
+| matplotlib | **3.11.2** (PyPI `latest`, released 2026-09-11; checked 2026-12-08) | `bench/analyze.py` only (PRD-11 FR-7, N58). Installed into `bench/.venv` by `make bench-setup`, wheels only (the `cp314` macOS arm64 wheel exists). `bench/requirements.txt` pins it and what it resolved to that day: numpy 2.5.5, contourpy 1.4.0, pillow 13.0.0, fonttools 4.69.1, kiwisolver 1.5.1, cycler 0.12.1, pyparsing 3.3.3, python-dateutil 4.0.0, packaging 26.4, tzdata 2026.6. Python 3.14.5 (Homebrew). |
+| jqwik | **not used** | Maven Central `latest` is 1.10.2 (2026-10-10), built against JUnit Platform 1.14; this repo runs JUnit 6.0.3 (Boot 4.1.2 BOM). Since 1.10 the project's user guide says it is not meant for AI coding agents. Property tests use the in-repo `PropertyCheck` harness instead (CONFLICT_REGISTER N60). |
+
 ## 2. Development machine (measured 2026-11-19)
 
 | Item | Value | How measured |

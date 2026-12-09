@@ -37,6 +37,8 @@ import type {
   Quarantine,
   QuarantineList,
   RunQualityView,
+  SchedulerUpdateRequest,
+  SchedulerView,
 } from './types.ts';
 
 export function createQueryClient(): QueryClient {
@@ -72,6 +74,7 @@ export const queryKeys = {
   artifactText: (artifactId: string) => ['artifacts', artifactId, 'text'] as const,
   runCounts: (projectId: string, hours: number) => ['run-counts', projectId, hours] as const,
   workers: ['workers'] as const,
+  scheduler: ['scheduler'] as const,
   comparison: (base: string, head: string) => ['runs', 'compare', base, head] as const,
   failureGroupLists: ['failure-groups', 'list'] as const,
   failureGroup: (id: string) => ['failure-groups', 'detail', id] as const,
@@ -332,6 +335,27 @@ export function useWorkers(refreshMs = WORKERS_REFRESH_MS) {
     queryKey: queryKeys.workers,
     queryFn: ({ signal }) => apiGet<WorkersResponse>('/workers', signal),
     refetchInterval: refreshMs,
+  });
+}
+
+/** PRD-11 FR-2: the policy the dispatcher orders by, its aging weight and the global cap. */
+export function useScheduler() {
+  return useQuery({
+    queryKey: queryKeys.scheduler,
+    queryFn: ({ signal }) => apiGet<SchedulerView>('/scheduler', signal),
+  });
+}
+
+/** PUT /scheduler (local profile only; the API answers 403 anywhere else). */
+export function useUpdateScheduler() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (request: SchedulerUpdateRequest) => apiPut<SchedulerView>('/scheduler', request),
+    onSuccess: async (view) => {
+      client.setQueryData(queryKeys.scheduler, view);
+      // The cap is also shown with the worker registry.
+      await client.invalidateQueries({ queryKey: queryKeys.workers });
+    },
   });
 }
 

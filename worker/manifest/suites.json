@@ -132,6 +132,223 @@
           "critical": true
         }
       ]
+    },
+    {
+      "suiteKey": "synthetic-s",
+      "displayName": "Synthetic S (1 s)",
+      "specFiles": ["suites/synthetic/synthetic-s.spec.ts"],
+      "allowedEngines": ["chromium"],
+      "timeoutMs": 66000,
+      "playwrightRetries": 0,
+      "playwrightWorkers": 1,
+      "baseUrlRef": "DEMO_SHOP_INTERNAL",
+      "fixtureModes": ["PASS"],
+      "cases": [
+        {
+          "caseKey": "syn-s",
+          "title": "waits for a class S fixture page",
+          "tag": "@syn-s",
+          "critical": false,
+          "expectedDurationMs": 1000,
+          "durationClass": "S"
+        }
+      ]
+    },
+    {
+      "suiteKey": "synthetic-m",
+      "displayName": "Synthetic M (4 s)",
+      "specFiles": ["suites/synthetic/synthetic-m.spec.ts"],
+      "allowedEngines": ["chromium"],
+      "timeoutMs": 69000,
+      "playwrightRetries": 0,
+      "playwrightWorkers": 1,
+      "baseUrlRef": "DEMO_SHOP_INTERNAL",
+      "fixtureModes": ["PASS"],
+      "cases": [
+        {
+          "caseKey": "syn-m",
+          "title": "waits for a class M fixture page",
+          "tag": "@syn-m",
+          "critical": false,
+          "expectedDurationMs": 4000,
+          "durationClass": "M"
+        }
+      ]
+    },
+    {
+      "suiteKey": "synthetic-l",
+      "displayName": "Synthetic L (12 s)",
+      "specFiles": ["suites/synthetic/synthetic-l.spec.ts"],
+      "allowedEngines": ["chromium"],
+      "timeoutMs": 77000,
+      "playwrightRetries": 0,
+      "playwrightWorkers": 1,
+      "baseUrlRef": "DEMO_SHOP_INTERNAL",
+      "fixtureModes": ["PASS"],
+      "cases": [
+        {
+          "caseKey": "syn-l",
+          "title": "waits for a class L fixture page",
+          "tag": "@syn-l",
+          "critical": false,
+          "expectedDurationMs": 12000,
+          "durationClass": "L"
+        }
+      ]
+    },
+    {
+      "suiteKey": "synthetic-xl",
+      "displayName": "Synthetic XL (30 s)",
+      "specFiles": ["suites/synthetic/synthetic-xl.spec.ts"],
+      "allowedEngines": ["chromium"],
+      "timeoutMs": 95000,
+      "playwrightRetries": 0,
+      "playwrightWorkers": 1,
+      "baseUrlRef": "DEMO_SHOP_INTERNAL",
+      "fixtureModes": ["PASS"],
+      "cases": [
+        {
+          "caseKey": "syn-xl",
+          "title": "waits for a class XL fixture page",
+          "tag": "@syn-xl",
+          "critical": false,
+          "expectedDurationMs": 30000,
+          "durationClass": "XL"
+        }
+      ]
+    },
+    {
+      "suiteKey": "synthetic-duration",
+      "displayName": "Synthetic duration mix (15 cases)",
+      "specFiles": ["suites/synthetic/synthetic-duration.spec.ts"],
+      "allowedEngines": ["chromium"],
+      "timeoutMs": 253000,
+      "playwrightRetries": 0,
+      "playwrightWorkers": 1,
+      "baseUrlRef": "DEMO_SHOP_INTERNAL",
+      "fixtureModes": ["PASS"],
+      "cases": [
+        {
+          "caseKey": "syn-dur-01",
+          "title": "case 01 waits for a class L fixture page",
+          "tag": "@syn-dur-01",
+          "critical": false,
+          "expectedDurationMs": 12000,
+          "durationClass": "L"
+        },
+        {
+          "caseKey": "syn-dur-02",
+          "title": "case 02 waits for a class M fixture page",
+          "tag": "@syn-dur-02",
+          "critical": false,
+          "expectedDurationMs": 4000,
+          "durationClass": "M"
+        },
+        {
+          "caseKey": "syn-dur-03",
+          "title": "case 03 waits for a class S fixture page",
+          "tag": "@syn-dur-03",
+          "critical": false,
+          "expectedDurationMs": 1000,
+          "durationClass": "S"
+        },
+        {
+          "caseKey": "syn-dur-04",
+          "title": "case 04 waits for a class S fixture page",
+          "tag": "@syn-dur-04",
+          "critical": false,
+          "expectedDurationMs": 1000,
+          "durationClass": "S"
+        },
+        {
+          "caseKey": "syn-dur-05",
+          "title": "case 05 waits for a class M fixture page",
+          "tag": "@syn-dur-05",
+          "critical": false,
+          "expectedDurationMs": 4000,
+          "durationClass": "M"
+        },
+        {
+          "caseKey": "syn-dur-06",
+          "title": "case 06 waits for a class M fixture page",
+          "tag": "@syn-dur-06",
+          "critical": false,
+          "expectedDurationMs": 4000,
+          "durationClass": "M"
+        },
+        {
+          "caseKey": "syn-dur-07",
+          "title": "case 07 waits for a class XL fixture page",
+          "tag": "@syn-dur-07",
+          "critical": false,
+          "expectedDurationMs": 30000,
+          "durationClass": "XL"
+        },
+        {
+          "caseKey": "syn-dur-08",
+          "title": "case 08 waits for a class S fixture page",
+          "tag": "@syn-dur-08",
+          "critical": false,
+          "expectedDurationMs": 1000,
+          "durationClass": "S"
+        },
+        {
+          "caseKey": "syn-dur-09",
+          "title": "case 09 waits for a class M fixture page",
+          "tag": "@syn-dur-09",
+          "critical": false,
+          "expectedDurationMs": 4000,
+          "durationClass": "M"
+        },
+        {
+          "caseKey": "syn-dur-10",
+          "title": "case 10 waits for a class XL fixture page",
+          "tag": "@syn-dur-10",
+          "critical": false,
+          "expectedDurationMs": 30000,
+          "durationClass": "XL"
+        },
+        {
+          "caseKey": "syn-dur-11",
+          "title": "case 11 waits for a class L fixture page",
+          "tag": "@syn-dur-11",
+          "critical": false,
+          "expectedDurationMs": 12000,
+          "durationClass": "L"
+        },
+        {
+          "caseKey": "syn-dur-12",
+          "title": "case 12 waits for a class S fixture page",
+          "tag": "@syn-dur-12",
+          "critical": false,
+          "expectedDurationMs": 1000,
+          "durationClass": "S"
+        },
+        {
+          "caseKey": "syn-dur-13",
+          "title": "case 13 waits for a class S fixture page",
+          "tag": "@syn-dur-13",
+          "critical": false,
+          "expectedDurationMs": 1000,
+          "durationClass": "S"
+        },
+        {
+          "caseKey": "syn-dur-14",
+          "title": "case 14 waits for a class S fixture page",
+          "tag": "@syn-dur-14",
+          "critical": false,
+          "expectedDurationMs": 1000,
+          "durationClass": "S"
+        },
+        {
+          "caseKey": "syn-dur-15",
+          "title": "case 15 waits for a class L fixture page",
+          "tag": "@syn-dur-15",
+          "critical": false,
+          "expectedDurationMs": 12000,
+          "durationClass": "L"
+        }
+      ]
     }
   ],
   "profiles": [

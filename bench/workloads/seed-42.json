@@ -1,0 +1,14 @@
+{
+  "seed": 42,
+  "dataLabel": "synthetic",
+  "runsPerTrial": 12,
+  "mixtures": {
+    "uniform": ["S", "S", "M", "XL", "XL", "XL", "M", "S", "L", "L", "M", "L"],
+    "heavy-tailed": ["S", "S", "S", "XL", "S", "M", "M", "S", "S", "S", "M", "L"],
+    "all-equal": ["M", "M", "M", "M", "M", "M", "M", "M", "M", "M", "M", "M"]
+  },
+  "shardingSuite": {
+    "suiteKey": "synthetic-duration",
+    "classes": ["L", "M", "S", "S", "M", "M", "XL", "S", "M", "XL", "L", "S", "S", "S", "L"]
+  }
+}

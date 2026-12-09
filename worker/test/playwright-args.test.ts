@@ -68,4 +68,54 @@ describe('buildPlaywrightArgs', () => {
     const unicode = new RegExp(grepFor(['@cart-total']), 'u');
     assert.ok(unicode.test('t @cart-total'));
   });
+
+  it('greps the whole suite and adds --shard for a PLAYWRIGHT_NATIVE shard (N56)', () => {
+    const args = buildPlaywrightArgs({
+      ...base,
+      caseKeys: ['cart-total', 'apply-coupon'],
+      shard: { mode: 'PLAYWRIGHT_NATIVE', index: 1, count: 3 },
+    });
+    const all = suite.cases.map((c) => c.tag).join('|');
+    assert.ok(args.includes(`--grep=(^|\\s)(${all})(\\s|$)`), args.join(' '));
+    assert.ok(args.includes('--shard=2/3'));
+  });
+
+  it('greps only the assigned cases for a DURATION_BALANCED shard, with no --shard', () => {
+    const args = buildPlaywrightArgs({
+      ...base,
+      shard: { mode: 'DURATION_BALANCED', index: 0, count: 2 },
+    });
+    assert.ok(args.includes('--grep=(^|\\s)(@cart-total|@add-to-cart)(\\s|$)'));
+    assert.ok(!args.some((a) => a.startsWith('--shard')));
+  });
+
+  it('rejects a shard outside 1 … 4 or an index past the count', () => {
+    for (const shard of [
+      { index: 2, count: 2 },
+      { index: -1, count: 2 },
+      { index: 0, count: 5 },
+      { index: 0, count: 0 },
+      { index: 0.5, count: 2 },
+    ]) {
+      assert.throws(
+        () => buildPlaywrightArgs({ ...base, shard: { mode: 'PLAYWRIGHT_NATIVE', ...shard } }),
+        ArgumentError,
+        JSON.stringify(shard),
+      );
+    }
+  });
+
+  it('N62: passes --workers only for a suite that sets playwrightWorkers', () => {
+    assert.ok(!buildPlaywrightArgs(base).some((a) => a.startsWith('--workers')));
+    const synthetic = suiteByKey(loadManifest(), 'synthetic-duration').suite;
+    const args = buildPlaywrightArgs({ ...base, suite: synthetic, caseKeys: ['syn-dur-01'] });
+    assert.ok(args.includes('--workers=1'), args.join(' '));
+    for (const bad of [0, 5, 1.5]) {
+      assert.throws(
+        () => buildPlaywrightArgs({ ...base, suite: { ...suite, playwrightWorkers: bad } }),
+        ArgumentError,
+        String(bad),
+      );
+    }
+  });
 });

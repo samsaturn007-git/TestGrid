@@ -1176,6 +1176,53 @@ paths:
       summary: "The run's events grouped by target and attempt, with heartbeat gaps"
       tags:
       - runs
+  /api/v1/scheduler:
+    get:
+      operationId: getScheduler
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SchedulerView"
+          description: The settings
+      summary: "The scheduling policy, aging weight and global session cap in force"
+      tags:
+      - scheduler
+    put:
+      description: "Applies from the next dispatch tick. LPT_AGING needs agingWeight\
+        \ above 0. Audited as SCHEDULER_CHANGED with the reason; sending the settings\
+        \ already in force changes nothing. 403 outside TESTGRID_PROFILE=local, and\
+        \ for any API token, until PRD-12."
+      operationId: putScheduler
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SchedulerUpdateRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SchedulerView"
+          description: The settings now in force
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: validation-failed
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: forbidden
+      summary: "Change the policy, aging weight and cap (local profile only)"
+      tags:
+      - scheduler
   /api/v1/suites/{suiteId}:
     get:
       operationId: getSuite
@@ -3168,6 +3215,7 @@ components:
           enum:
           - FAILED_TARGETS
           - ALL
+          - FAILED_CASES
       required:
       - idempotencyKey
       - scope
@@ -3547,6 +3595,14 @@ components:
         attemptCount:
           type: integer
           format: int32
+        caseKeys:
+          type:
+          - array
+          - "null"
+          items:
+            type:
+            - string
+            - "null"
         engine:
           type: string
           enum:
@@ -3573,6 +3629,20 @@ components:
         maxAttempts:
           type: integer
           format: int32
+        predictedMs:
+          type:
+          - integer
+          - "null"
+          format: int32
+        predictionSource:
+          type:
+          - string
+          - "null"
+          enum:
+          - HISTORY
+          - MANIFEST
+          - SUITE_MEDIAN
+          - DEFAULT
         profileKey:
           type:
           - string
@@ -3580,6 +3650,12 @@ components:
         queuedAt:
           type: string
           format: date-time
+        shardCount:
+          type: integer
+          format: int32
+        shardIndex:
+          type: integer
+          format: int32
         status:
           type: string
           enum:
@@ -3595,14 +3671,19 @@ components:
           type: string
       required:
       - attemptCount
+      - caseKeys
       - engine
       - executor
       - finishedAt
       - id
       - latestAttempt
       - maxAttempts
+      - predictedMs
+      - predictionSource
       - profileKey
       - queuedAt
+      - shardCount
+      - shardIndex
       - status
       - targetKey
     RunTimeline:
@@ -3660,6 +3741,67 @@ components:
       - serverNow
       - status
       - targets
+    SchedulerUpdateRequest:
+      type: object
+      properties:
+        agingWeight:
+          type: number
+          format: double
+          maximum: 1000
+          minimum: 0
+        globalMaxSessions:
+          type: integer
+          format: int32
+          maximum: 64
+          minimum: 1
+        policy:
+          type: string
+          enum:
+          - FIFO
+          - LPT_AGING
+        reason:
+          type: string
+          maxLength: 500
+          minLength: 0
+      required:
+      - agingWeight
+      - globalMaxSessions
+      - policy
+      - reason
+    SchedulerView:
+      type: object
+      properties:
+        agingWeight:
+          type: number
+          format: double
+        globalMaxSessions:
+          type: integer
+          format: int32
+        leaseTtlSeconds:
+          type: integer
+          format: int32
+        maxAttempts:
+          type: integer
+          format: int32
+        policy:
+          type: string
+          enum:
+          - FIFO
+          - LPT_AGING
+        updatedAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+          format: int32
+      required:
+      - agingWeight
+      - globalMaxSessions
+      - leaseTtlSeconds
+      - maxAttempts
+      - policy
+      - updatedAt
+      - version
     Sharding:
       type: object
       properties:

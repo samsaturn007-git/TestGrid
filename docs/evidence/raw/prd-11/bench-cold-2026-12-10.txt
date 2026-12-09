@@ -1,0 +1,376 @@
+docker compose -f infra/compose/compose.yaml --env-file .env up -d --build --wait --wait-timeout 180
+ Image testgrid/demo-shop:dev Building 
+ Image testgrid/worker:dev Building 
+ Image testgrid/api:dev Building 
+ Image testgrid/web:dev Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.90kB done
+#1 DONE 0.0s
+
+#2 [worker internal] load build definition from Dockerfile
+#2 transferring dockerfile: 2.23kB done
+#2 DONE 0.0s
+
+#3 [demo-shop internal] load build definition from Dockerfile
+#3 transferring dockerfile: 1.46kB done
+#3 DONE 0.0s
+
+#4 [web internal] load build definition from Dockerfile
+#4 transferring dockerfile: 996B done
+#4 DONE 0.1s
+
+#5 [api internal] load build definition from Dockerfile
+#5 transferring dockerfile: 2.10kB done
+#5 DONE 0.1s
+
+#6 [api] resolve image config for docker-image://docker.io/docker/dockerfile:1
+#6 DONE 2.3s
+
+#7 [web] docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+#7 resolve docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183 0.0s done
+#7 CACHED
+
+#8 [demo-shop internal] load metadata for docker.io/library/node:26.13.1-bookworm-slim
+#8 ...
+
+#9 [worker internal] load metadata for mcr.microsoft.com/playwright:v1.65.1-noble
+#9 DONE 0.5s
+
+#10 [web internal] load metadata for docker.io/nginxinc/nginx-unprivileged:1.30.6-alpine3.24
+#10 ...
+
+#8 [web internal] load metadata for docker.io/library/node:26.13.1-bookworm-slim
+#8 DONE 1.7s
+
+#11 [demo-shop internal] load .dockerignore
+#11 transferring context: 282B done
+#11 DONE 0.0s
+
+#12 [worker internal] load build context
+#12 DONE 0.0s
+
+#13 [demo-shop internal] load build context
+#13 DONE 0.0s
+
+#14 [demo-shop deps 1/6] FROM docker.io/library/node:26.13.1-bookworm-slim@sha256:0042e17d232a87a2cd485be1da7900fca4d10a4ad11b29e9285da1d2e54798c9
+#14 resolve docker.io/library/node:26.13.1-bookworm-slim@sha256:0042e17d232a87a2cd485be1da7900fca4d10a4ad11b29e9285da1d2e54798c9 0.0s done
+#14 DONE 0.0s
+
+#13 [demo-shop internal] load build context
+#13 transferring context: 61.95kB done
+#13 DONE 0.0s
+
+#12 [worker internal] load build context
+#12 transferring context: 169.39kB 0.0s done
+#12 DONE 0.0s
+
+#15 [demo-shop build 1/4] RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store     pnpm install --frozen-lockfile --filter demo-shop
+#15 CACHED
+
+#16 [demo-shop build 2/4] COPY tsconfig.base.json ./
+#16 CACHED
+
+#17 [demo-shop build 3/4] COPY demo-shop/ demo-shop/
+#17 CACHED
+
+#18 [demo-shop base 5/5] COPY demo-shop/package.json demo-shop/
+#18 CACHED
+
+#19 [demo-shop base 4/5] COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+#19 CACHED
+
+#20 [demo-shop stage-3 6/8] COPY demo-shop/src/server demo-shop/src/server
+#20 CACHED
+
+#21 [demo-shop build 4/4] RUN pnpm --filter demo-shop build
+#21 CACHED
+
+#22 [demo-shop stage-3 3/8] COPY --from=prod-deps /repo/node_modules ./node_modules
+#22 CACHED
+
+#23 [demo-shop stage-3 7/8] COPY --from=build /repo/demo-shop/dist/client demo-shop/dist/client
+#23 CACHED
+
+#24 [demo-shop stage-3 2/8] WORKDIR /app
+#24 CACHED
+
+#25 [demo-shop stage-3 4/8] COPY --from=prod-deps /repo/demo-shop/node_modules ./demo-shop/node_modules
+#25 CACHED
+
+#26 [demo-shop stage-3 5/8] COPY demo-shop/package.json demo-shop/
+#26 CACHED
+
+#27 [demo-shop prod-deps 1/1] RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store     pnpm install --frozen-lockfile --prod --filter demo-shop
+#27 CACHED
+
+#28 [demo-shop stage-3 8/8] WORKDIR /app/demo-shop
+#28 CACHED
+
+#29 [worker worker  1/10] FROM mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
+#29 resolve mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579 0.1s done
+#29 DONE 0.1s
+
+#30 [worker worker  5/10] COPY packages/contracts/schema packages/contracts/schema
+#30 CACHED
+
+#31 [worker worker  6/10] COPY worker/package.json worker/playwright.config.ts worker/
+#31 CACHED
+
+#32 [worker worker  9/10] COPY worker/src worker/src
+#32 CACHED
+
+#33 [worker worker  8/10] COPY worker/suites worker/suites
+#33 CACHED
+
+#34 [worker deps 3/6] WORKDIR /repo
+#34 CACHED
+
+#35 [worker worker  3/10] COPY --from=deps /repo/node_modules ./node_modules
+#35 CACHED
+
+#36 [worker deps 5/6] COPY worker/package.json worker/
+#36 CACHED
+
+#37 [worker worker  4/10] COPY --from=deps /repo/worker/node_modules ./worker/node_modules
+#37 CACHED
+
+#38 [worker deps 6/6] RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store     pnpm install --frozen-lockfile --prod --filter worker
+#38 CACHED
+
+#39 [worker deps 4/6] COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+#39 CACHED
+
+#40 [worker worker  2/10] WORKDIR /app
+#40 CACHED
+
+#41 [worker worker  7/10] COPY worker/manifest worker/manifest
+#41 CACHED
+
+#42 [worker deps 2/6] RUN npm install -g corepack@0.36.0 && corepack enable pnpm
+#42 CACHED
+
+#43 [worker worker 10/10] WORKDIR /app/worker
+#43 CACHED
+
+#44 [worker] exporting to image
+#44 exporting layers done
+#44 exporting manifest sha256:a962ec9a11d496e7b5d5c7f1ea899476137c3196c6cc319e70c0eec61ad77e68 done
+#44 exporting config sha256:518f31b34d4999c32bddc7f835c76b010bd36be7f63b6bda03438b1953f88766 done
+#44 exporting attestation manifest sha256:486c4a499cca4d4c4de2cf863116d9c11fa6a6a3bc66e2f0b04165361b49bbdf 0.0s done
+#44 exporting manifest list sha256:be04b3bc039c89539f46da9232835d0877b78dc05697fb9ff672fb531cf6ca8c 0.0s done
+#44 naming to docker.io/testgrid/worker:dev
+#44 naming to docker.io/testgrid/worker:dev done
+#44 unpacking to docker.io/testgrid/worker:dev done
+#44 DONE 0.1s
+
+#45 [demo-shop] exporting to image
+#45 exporting layers done
+#45 exporting manifest sha256:56aad07dd59f8535cc7c5ad0eba2c37d3802385061f610f066b2bb7bd26201f5 done
+#45 exporting config sha256:4ffe63f40491e44c53082f657353d20d3a879a7bd134c96f178eabd814a3aa8a done
+#45 exporting attestation manifest sha256:69d498ad8ef91e946df498fe34e59f00f6221be0940641e29dd38daa30559b0e 0.0s done
+#45 exporting manifest list sha256:703b39fa2e2cd75a31519e3d2b44f2f8b1e7d892ab288438bbc7c9f8e9711922 0.0s done
+#45 naming to docker.io/testgrid/demo-shop:dev done
+#45 unpacking to docker.io/testgrid/demo-shop:dev 0.0s done
+#45 DONE 0.1s
+
+#46 [worker] resolving provenance for metadata file
+#46 DONE 0.0s
+
+#47 [demo-shop] resolving provenance for metadata file
+#47 DONE 0.0s
+
+#10 [web internal] load metadata for docker.io/nginxinc/nginx-unprivileged:1.30.6-alpine3.24
+#10 DONE 2.1s
+
+#11 [web internal] load .dockerignore
+#11 CACHED
+
+#48 [api internal] load metadata for docker.io/library/maven:3.9.16-eclipse-temurin-21-noble
+#48 DONE 2.1s
+
+#49 [web internal] load build context
+#49 DONE 0.0s
+
+#50 [web stage-1 1/3] FROM docker.io/nginxinc/nginx-unprivileged:1.30.6-alpine3.24@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
+#50 resolve docker.io/nginxinc/nginx-unprivileged:1.30.6-alpine3.24@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03 0.0s done
+#50 DONE 0.0s
+
+#14 [web build  1/12] FROM docker.io/library/node:26.13.1-bookworm-slim@sha256:0042e17d232a87a2cd485be1da7900fca4d10a4ad11b29e9285da1d2e54798c9
+#14 resolve docker.io/library/node:26.13.1-bookworm-slim@sha256:0042e17d232a87a2cd485be1da7900fca4d10a4ad11b29e9285da1d2e54798c9 0.0s done
+#14 DONE 0.1s
+
+#11 [api internal] load .dockerignore
+#11 CACHED
+
+#51 [api internal] load metadata for docker.io/library/eclipse-temurin:21.0.13_9-jre-noble
+#51 DONE 2.2s
+
+#49 [web internal] load build context
+#49 transferring context: 680.53kB 0.0s done
+#49 DONE 0.0s
+
+#52 [web build  8/12] COPY tsconfig.base.json ./
+#52 CACHED
+
+#53 [web build 11/12] COPY web/ web/
+#53 CACHED
+
+#42 [web build  2/12] RUN npm install -g corepack@0.36.0 && corepack enable pnpm
+#42 CACHED
+
+#54 [web build  6/12] COPY packages/contracts/package.json packages/contracts/
+#54 CACHED
+
+#55 [web build  5/12] COPY web/package.json web/
+#55 CACHED
+
+#56 [web build  9/12] COPY docs/design/tokens.css docs/design/tokens.json docs/design/
+#56 CACHED
+
+#57 [web build  7/12] RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store     pnpm install --frozen-lockfile --filter web...
+#57 CACHED
+
+#58 [web build  4/12] COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+#58 CACHED
+
+#59 [web build 10/12] COPY packages/contracts/ packages/contracts/
+#59 CACHED
+
+#60 [web build 12/12] RUN pnpm --filter web build
+#60 CACHED
+
+#61 [web stage-1 2/3] COPY web/nginx.conf /etc/nginx/conf.d/default.conf
+#61 CACHED
+
+#34 [web build  3/12] WORKDIR /repo
+#34 CACHED
+
+#62 [web stage-1 3/3] COPY --from=build /repo/web/dist /usr/share/nginx/html
+#62 CACHED
+
+#63 [api build 1/7] FROM docker.io/library/maven:3.9.16-eclipse-temurin-21-noble@sha256:99e61abcff91a9b1333463bd8451fb18495d6eba9250ac66a338b518f8278320
+#63 resolve docker.io/library/maven:3.9.16-eclipse-temurin-21-noble@sha256:99e61abcff91a9b1333463bd8451fb18495d6eba9250ac66a338b518f8278320 0.0s done
+#63 DONE 0.0s
+
+#64 [api stage-1 1/6] FROM docker.io/library/eclipse-temurin:21.0.13_9-jre-noble@sha256:b4f9d2a0bc273417cf5219b7b832bbf0493ed500b7b57d5001d9f83374659060
+#64 resolve docker.io/library/eclipse-temurin:21.0.13_9-jre-noble@sha256:b4f9d2a0bc273417cf5219b7b832bbf0493ed500b7b57d5001d9f83374659060 0.0s done
+#64 DONE 0.0s
+
+#65 [web] exporting to image
+#65 exporting layers done
+#65 exporting manifest sha256:d171dce4c59d74d5e9248023b27d1475a53803014c56e148fab506fb8a85ccb1 done
+#65 exporting config sha256:3cd4fbdd7c369b4a9aa08d978c6c8fba5a98131ab870f11fa78881bad9f9d2d3 done
+#65 exporting attestation manifest sha256:c42b85b2a040ca8a78d5f404037014a05fa37b25068ef085993480b05ca58924 0.0s done
+#65 exporting manifest list sha256:c47aca00f35c7c02a10d88a586b8b547a395fe5c250f76f90403beb16287f850 done
+#65 naming to docker.io/testgrid/web:dev
+#65 naming to docker.io/testgrid/web:dev done
+#65 unpacking to docker.io/testgrid/web:dev done
+#65 DONE 0.1s
+
+#66 [api internal] load build context
+#66 transferring context: 1.65MB 0.1s done
+#66 DONE 0.1s
+
+#67 [api stage-1 2/6] WORKDIR /app
+#67 CACHED
+
+#68 [api build 4/7] RUN --mount=type=cache,target=/root/.m2     mvn -B -q dependency:go-offline || { echo "dependency download failed, retrying in 20s"; sleep 20; mvn -B -q dependency:go-offline; }
+#68 CACHED
+
+#69 [api build 5/7] COPY packages/contracts/schema /src/packages/contracts/schema
+#69 CACHED
+
+#70 [api stage-1 5/6] COPY worker/suites /app/worker/suites
+#70 CACHED
+
+#71 [api build 3/7] COPY api/pom.xml ./
+#71 CACHED
+
+#72 [api build 6/7] COPY api/src src
+#72 CACHED
+
+#73 [api stage-1 3/6] COPY --from=build /src/api/target/api.jar app.jar
+#73 CACHED
+
+#74 [api build 7/7] RUN --mount=type=cache,target=/root/.m2 mvn -B -q -DskipTests package
+#74 CACHED
+
+#75 [api build 2/7] WORKDIR /src/api
+#75 CACHED
+
+#76 [api stage-1 4/6] COPY worker/manifest /app/worker/manifest
+#76 CACHED
+
+#77 [api stage-1 6/6] RUN mkdir -p /var/lib/testgrid/artifacts && chown 1000:1000 /var/lib/testgrid/artifacts && chmod 0700 /var/lib/testgrid/artifacts
+#77 CACHED
+
+#78 [api] exporting to image
+#78 exporting layers done
+#78 exporting manifest sha256:2adb0f58a7d7ef19916ef2c6f5d18d5f69197594b13eb2073aae32aa592c84aa done
+#78 exporting config sha256:840305fe602cf60305715c9ecec56d8e1c407a06396dff8ab9cc8036fe37d4dc done
+#78 exporting attestation manifest sha256:5efe834bc9f66b1085b93049084b63584df3566526f9393af59cafb2e2d8f3dc 0.0s done
+#78 exporting manifest list sha256:4485cddc5707d62bd228a3132becbaf7489835dab44fca41cfa6566ed9d539fc
+#78 exporting manifest list sha256:4485cddc5707d62bd228a3132becbaf7489835dab44fca41cfa6566ed9d539fc 0.0s done
+#78 naming to docker.io/testgrid/api:dev done
+#78 unpacking to docker.io/testgrid/api:dev 0.0s done
+#78 DONE 0.1s
+
+#79 [web] resolving provenance for metadata file
+#79 DONE 0.0s
+
+#80 [api] resolving provenance for metadata file
+#80 DONE 0.0s
+ Image testgrid/demo-shop:dev Built 
+ Image testgrid/web:dev Built 
+ Image testgrid/worker:dev Built 
+ Image testgrid/api:dev Built 
+ Container testgrid-rabbitmq-1 Running 
+ Container testgrid-api-1 Running 
+ Container testgrid-web-1 Running 
+ Container testgrid-demo-shop-1 Running 
+ Container testgrid-worker-1 Running 
+ Container testgrid-postgres-1 Running 
+ Container testgrid-worker-2 Stopping 
+ Container testgrid-worker-3 Stopping 
+ Container testgrid-worker-3 Stopped 
+ Container testgrid-worker-3 Removing 
+ Container testgrid-worker-3 Removed 
+ Container testgrid-worker-2 Stopped 
+ Container testgrid-worker-2 Removing 
+ Container testgrid-worker-2 Removed 
+ Container testgrid-postgres-1 Waiting 
+ Container testgrid-rabbitmq-1 Waiting 
+ Container testgrid-postgres-1 Healthy 
+ Container testgrid-rabbitmq-1 Healthy 
+ Container testgrid-api-1 Waiting 
+ Container testgrid-rabbitmq-1 Waiting 
+ Container testgrid-demo-shop-1 Waiting 
+ Container testgrid-api-1 Waiting 
+ Container testgrid-api-1 Healthy 
+ Container testgrid-demo-shop-1 Healthy 
+ Container testgrid-api-1 Healthy 
+ Container testgrid-rabbitmq-1 Healthy 
+ Container testgrid-demo-shop-1 Waiting 
+ Container testgrid-worker-1 Waiting 
+ Container testgrid-postgres-1 Waiting 
+ Container testgrid-rabbitmq-1 Waiting 
+ Container testgrid-api-1 Waiting 
+ Container testgrid-web-1 Waiting 
+ Container testgrid-demo-shop-1 Healthy 
+ Container testgrid-postgres-1 Healthy 
+ Container testgrid-web-1 Healthy 
+ Container testgrid-worker-1 Healthy 
+ Container testgrid-api-1 Healthy 
+ Container testgrid-rabbitmq-1 Healthy 
+caffeinate -i node bench/src/run.ts --seed 42 --experiment A --caps 2 --mixtures heavy-tailed --browser-state cold --out bench/results/2026-12-10-cold
+benchmark → bench/results/2026-12-10-cold
+A-cap2-heavy-tailed-t1 FIFO: makespan 40601 ms, median wait 9718.64404296875 ms, utilization 95.4 %, failures 0
+A-cap2-heavy-tailed-t1 LPT_AGING: makespan 38629 ms, median wait 30958.19287109375 ms, utilization 99.6 %, failures 0
+A-cap2-heavy-tailed-t2 LPT_AGING: makespan 38828 ms, median wait 31094.06103515625 ms, utilization 99.2 %, failures 0
+A-cap2-heavy-tailed-t2 FIFO: makespan 40085 ms, median wait 9339.69091796875 ms, utilization 95.8 %, failures 0
+A-cap2-heavy-tailed-t3 FIFO: makespan 39997 ms, median wait 9308.544921875 ms, utilization 95.8 %, failures 0
+A-cap2-heavy-tailed-t3 LPT_AGING: makespan 38582 ms, median wait 30815.005859375 ms, utilization 99.5 %, failures 0
+A-cap2-heavy-tailed-t4 LPT_AGING: makespan 38836 ms, median wait 31048.594970703125 ms, utilization 99.2 %, failures 0
+A-cap2-heavy-tailed-t4 FIFO: makespan 40291 ms, median wait 9420.551025390625 ms, utilization 95.6 %, failures 0
+A-cap2-heavy-tailed-t5 FIFO: makespan 40110 ms, median wait 9307.364990234375 ms, utilization 95.8 %, failures 0
+A-cap2-heavy-tailed-t5 LPT_AGING: makespan 39474 ms, median wait 31373.13720703125 ms, utilization 98.6 %, failures 0
