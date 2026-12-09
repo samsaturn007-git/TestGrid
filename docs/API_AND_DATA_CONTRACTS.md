@@ -268,6 +268,11 @@ Owner PRD in brackets. Every table has `created_at`. Mutable aggregates have a `
     - One transaction locks the row. If the three values are already in force, nothing changes: `200`, no new version, no audit row.
     - Otherwise it writes them, increments `version`, and writes `audit_events {actor: local, action: SCHEDULER_CHANGED, object_type: scheduler_settings, object_id: 00000000-0000-0000-0000-000000000000, metadata {from {policy, agingWeight, globalMaxSessions}, to {…}, fromVersion, toVersion, reason}}`. The nil UUID stands for the single row.
     - Then it nudges the dispatcher. The next tick uses the new values: `200` with the settings.
+- **Dashboard (PRD-11 FR-8):**
+  - `/workers` shows `GET /scheduler` and a form that sends `PUT /scheduler`: a policy from the enum, two numbers and a reason, nothing else (ADR-003). The API's answer, including its `403` outside the local profile, is shown as is.
+  - The run page labels each target's matrix column with its shard (`shardIndex + 1`/`shardCount`) and its prediction (`predictedMs`, `predictionSource`). A case outside a target's `caseKeys` shows as not in that shard, never as the target's status.
+  - For a sharded run, a Shards section lists each shard's case count, prediction, running time (the latest attempt's `startedAt` to `finishedAt`) and status, with the predicted and actual spread (max − min).
+  - `/benchmarks` is computed in the browser from the committed `bench/results/2026-12-09/runs.csv`, copied into the web image at build time. It calls no API and uses the same quantile and pairing rules as `bench/analyze.py`.
 - **Rerun link (PRD-05):** `GET /runs/{runId}` carries `parentRunId` (or `null`) and `rerunIds`, the runs that rerun it, oldest first, so the link is visible in both directions. V6 indexes `runs(parent_run_id) WHERE parent_run_id IS NOT NULL`.
 
 **Create-run request**
