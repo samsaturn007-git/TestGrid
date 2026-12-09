@@ -1,7 +1,7 @@
 {
   "project": "TestGrid",
   "version": 2,
-  "updated_at": "2026-12-09T21:37:01+00:00",
+  "updated_at": "2026-12-09T22:23:29+00:00",
   "prds": {
     "PRD-00": {
       "title": "Product definition, ADRs and delivery governance",
@@ -527,7 +527,7 @@
       "tasks": {
         "T1": {
           "label": "Add scoped user tokens, separate filter chains, CORS and rate limits.",
-          "done": false
+          "done": true
         },
         "T2": {
           "label": "Harden Docker Compose (non-root, read-only, caps, limits, network split) and artifact storage isolation.",
