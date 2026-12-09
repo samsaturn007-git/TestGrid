@@ -126,9 +126,19 @@ for (const theme of ['dark', 'light'] as const) {
       expect(await seriousViolations(page)).toEqual([]);
     });
 
-    test('workers', async ({ page }) => {
+    test('workers, with the PRD-11 scheduler panel', async ({ page }) => {
       await page.goto('/workers');
       await expect(page.getByRole('table', { name: /Workers/ })).toBeVisible();
+      await expect(page.getByRole('form', { name: 'Change the scheduler' })).toBeVisible();
+      expect(await seriousViolations(page)).toEqual([]);
+    });
+
+    test('PRD-11: benchmarks, both metrics', async ({ page }) => {
+      await page.goto('/benchmarks');
+      await expect(page.getByRole('table', { name: /^uniform/ })).toBeVisible();
+      expect(await seriousViolations(page)).toEqual([]);
+      await page.getByText('Median queue wait').click();
+      await expect(page.getByRole('table', { name: /median queue wait/ }).first()).toBeVisible();
       expect(await seriousViolations(page)).toEqual([]);
     });
 
