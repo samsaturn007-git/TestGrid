@@ -1,7 +1,7 @@
 {
   "project": "TestGrid",
   "version": 2,
-  "updated_at": "2026-12-09T21:27:53+00:00",
+  "updated_at": "2026-12-09T21:37:01+00:00",
   "prds": {
     "PRD-00": {
       "title": "Product definition, ADRs and delivery governance",
@@ -516,7 +516,7 @@
     "PRD-12": {
       "title": "Security hardening, observability stack, load baseline and deployable demo",
       "filename": "prds/PRD-12-security-and-deploy.md",
-      "status": "not_started",
+      "status": "in_progress",
       "deps": [
         "PRD-11"
       ],
