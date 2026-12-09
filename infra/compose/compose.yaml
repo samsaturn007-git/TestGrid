@@ -2,11 +2,21 @@
 # (CONFLICT_REGISTER N14: dispatch needs the broker, so it is in the default profile).
 # Run through the root Makefile (make up / down / reset / logs). Every published port
 # binds to 127.0.0.1 only. Resource limits follow docs/VERSIONS.md §3.
+# PRD-12 FR-3 (docs/OPERATIONS.md §1): every service runs as a non-root user with no
+# capabilities, no-new-privileges, a read-only root filesystem (tmpfs where it must write),
+# memory, CPU and pids limits, and rotated logs. No service mounts the Docker socket.
 name: testgrid
 
 x-hardening: &hardening
   security_opt: ['no-new-privileges:true']
   cap_drop: [ALL]
+  read_only: true
+  # FR-6 log retention: json-file, rotated at 10 MB, three files kept (30 MB per container).
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: '3'
 
 services:
   postgres:
@@ -23,12 +33,18 @@ services:
       timeout: 3s
       retries: 30
       start_period: 5s
-    # Postgres needs a few capabilities to chown its data dir on first start,
-    # so it gets no-new-privileges but not cap_drop: ALL. Hardened in PRD-12.
-    security_opt: ['no-new-privileges:true']
+    # PRD-12: started as the image's postgres user (999) instead of root, so the entrypoint has
+    # nothing to chown or drop and needs no capabilities. The image makes /var/lib/postgresql and
+    # /var/run/postgresql writable by 999, and a new volume inherits that.
+    user: '999:999'
+    <<: *hardening
+    tmpfs:
+      - /tmp
+      - /var/run/postgresql:uid=999,gid=999,mode=2775
     networks: [internal]
     mem_limit: 512m
     cpus: 1.0
+    pids_limit: 256
 
   rabbitmq:
     image: rabbitmq:4.4.1-management
@@ -46,12 +62,16 @@ services:
       timeout: 10s
       retries: 30
       start_period: 15s
-    # The broker drops privileges itself on start, like postgres; hardened in PRD-12.
-    security_opt: ['no-new-privileges:true']
+    # PRD-12: started as the image's rabbitmq user (999), like postgres: the entrypoint's chown and
+    # gosu step only runs as root, so no capabilities are needed.
+    user: '999:999'
+    <<: *hardening
+    tmpfs: [/tmp]
     # Internal only: no published ports (the management UI is reachable with `docker exec`).
     networks: [internal]
     mem_limit: 512m
     cpus: 1.0
+    pids_limit: 512
 
   api:
     build:
@@ -109,6 +129,8 @@ services:
       BROWSERSTACK_MAX_SESSIONS_PER_RUN: ${BROWSERSTACK_MAX_SESSIONS_PER_RUN:-2}
       BROWSERSTACK_MAX_SESSIONS_PER_DAY: ${BROWSERSTACK_MAX_SESSIONS_PER_DAY:-4}
     volumes:
+      # The artifact store (ADR-005). Only the API mounts it; workers upload through the internal
+      # API under their lease, and browsers download through the API (PRD-12 FR-3).
       - artifacts:/var/lib/testgrid/artifacts
       # PRD-10 FR-6 (N47): the chaos runner's reports, read-only; served only with chaos enabled.
       - ../../docs/evidence/chaos:/var/lib/testgrid/chaos-reports:ro
@@ -126,9 +148,12 @@ services:
       retries: 40
       start_period: 10s
     <<: *hardening
+    # Spring Boot's Tomcat work directory and the JVM's perf data live in /tmp.
+    tmpfs: [/tmp]
     networks: [edge, internal]
     mem_limit: 768m
     cpus: 1.5
+    pids_limit: 512
 
   web:
     build:
@@ -149,7 +174,6 @@ services:
       timeout: 3s
       retries: 20
     <<: *hardening
-    read_only: true
     # /etc/nginx/conf.d holds the config rendered from the template at start (nginx is uid 101).
     tmpfs:
       - /tmp
@@ -157,6 +181,7 @@ services:
     networks: [edge]
     mem_limit: 256m
     cpus: 0.5
+    pids_limit: 64
 
   demo-shop:
     build:
@@ -180,11 +205,11 @@ services:
       timeout: 3s
       retries: 20
     <<: *hardening
-    read_only: true
     tmpfs: [/tmp]
     networks: [internal, edge]
     mem_limit: 256m
     cpus: 0.5
+    pids_limit: 128
 
   worker:
     build:
@@ -225,7 +250,6 @@ services:
     # FR-6: 20 s for the current attempt, 10 s SIGTERM→SIGKILL on Playwright, then margin.
     stop_grace_period: 40s
     <<: *hardening
-    read_only: true
     # The root filesystem is read-only; browsers write profiles under HOME (Firefox refuses
     # to start without a writable one), so HOME is a tmpfs owned by pwuser (uid 1001).
     tmpfs:
@@ -277,7 +301,6 @@ services:
     init: true
     stop_grace_period: 40s
     <<: *hardening
-    read_only: true
     # HOME is a tmpfs: the BrowserStack Local binary is downloaded at runtime into
     # ~/.browserstack (N43), so each new container fetches it again. Docker mounts tmpfs noexec,
     # so that one folder is its own exec tmpfs, while ~/.browserstack/cli, where the SDK puts its

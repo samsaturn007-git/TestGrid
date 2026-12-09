@@ -18,7 +18,7 @@ FIXTURE_SEED ?= 42
 export TG_FIXTURE_MODE := $(FIXTURE_MODE)
 export TG_FIXTURE_SEED := $(FIXTURE_SEED)
 
-.PHONY: bench bench-setup bench-analyze test-analyze bench-quick bench-workload bench-workload-check chaos chaos-all chaos-selftest help env install up down reset logs ps check format lint typecheck test test-node test-api contracts contracts-check restart-check smoke fixture-checks modes e2e dashboard-e2e kill-check crash-check eval-failures stuck-runs dlq dlq-replay sigterm-check scan-canary doctor health clean
+.PHONY: hardening-check bench bench-setup bench-analyze test-analyze bench-quick bench-workload bench-workload-check chaos chaos-all chaos-selftest help env install up down reset logs ps check format lint typecheck test test-node test-api contracts contracts-check restart-check smoke fixture-checks modes e2e dashboard-e2e kill-check crash-check eval-failures stuck-runs dlq dlq-replay sigterm-check scan-canary doctor health clean
 
 help: ## List the available commands
 	@awk 'BEGIN {FS = ":.*## "} /^[a-z-]+:.*## / {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -159,6 +159,9 @@ scan-canary: env ## Canary secret in worker, API and page; scan everything store
 
 gate-scenarios: ## PRD-08 T7: pass, fail, infra, bad token, bad suite, quarantined (needs make up and TESTGRID_TOKEN)
 	@bash scripts/gate-scenarios.sh
+
+hardening-check: ## docker inspect every running container: non-root, no caps, read-only, limits, rotated logs, no socket (PRD-12 AC-3)
+	@bash scripts/hardening-check.sh
 
 workflow-audit: ## Audit workflow permissions, triggers and action pins (PRD-08 AC-5)
 	@bash scripts/workflow-audit.sh
