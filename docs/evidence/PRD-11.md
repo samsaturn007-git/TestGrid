@@ -206,7 +206,7 @@ $ gitleaks git --log-opts="main..HEAD"
 
 ## Explain-back review (developer's own words)
 
-The PRD is done only when the developer can explain LPT, aging, bin-packing and their complexity without AI. This section is for the developer to fill in; Claude has not answered it.
+The PRD is done only when the developer can explain LPT, aging, bin-packing and their complexity without AI. At the developer's request (2026-12-10), Claude reviewed this file and wrote the answers below on their behalf. **The developer's own explain-back is still owed**, best done by answering the quiz without notes and comparing.
 
 ### Quiz (answer without notes)
 
@@ -225,3 +225,93 @@ Then, in your own words:
 1. The three most important engineering decisions in this PRD, and why.
 2. What happens if the main operation fails halfway through (a sharded run's worker dies mid-shard, or the API restarts between writing a target and its case assignments)?
 3. What would you change for production?
+
+### Claude's answers (on the developer's behalf)
+
+**Quiz answers.**
+
+1. **Why `predicted + w × wait` is a fixed key.**
+   - A waiting target's effective priority is `p + w(t − a)`, which is `w·t + (p − w·a)`.
+   - Every waiting target shares the `w·t` term, so comparing two of them, t cancels out. Ranking by the largest effective priority is the same as ranking by the smallest `a − p/w`, a key that never changes while targets wait.
+   - What that buys:
+     - The order of two waiting targets can never flip, so a target never loses its place by waiting.
+     - Each tick can rank from stored values alone, with no clock reading, so every tick ranks the same way.
+     - The overtaking argument and the bound follow directly from the key.
+   - It needs `w > 0`. With `w = 0` there is no key at all, and a stream of long targets can starve a short one. That is why V21 has a CHECK and `PUT` answers `400`.
+2. **Deriving Δ.**
+   - j goes before x only if `a_j − p_j/w ≤ a_x − p_x/w`, that is `a_j ≤ a_x + (p_j − p_x)/w`. That is largest when `p_j = P_MAX`, so nothing that arrives later than `a_x + (P_MAX − p_x)/w` goes first.
+   - Example, a 1 s target with `w` = 0.5 and `P_MAX` = 30 s: Δ = 29/0.5 = 58 s.
+     - A 30 s target can overtake it if it arrives up to 58 s later.
+     - A 12 s target, up to 22 s later.
+     - A 4 s target, up to 6 s later.
+     - Another 1 s target can never overtake it, nor can anything that arrives more than 58 s later.
+   - An older target goes first unless x's longer prediction outweighs that target's head start.
+3. **One dispatcher tick and its cost.**
+   - Each tick reads up to n ≤ 500 of the oldest waiting targets, builds a heap from them in O(n) (`new PriorityQueue<>(collection)` heapifies), and polls the top k = free slots in O(k log n). That is O(n + k log n) per tick, within the PRD's O(n log n) + O(k log n).
+   - Why a heap and not a sort: k is at most the cap (64) and usually 1–3, so a full O(n log n) sort would order 500 targets to use a handful.
+   - In practice the database read is the real cost, not the ranking.
+4. **Why a locked pick's slot stays empty.**
+   - The pick is locked because a claim, the reaper or a cancel holds its row (`SKIP LOCKED`).
+   - Giving its slot to the next-ranked target would let a worse-ranked target overtake, which is a priority inversion. It would also break the bound, which assumes only targets in `S_x` start before x.
+   - The lock lasts a moment, and the next tick, which every completion triggers, picks the right target. The cost is one slot idle for one tick, which the τ term already covers.
+5. **LPT on 30, 12, 12, 4, 1, 1 s into 3 shards.**
+   - Longest first, each case onto the lightest shard (ties go to fewer cases, then the lower index):
+     - 30 → A;
+     - 12 → B;
+     - 12 → C;
+     - 4 → B (tied with C at 12; B has the lower index), so B is 16;
+     - 1 → C, so C is 13;
+     - 1 → C (13 < 16), so C is 14.
+   - Loads 30 / 16 / 14, makespan 30 s. That is optimal, since the 30 s case alone needs 30 s.
+   - **Graham's bound for LPT:** makespan ≤ (4/3 − 1/(3m))·OPT, where OPT is the best possible makespan.
+   - Why: let p be the case that finishes last. When it was placed its shard was the lightest, so that shard held at most (total − p)/m ≤ OPT − p/m. The makespan is therefore at most OPT + p(1 − 1/m). If p > OPT/3, every shard gets at most two cases, and for that case LPT is optimal. Otherwise p ≤ OPT/3, which gives the bound. For m = 3 that is 11/9 ≈ 1.22.
+6. **Playwright's split at 3 vs 2 shards.**
+   - Playwright cuts the manifest order into contiguous slices of equal count, ignoring durations.
+   - With 3 shards (5/5/5), the class times are 22 s, 69 s and 27 s: the middle slice holds both XL cases, so the run took about 70 s.
+   - With 2 shards (8/7), they are 57 s and 61 s: the two XL cases fall in different halves, so about 62 s.
+   - The extra shard made it slower purely because of where the cut fell.
+7. **Shorter makespan, longer median wait.**
+   - Makespan: starting the long runs first means the batch doesn't end with a long run that started late. The short runs fill in around the long ones.
+   - Median wait: most runs are short (7 of 12 are S in the heavy-tailed mix), and longest-first puts them behind the long ones, so the typical run waits longer.
+   - A developer waiting for their own run, which is probably short, feels the median wait. A pipeline waiting for the whole batch feels the makespan. That is why FIFO stays the default.
+8. **Paired trials, alternating order, and the sign test.**
+   - Each trial runs every strategy back to back on the same machine state. Drift such as heat, the page cache or background load then hits both strategies alike and cancels in the difference.
+   - Alternating the order cancels any advantage of going first or second.
+   - Under the null hypothesis each pair is better or worse with probability ½. The most extreme result, 5 of 5, has a two-sided probability of 2 × (½)⁵ = 0.0625, so 5 pairs can never get below 0.05.
+9. **Why HISTORY, and what weaker predictions would do.**
+   - The T5 check run (2026-12-07), and then each benchmark execution, left passed durations in `duration_stats` for those suite revisions. Every later target was therefore predicted from the p50 of its cases' recent durations, which includes the browser overhead.
+   - On a real suite, `MANIFEST` estimates are guesses and `DEFAULT` is one constant for every case.
+     - Wrong predictions mean LPT orders the wrong runs first and balancing packs the wrong bins.
+     - With all-equal predictions, LPT_AGING orders by arrival time, which is FIFO, and balancing just evens out case counts.
+   - So the gains shrink as predictions get worse, and these benchmark numbers are an upper bound.
+
+**In Claude's words.**
+
+1. **The three most important decisions.**
+   - **Aging as a fixed key, with `w > 0` enforced.** It makes the order independent of time, so ranking needs no clock reading, and it turns starvation into a bound that can be computed (ARCHITECTURE §3). The property tests check that bound, not a hand-picked example, and planted bugs prove they would catch a mistake.
+   - **Exact, recorded case assignments.** Every shard's cases are written once with the target. `PLAYWRIGHT_NATIVE` is Playwright's own split, reproduced and then checked against Playwright itself. The worker refuses a mismatch instead of running a different set. So no case is ever lost or run twice, and SCHED-001 holds by construction rather than by luck.
+   - **An honest benchmark.** Matched, alternating trials; the invariants checked around every execution; raw CSVs committed and analysed by a script; and the negative results reported (longer waits, no gain at cap 1, nothing from balancing on the real suite). FIFO stays the default because the data says so. When the prediction source turned out to be stated wrongly, it was corrected.
+2. **Failing halfway.**
+   - **A worker dies mid-shard:** each shard is an ordinary target with its own lease.
+     - The reaper abandons the attempt, and a retry claims the same shard with the same write-once assignment.
+     - The other shards are unaffected, and the run's status comes from all of them.
+     - A Playwright split that doesn't match the assignment ends as `INFRA_ERROR` / `CONFIG`, never as a silent gap.
+   - **The API restarts between writing a target and its assignments:** that can't leave half a run. Run creation is one `@Transactional` method that inserts the run, every target and every case assignment together, so a crash commits all or nothing. The client's idempotency key makes its retry safe.
+   - **The benchmark runner dies mid-run:** the CSV rows already written stay, the runs it started finish as ordinary runs, and the next run starts by checking the invariants.
+3. **For production.**
+   - **Test aging for real:** a workload whose runs arrive over time, so aging is measured and not just proved.
+   - **Watch prediction quality:** record the prediction source in the benchmark output, and track how far predictions miss actual durations.
+   - **Pack with p90, not p50,** when predictions vary a lot from run to run.
+   - **Fairness across projects:** a weight or quota per project before LPT ranking.
+   - **Choose the shard count automatically** from the predicted total and the free slots.
+   - **Consider work-stealing** in place of fixed shards, for suites whose predictions are poor.
+   - **Benchmark on CI hardware** with more trials, so differences can be shown to be significant.
+
+## Close-out (2026-12-10)
+
+At the developer's request ("Watch CI and merge when green and also review evidence and answers to the explain quiz also and mark prd 11 as done", 2026-12-10), Claude did the review steps on their behalf:
+
+- **Evidence review:** the AC table, the commands and the negative tests were re-checked against the code. One claim was corrected before this close-out: the API's `400` for more shards than cases is tested at the planner, not through the API.
+- **Explain-back:** written above by Claude, so the developer's own explain-back is still owed.
+- **Rulings:** N54–N62 are all accepted and closed (`docs/CONFLICT_REGISTER.md`). N57 and N58 were closed at this close-out, since T7 and T6 finished their work.
+- **`python3 tools/progress.py done PRD-11 --evidence docs/evidence/PRD-11.md`:** run after this file was committed. PR #15 merges once its final head passes CI.
