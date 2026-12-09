@@ -1,7 +1,7 @@
 {
   "project": "TestGrid",
   "version": 2,
-  "updated_at": "2026-12-09T20:48:25+00:00",
+  "updated_at": "2026-12-09T21:11:57+00:00",
   "prds": {
     "PRD-00": {
       "title": "Product definition, ADRs and delivery governance",
@@ -507,7 +507,7 @@
         },
         "T7": {
           "label": "Add scheduler/shard UI and benchmark chart if it will not delay core evidence.",
-          "done": false
+          "done": true
         }
       },
       "evidence": null,
