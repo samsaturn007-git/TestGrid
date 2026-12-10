@@ -1,10 +1,10 @@
 # Evidence — PRD-12
 
 **PRD:** `prds/PRD-12-security-and-deploy.md`
-**Branch / commits:** `prd-12/security-obs`, branched from `prd-11/scheduler` (PR #15 still open). Tracker start `1b6f54d`. T1 `fcb6514`, `f53210a`, docs `b207e47`; T2 `72d0344`; T3 `57ff69c`, `3f94a0b`; T4 `e996920`; T5 `84d20eb`; lint fix `1e5658f`; T6 `8edc232`. Task checks `592e5bb`, `c09d135`, `62f5c77`, `7e21270`.
+**Branch / commits:** `prd-12/security-obs`, PR [#16](https://github.com/samsaturn007-git/TestGrid/pull/16) into `main` (PR #15, PRD-11, is merged). Tracker start `1b6f54d`. T1 `fcb6514`, `f53210a`, docs `b207e47`; T2 `72d0344`; T3 `57ff69c`, `3f94a0b`; T4 `e996920`; T5 `84d20eb`; lint fix `1e5658f`; T6 `8edc232`; CI fixes `6e79bc9`, `beb5e55`. Task checks `592e5bb`, `c09d135`, `62f5c77`, `7e21270`, `af27285` (T2).
 **Reviewer:** the developer (repository owner); review pending. `tools/progress.py done` has not been run.
 **Date:** 2026-12-10 (UTC)
-**Outcome:** pass, with one item open: CodeQL has run only as configuration, because it runs in GitHub Actions after a push, and nothing has been pushed. Every AC is checked below against tests that ran and the live stack. Six rulings (N63–N68) and ADR-007 are proposed and await the developer's review.
+**Outcome:** pass. All 9 GitHub checks on PR #16 pass at `beb5e55`, CodeQL included. Every AC is checked below against tests that ran and the live stack. Six rulings (N63–N68) and ADR-007 are proposed and await the developer's review.
 
 **Environment and test types.**
 - Reference machine: Apple M4 (10 cores), 16 GiB, macOS 27.2.1, OrbStack (Docker 29.8.2, VM with 10 CPUs and 7.8 GiB), Node 26.13.1, JDK 21, Playwright 1.65.1.
@@ -24,7 +24,7 @@
 | Criterion | Pass? | Test ID(s) | Proof (file, test and observable behaviour) |
 |---|---|---|---|
 | AC-1 | Yes | SEC-001 | **Tests:**<br>• `ApiTokenApiTest.sec001AnonymousCallsAre401EverywhereButTheSignedContentLink`: every `/api/v1` route, without a token → `401`. Artifact content with no valid signature → `403`.<br>• `EnvTokenSeederTest.sec001EveryEndpointNamesItsScope`, `adminGrantsEveryScopeAndNothingElseDoes`, `theUiTokenCannotManageTokensOrTheScheduler`.<br>• `ApiTokenApiTest`: the quarantine routes give `401` anonymous and `403` with a token that lacks `quarantine:write`.<br>• `SecurityApiTest`: the personal-token lifecycle (a revoked or expired token gives `401`), per-token rate limits (`429` with `Retry-After`), and CORS (a foreign origin's preflight gives `403`).<br>**Live, 2026-12-10:** anonymous `GET /api/v1/runs` → `401` (also through nginx); anonymous artifact content without a signature → `403`; the `ui` token on `PUT /scheduler` → `403` and on `GET /tokens` → `403`. **Demo:** it has no execution endpoint at all (AC-5). |
-| AC-2 | Yes (CodeQL pending a push) | SEC-002, SEC-003 | **Input:** `InputValidationApiTest`, 4 tests over the real port. They cover:<br>• unknown fields on all 8 write endpoints, including `baseUrl`, `playwrightArgs`, `hook`, `callback`, `command` and `secret`;<br>• URL-, path- and code-like suite keys, engines, executors, case keys and token names;<br>• traversal and malformed ids in paths;<br>• a 70 KB body;<br>• a wrong content type.<br>Each is always rejected with a 4xx, and the input is never echoed. The worker refuses any trace-reporter path but its own (`playwright-args.test.ts`).<br>**Secrets:**<br>• gitleaks 8.30.1 over 323 commits: "no leaks found";<br>• `scripts/security-scan.sh` (Trivy 0.77.0, fs plus 5 images): OK, with 35 dated exceptions (`SECURITY.md`); an expired exception fails again (checked);<br>• `pnpm audit --audit-level high`: exit 0.<br>**Canary:** `make scan-canary` PASS (6,516 files scanned, 4 positive controls). **Spans:** `scripts/span-redaction-check.sh` PASS: 239 spans in 121 traces, 10 secret values plus a link signature, 2 positive controls. |
+| AC-2 | Yes | SEC-002, SEC-003 | **Input:** `InputValidationApiTest`, 4 tests over the real port. They cover:<br>• unknown fields on all 8 write endpoints, including `baseUrl`, `playwrightArgs`, `hook`, `callback`, `command` and `secret`;<br>• URL-, path- and code-like suite keys, engines, executors, case keys and token names;<br>• traversal and malformed ids in paths;<br>• a 70 KB body;<br>• a wrong content type.<br>Each is always rejected with a 4xx, and the input is never echoed. The worker refuses any trace-reporter path but its own (`playwright-args.test.ts`).<br>**Secrets:**<br>• gitleaks 8.30.1 over 323 commits: "no leaks found";<br>• `scripts/security-scan.sh` (Trivy 0.77.0, fs plus 5 images): OK, with 35 dated exceptions (`SECURITY.md`); an expired exception fails again (checked);<br>• `pnpm audit --audit-level high`: exit 0;<br>• in CI on PR #16 at `beb5e55`: gitleaks, `pnpm audit` and Trivy (amd64 images), and CodeQL for Java and JavaScript/TypeScript all pass.<br>**Canary:** `make scan-canary` PASS (6,516 files scanned, 4 positive controls). **Spans:** `scripts/span-redaction-check.sh` PASS: 239 spans in 121 traces, 10 secret values plus a link signature, 2 positive controls. |
 | AC-3 | Yes | (FR-3) | `make hardening-check` (`scripts/hardening-check.sh`) reads `docker inspect` for every container, and passes for every one: the 6 default services above, and all 10 with the obs profile (output below). Every container is:<br>• non-root, with `CapDrop ALL` and no capability added, `no-new-privileges`, and a read-only root filesystem;<br>• limited in memory, CPU and pids;<br>• logging to rotated `json-file` (10m × 3);<br>• without the Docker socket, privileged mode, or the host's PID or network namespace.<br>It fails on an unhardened `node` container (self-test). |
 | AC-4 | Yes | OBS-001, OBS-002 | **OBS-001:** trace `2e4486933de994469e70a73e67afad5a` has 20 spans and one root across `testgrid-api`, `testgrid-worker` and `testgrid-playwright`. The chain is `POST /runs` → `dispatch` → `amqp publish` → `amqp consume` → `attempt.execute` → `playwright.run` → 7 `playwright.case` spans, with the API's internal calls as children (`docs/evidence/prd-12/trace-tree.txt`). Trace `e806d281579e483483fb44354ea30c5a` has the same shape: 3 services, depth 7, 20 spans (`docs/evidence/prd-12/prd-12-jaeger-trace.png`). Unit coverage: `TraceContinuityTest` (both modes) and the worker's `PRD-12 FR-5` tests.<br>**OBS-002:** the Grafana dashboard during runs shows live data in every panel: queue wait p50/p95, sessions against the cap, outcomes per minute, attempt duration, outbox, reaper, HTTP RED (`docs/evidence/prd-12/prd-12-grafana-dashboard.png`). Prometheus had every `testgrid_*` series, and the 4 alert rules were `health=ok`. `MetricsApiTest` checks the metrics against the database. |
 | AC-5 | Yes | (FR-7, FR-8) | **Load:** `bench/results/load-2026-12-10/` holds the raw k6 JSON (gzipped), the summaries, `burst-orchestration.json` and `env.json` with host, VM, images and commit. The write-up is `docs/benchmarks/LOAD_BASELINE.md`, and `bash load/run-baseline.sh` reproduces it. A first full run on the same day gave the same API and SSE picture, and its burst measured 45.3 runs/s against 28.6 runs/s; the variance is reported.<br>**Demo:** `pnpm --filter web build:demo` runs `scripts/demo-check.mjs`. It serves `web/dist-demo` from a bare static server and browses 8 pages; the result is "10 requests, all GET to the static host" and `demo-check OK`. `src/demo/demo.test.tsx` shows the demo client never calls `fetch`, and that POST, PUT and DELETE give `405`. Screenshot: `docs/evidence/prd-12/prd-12-demo-run.png`. |
@@ -41,6 +41,16 @@
 | T6 | `8edc232` | The demo build mode; the recording from a separate fresh project; `demo-check`; `docs/DEMO_HOSTING.md`. N68. |
 
 `1e5658f` fixes lint that T4 and T5 introduced. Before those commits I ran Prettier and the worker's ESLint, but not the root `make check`. That was found and fixed before T6.
+
+**What CI on PR #16 found, and the fixes:**
+- **`6e79bc9`, CodeQL's first run.** It reported 16 high-severity results:
+  - seven `java/log-injection`, now logged through `LogSafe.value` (line breaks and control characters stripped, 200 characters; `LogSafeTest`);
+  - three incomplete escapes, fixed;
+  - two check-then-read races in the worker's evidence and manifest reads, now one descriptor, with `O_NOFOLLOW` for evidence;
+  - a file read per request in the demo-shop's page fallback, now read once at startup;
+  - `java/spring-disabled-csrf-protection`, deliberate (ADR-007) and excepted until 2027-03-10 in `scripts/codeql-gate.py` and `SECURITY.md`.
+- **`6e79bc9`, the agent download.** In CI the jar downloaded from Maven Central didn't match its pinned SHA-256, so `make up` failed. The API image now resolves the agent through Maven and checks the same SHA-256.
+- **`beb5e55`, Maven Central throttling.** Central answered one runner with `429 Too Many Requests`, so both Maven steps now retry four times, 30–90 s apart. One more throttled run outlasted even that. A re-run of that one job passed with no code change. If it recurs, the next step is to seed the Docker build from the runner's cached Maven repository.
 
 ## Changed files
 
@@ -181,8 +191,15 @@ bench/test_analyze.py 6/6
 
 ## Skipped or mocked tests
 
-- **CodeQL** has not executed. It runs in `security.yml` in GitHub Actions, and nothing has been pushed. The SARIF gate is unit-checked on synthetic SARIF (one blocking result, one note).
-- **CI on GitHub** (`ci.yml`, `security.yml`, the gate) has not run for this branch, for the same reason. The amd64 image scan may differ from the local arm64 one.
+- **CI on GitHub** has run on PR #16. At `beb5e55` all 9 checks pass:
+  - `check + unit tests`;
+  - `compose up + Chromium smoke and worker e2e`;
+  - `quality gate` (after one re-run for a Maven Central throttle);
+  - `gate scenarios`;
+  - `deploy demo (simulated)`;
+  - `gitleaks`;
+  - `pnpm audit + Trivy`;
+  - `CodeQL (java-kotlin)` and `CodeQL (javascript-typescript)`.
 - **The cloud worker** was built and scanned but not run, because it has no BrowserStack credentials (unchanged since PRD-09).
 - **Mocked tests:** the in-memory OpenTelemetry SDK stands in for the agent in `TraceContinuityTest`; the worker tracing test uses a fake API and a replay CLI; the web demo tests stub `fetch`.
 
