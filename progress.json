@@ -1,7 +1,7 @@
 {
   "project": "TestGrid",
   "version": 2,
-  "updated_at": "2026-12-10T12:30:29+00:00",
+  "updated_at": "2026-12-10T12:46:12+00:00",
   "prds": {
     "PRD-00": {
       "title": "Product definition, ADRs and delivery governance",
@@ -547,7 +547,7 @@
         },
         "T6": {
           "label": "Build static read-only demo from recorded real data with hosting instructions.",
-          "done": false
+          "done": true
         }
       },
       "evidence": null,
