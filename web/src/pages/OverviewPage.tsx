@@ -16,6 +16,7 @@ import { StatusBadge } from '../components/StatusBadge.tsx';
 import { formatAbsolute, formatAgo, formatDuration, useNow } from '../lib/time.ts';
 import { useNewRun } from '../runs/newRunContext.ts';
 import { Page } from './Page.tsx';
+import { isDemo } from '../demo/mode.ts';
 
 /**
  * `/` (PRD-05 FR-2): run status counts for the last 24 h, recent runs, workers online. Every
@@ -170,14 +171,16 @@ function NoRunsYet() {
   return (
     <div className="flex flex-col items-start gap-3 text-body text-text-secondary">
       <span>No runs yet. Runs appear here as soon as one is created.</span>
-      <button
-        type="button"
-        className={primaryButton}
-        aria-haspopup="dialog"
-        onClick={() => openNewRun()}
-      >
-        Start a run
-      </button>
+      {isDemo() ? null : (
+        <button
+          type="button"
+          className={primaryButton}
+          aria-haspopup="dialog"
+          onClick={() => openNewRun()}
+        >
+          Start a run
+        </button>
+      )}
     </div>
   );
 }

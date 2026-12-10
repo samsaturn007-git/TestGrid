@@ -1,9 +1,16 @@
-import { useEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
 import { useCapabilities, useCurrentProject } from '../api/queries.ts';
 import { NewRunButton } from '../runs/NewRunButton.tsx';
 import { NewRunProvider } from '../runs/NewRunProvider.tsx';
 import { ThemeToggle } from './ThemeToggle.tsx';
+import { isDemo } from '../demo/mode.ts';
+
+// PRD-12 FR-8: only the static demo build loads the banner (and the recording's date with it).
+const DemoBanner =
+  import.meta.env.VITE_TESTGRID_DEMO === '1'
+    ? lazy(() => import('../demo/DemoBanner.tsx').then((m) => ({ default: m.DemoBanner })))
+    : null;
 
 const NAV_ICONS = {
   overview: 'M2.5 2.5h4.5v4.5H2.5zM9 2.5h4.5v4.5H9zM2.5 9h4.5v4.5H2.5zM9 9h4.5v4.5H9z',
@@ -123,6 +130,11 @@ export function AppShell() {
         </nav>
 
         <div className="flex min-w-0 flex-1 flex-col">
+          {DemoBanner && isDemo() ? (
+            <Suspense fallback={null}>
+              <DemoBanner />
+            </Suspense>
+          ) : null}
           <header className="flex min-h-14 flex-wrap items-center gap-3 border-b border-hairline-soft px-6 py-2">
             {project ? (
               <span className="flex items-center gap-2 text-body">

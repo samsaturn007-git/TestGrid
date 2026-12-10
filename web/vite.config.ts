@@ -22,8 +22,11 @@ function devToken(): Plugin {
   };
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [react(), tailwindcss(), devToken()],
+  // PRD-12 FR-8: `vite build --mode demo` (web/.env.demo sets VITE_TESTGRID_DEMO=1) builds the
+  // static read-only demo into dist-demo with relative paths, for any static host.
+  ...(mode === 'demo' ? { base: './', build: { outDir: 'dist-demo', emptyOutDir: true } } : {}),
   server: {
     host: '127.0.0.1',
     port: 5173,
@@ -36,4 +39,4 @@ export default defineConfig({
     setupFiles: ['src/test/setup.ts'],
     restoreMocks: true,
   },
-});
+}));

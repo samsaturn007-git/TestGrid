@@ -15,6 +15,9 @@ COPY docs/design/tokens.css docs/design/tokens.json docs/design/
 COPY packages/contracts/ packages/contracts/
 # PRD-11 FR-8: the benchmark page is computed from the committed raw CSV.
 COPY bench/results/2026-12-09/runs.csv bench/results/2026-12-09/
+# PRD-12 FR-8: the demo's recording. The client imports it only inside the build-time demo check,
+# so this dashboard build resolves it and leaves it out of the bundle.
+COPY demo-data/ demo-data/
 COPY web/ web/
 RUN pnpm --filter web build
 

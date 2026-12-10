@@ -60,3 +60,4 @@ progress.json.tmp
 bench/.venv/
 __pycache__/
 .scan/
+dist-demo/

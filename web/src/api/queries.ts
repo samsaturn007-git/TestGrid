@@ -68,8 +68,7 @@ export const queryKeys = {
   runTimeline: (runId: string) => ['runs', 'detail', runId, 'timeline'] as const,
   chaosReports: ['chaos', 'reports'] as const,
   chaosReport: (id: string) => ['chaos', 'reports', id] as const,
-  runExternalSessions: (runId: string) =>
-    ['runs', 'detail', runId, 'external-sessions'] as const,
+  runExternalSessions: (runId: string) => ['runs', 'detail', runId, 'external-sessions'] as const,
   artifactLink: (artifactId: string) => ['artifacts', artifactId, 'link'] as const,
   artifactText: (artifactId: string) => ['artifacts', artifactId, 'text'] as const,
   runCounts: (projectId: string, hours: number) => ['run-counts', projectId, hours] as const,

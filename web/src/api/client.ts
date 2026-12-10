@@ -37,6 +37,17 @@ async function send(
   path: string,
   init: RequestInit,
 ): Promise<{ response: Response; body: unknown }> {
+  // PRD-12 FR-8: the static demo answers from its recorded snapshot and never calls fetch: it has
+  // no backend and no execution endpoint. Written inline so that every other build drops this
+  // branch, and the snapshot with it.
+  if (import.meta.env.VITE_TESTGRID_DEMO === '1') {
+    const { demoAnswer } = await import('../demo/snapshot.ts');
+    const answer = demoAnswer(init.method ?? 'GET', path);
+    if (answer.status >= 400) {
+      throw new ApiError(answer.status, isProblem(answer.body) ? answer.body : null);
+    }
+    return { response: new Response(null, { status: answer.status }), body: answer.body };
+  }
   let response: Response;
   try {
     response = await fetch(API_BASE + path, {

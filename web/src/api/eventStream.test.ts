@@ -26,14 +26,16 @@ afterEach(() => {
 
 describe('AuthEventSource', () => {
   it('sends the bearer token and parses named events with ids, split across chunks', async () => {
-    const fetchMock = vi.fn().mockResolvedValueOnce(
-      sse([
-        ': comment\n',
-        'retry: 50\nid: 7\nevent: TARGET_CLAIMED\nda',
-        'ta: {"a":1}\n\n',
-        'id: 8\r\nevent: RESYNC\r\ndata: {}\r\n\r\n',
-      ]),
-    );
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        sse([
+          ': comment\n',
+          'retry: 50\nid: 7\nevent: TARGET_CLAIMED\nda',
+          'ta: {"a":1}\n\n',
+          'id: 8\r\nevent: RESYNC\r\ndata: {}\r\n\r\n',
+        ]),
+      );
     fetchMock.mockReturnValue(new Promise(() => {}));
     vi.stubGlobal('fetch', fetchMock);
     const es = new AuthEventSource('/api/v1/runs/r/events', () => ({ Authorization: 'Bearer t' }));

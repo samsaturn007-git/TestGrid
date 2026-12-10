@@ -20,6 +20,7 @@ import {
   type RunFilters,
 } from '../runs/runFilters.ts';
 import { Page } from './Page.tsx';
+import { isDemo } from '../demo/mode.ts';
 
 const selectClass =
   'h-[34px] rounded-chip border border-hairline-strong bg-raised px-2.5 text-body text-text';
@@ -115,14 +116,16 @@ function NoRunsYet() {
     <EmptyState title="No runs yet">
       <div className="flex flex-col items-start gap-3">
         <span>Runs appear here as soon as one is created. Start one from a registered suite.</span>
-        <button
-          type="button"
-          className={primaryButton}
-          aria-haspopup="dialog"
-          onClick={() => openNewRun()}
-        >
-          Start a run
-        </button>
+        {isDemo() ? null : (
+          <button
+            type="button"
+            className={primaryButton}
+            aria-haspopup="dialog"
+            onClick={() => openNewRun()}
+          >
+            Start a run
+          </button>
+        )}
       </div>
     </EmptyState>
   );

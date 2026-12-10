@@ -7,6 +7,7 @@ import { primaryButton, secondaryButton } from '../components/buttons.ts';
 import { ErrorState, LoadingState } from '../components/States.tsx';
 import { formatAbsolute } from '../lib/time.ts';
 import { Page } from '../pages/Page.tsx';
+import { isDemo } from '../demo/mode.ts';
 
 const TARGETS = ['local:chromium', 'local:firefox', 'local:webkit'] as const;
 const AUTO_MODES: AutoMode[] = ['OFF', 'SUGGEST', 'AUTO'];
@@ -80,7 +81,7 @@ function PolicyView({ view, projectId }: { view: QualityPolicyView; projectId: s
           </p>
         ) : null}
         <Rules view={view} />
-        {view.active ? (
+        {view.active && !isDemo() ? (
           // Keyed by version: after a save the form starts again from the new version.
           <EditForm key={view.version} view={view} projectId={projectId} onSaved={setSaved} />
         ) : null}
