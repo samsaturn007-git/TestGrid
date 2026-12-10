@@ -1,0 +1,31 @@
+{
+    "runs": 300,
+    "finished": 300,
+    "statuses": {
+        "PASSED": 300
+    },
+    "attempts": 300,
+    "makespan_s": 10.488,
+    "throughput_runs_per_s": 28.61,
+    "queue_wait_ms": {
+        "p50": 4945.1,
+        "p95": 9353.6,
+        "p99": 9740.4,
+        "max": 9834.1
+    },
+    "claim_to_finish_ms": {
+        "p50": 5.0,
+        "p95": 20.2,
+        "p99": 61.9,
+        "max": 86.4
+    },
+    "queued_to_finished_ms": {
+        "p50": 4950.0,
+        "p95": 9358.3,
+        "p99": 9744.7,
+        "max": 9838.5
+    },
+    "global_max_sessions": 3,
+    "noop_workers": 2,
+    "slots_per_worker": 2
+}

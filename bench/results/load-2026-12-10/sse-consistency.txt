@@ -1,0 +1,2 @@
+subscribers reporting: 100; distinct event-id tails: 1 ['43504,43505,43506']
+events per subscriber: min 11 max 11
