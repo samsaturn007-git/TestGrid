@@ -58,6 +58,9 @@ const Env = z.object({
   TESTGRID_CANARY_SECRET: z
     .union([z.literal(''), z.string().regex(/^[A-Za-z0-9._-]{16,128}$/)])
     .default(''),
+  // PRD-12 FR-7: `noop` completes every claim without a browser (orchestration throughput); local
+  // profile only, never on a cloud worker.
+  TESTGRID_WORKER_TEST_MODE: z.enum(['', 'noop']).default(''),
   TESTGRID_RECONNECT_MAX_MS: z.coerce.number().int().min(100).default(30_000),
   TESTGRID_SHUTDOWN_GRACE_MS: z.coerce.number().int().min(0).default(20_000),
 });
@@ -84,6 +87,8 @@ export interface WorkerConfig {
   canary: string | null;
   /** PRD-09: a cloud worker consumes tg.targets.browserstack and runs the BrowserStack executor. */
   cloud: boolean;
+  /** PRD-12 FR-7: `noop` runs no browser and reports every case PASSED; null normally. */
+  testMode: 'noop' | null;
   /** From the environment only; null when not a cloud worker or not both set. Never logged. */
   browserstack: { username: string; accessKey: string } | null;
 }
@@ -123,6 +128,11 @@ export function loadConfig(env: NodeJS.ProcessEnv): WorkerConfig {
     throw new Error('TESTGRID_API_URL must be a bare origin');
   }
   const cloud = e.TESTGRID_WORKER_CLOUD === 'browserstack';
+  if (e.TESTGRID_WORKER_TEST_MODE !== '' && (!local || cloud)) {
+    throw new Error(
+      'TESTGRID_WORKER_TEST_MODE is only honoured with TESTGRID_PROFILE=local on a local worker',
+    );
+  }
   if (cloud && e.TESTGRID_WORKER_SLOTS !== 1) {
     // One BrowserStack Local tunnel per worker: one cloud attempt at a time.
     throw new Error('TESTGRID_WORKER_SLOTS must be 1 for a cloud worker');
@@ -161,6 +171,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): WorkerConfig {
     shutdownGraceMs: e.TESTGRID_SHUTDOWN_GRACE_MS,
     canary: e.TESTGRID_CANARY_SECRET === '' ? null : e.TESTGRID_CANARY_SECRET,
     cloud,
+    testMode: e.TESTGRID_WORKER_TEST_MODE === 'noop' ? 'noop' : null,
     browserstack:
       cloud && e.BROWSERSTACK_USERNAME && e.BROWSERSTACK_ACCESS_KEY
         ? { username: e.BROWSERSTACK_USERNAME, accessKey: e.BROWSERSTACK_ACCESS_KEY }

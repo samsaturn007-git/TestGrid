@@ -1,6 +1,7 @@
 package dev.testgrid.api.run;
 
 import dev.testgrid.api.artifact.ArtifactView;
+import dev.testgrid.api.common.Tracing;
 import dev.testgrid.api.domain.AttemptStatus;
 import dev.testgrid.api.domain.CaseStatus;
 import dev.testgrid.api.domain.Engine;
@@ -115,9 +116,9 @@ public class RunRepository {
             """
             INSERT INTO runs (project_id, suite_id, status, trigger, fixture_mode, fixture_seed,
                               commit_sha, branch, ci_ref, idempotency_key, request_hash,
-                              sharding_mode, shard_count, parent_run_id)
+                              sharding_mode, shard_count, parent_run_id, traceparent)
             VALUES (:p, :suite, 'QUEUED', :trigger, :mode, :seed, :sha, :branch, :ciRef,
-                    :key, :hash, :sharding, :shards, :parent)
+                    :key, :hash, :sharding, :shards, :parent, :tp)
             ON CONFLICT (project_id, idempotency_key) DO NOTHING
             RETURNING id
             """)
@@ -134,6 +135,8 @@ public class RunRepository {
         .param("sharding", run.sharding().mode().name())
         .param("shards", run.sharding().shards())
         .param("parent", run.parentRunId())
+        // PRD-12 FR-5: the creating request's span, so dispatch continues the same trace.
+        .param("tp", Tracing.currentTraceparent())
         .query(UUID.class)
         .optional();
   }

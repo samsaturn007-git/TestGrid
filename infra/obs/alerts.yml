@@ -1,0 +1,38 @@
+# PRD-12 FR-5 (ARCHITECTURE §8): example alert rules, evaluated by Prometheus and shown on its
+# Alerts page. There is no Alertmanager, so nothing pages anyone. Thresholds suit the local stack.
+groups:
+  - name: testgrid
+    rules:
+      - alert: TestgridOutboxLag
+        expr: testgrid_outbox_oldest_age_seconds > 30
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: An outbox row has waited more than 30 s to be published
+          description: >-
+            The broker may be down or refusing publishes. See docs/RUNBOOK.md §2 and
+            `make stuck-runs`.
+      - alert: TestgridDeadLetters
+        expr: testgrid_dlq_depth > 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: Messages are waiting in tg.targets.dead
+          description: Inspect them with `make dlq`; replay with `make dlq-replay` (docs/RUNBOOK.md §4).
+      - alert: TestgridSessionsAboveCap
+        expr: testgrid_active_sessions > testgrid_session_cap
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: More browser sessions are active than the global cap allows
+          description: The cap is enforced under a lock (Q-001), so this means a bug or a manual change.
+      - alert: TestgridApiDown
+        expr: up{job="testgrid-api"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: Prometheus can't scrape the API's metrics

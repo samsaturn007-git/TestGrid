@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import type { Completion } from './attempt.ts';
 import { Claim } from './claim.ts';
+import { activeTraceparent } from './telemetry.ts';
 
 // Client for the internal worker API (contracts §7). Every call carries the service token
 // and a W3C traceparent, so API log lines for one attempt share the worker's traceId.
@@ -91,7 +92,9 @@ export class WorkerApiClient {
       method: 'POST',
       headers: {
         authorization: `Bearer ${this.#token}`,
-        traceparent: `00-${traceId}-${randomBytes(8).toString('hex')}-01`,
+        // PRD-12: the active span (amqp consume, attempt.execute) when tracing is on, so the
+        // API's server span is its child; otherwise a fresh span ID in the message's trace.
+        traceparent: activeTraceparent() ?? `00-${traceId}-${randomBytes(8).toString('hex')}-01`,
         ...headers,
       },
       body,

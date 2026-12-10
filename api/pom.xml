@@ -73,6 +73,13 @@
 			<groupId>io.opentelemetry</groupId>
 			<artifactId>opentelemetry-api</artifactId>
 		</dependency>
+		<dependency>
+			<!-- PRD-12: an in-memory SDK to check the manual spans (Tracing) in tests; version from
+			     the Boot BOM's opentelemetry-bom. -->
+			<groupId>io.opentelemetry</groupId>
+			<artifactId>opentelemetry-sdk-testing</artifactId>
+			<scope>test</scope>
+		</dependency>
 		<!-- PRD-12 FR-2: per-token rate limits. -->
 		<dependency>
 			<groupId>com.bucket4j</groupId>

@@ -1,0 +1,10 @@
+# PRD-12 FR-5: loads the committed dashboards from /var/lib/grafana/dashboards (read-only mount).
+apiVersion: 1
+providers:
+  - name: testgrid
+    folder: TestGrid
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    options:
+      path: /var/lib/grafana/dashboards

@@ -8,9 +8,11 @@ import { DEFAULT_WORKER_ROOT, loadManifest, loadProfiles } from './manifest.ts';
 import { BrowserStackExecutor } from './browserstack/executor.ts';
 import { BrowserStackRestClient } from './browserstack/rest-client.ts';
 import { LocalPlaywrightExecutor } from './local-executor.ts';
+import { NoopExecutor } from './noop-executor.ts';
 import type { Executor } from './executor.ts';
 import { secretsFromEnv } from './redact.ts';
 import { WorkerRegistration } from './registration.ts';
+import { initTelemetry, shutdownTelemetry } from './telemetry.ts';
 import { handleDelivery } from './worker.ts';
 import type { FaultPoint } from './worker.ts';
 
@@ -19,6 +21,12 @@ const config = loadConfig(process.env);
 // (the AC-4 canary included) are masked in logs, error text and the uploaded log tail.
 const secrets = [...new Set([config.token, config.amqp.password, ...secretsFromEnv(process.env)])];
 const log = createLogger(secrets, { workerId: config.workerId });
+// PRD-12 FR-5: spans are exported only in the obs profile (OTEL_EXPORTER_OTLP_ENDPOINT set).
+const tracing = initTelemetry({
+  env: process.env,
+  serviceName: 'testgrid-worker',
+  attributes: { 'service.instance.id': config.workerId },
+});
 const suites = loadManifest();
 const profiles = loadProfiles();
 log.info(
@@ -27,6 +35,8 @@ log.info(
     api: config.apiUrl,
     broker: `${config.amqp.hostname}:${config.amqp.port}`,
     engines: config.engines,
+    tracing,
+    testMode: config.testMode,
     cloud: config.cloud ? { profiles: profiles.map((p) => p.profileKey) } : false,
     slots: config.slots,
   },
@@ -79,7 +89,10 @@ const attemptDeps = {
   browserLaunchFault: config.browserLaunchFault,
 };
 // PRD-09 FR-2: the local executor always; the BrowserStack one only on a cloud worker.
-const executors: Executor[] = [new LocalPlaywrightExecutor(attemptDeps)];
+// PRD-12 FR-7: in noop test mode (local profile only) no browser runs at all.
+const executors: Executor[] = [
+  config.testMode === 'noop' ? new NoopExecutor() : new LocalPlaywrightExecutor(attemptDeps),
+];
 if (config.cloud) {
   executors.push(
     new BrowserStackExecutor({
@@ -145,4 +158,5 @@ if (await registration.start()) {
   });
 }
 registration.stop();
+await shutdownTelemetry();
 log.info('worker exited cleanly');

@@ -26,7 +26,7 @@ What the system promises when things fail, the timings behind those promises, an
 - **Strict FIFO.** Retries wait out their backoff; a message parked in the retry queue or in a busy worker's prefetch comes back later than younger targets.
 - **Dispatch latency.** At least one dispatcher tick (250 ms) plus publish; measured, not promised (evidence).
 - **Precise worker liveness.** A worker becomes `LOST` only after 3 × lease TTL (90 s) of silence; a drained worker that exited shows `DRAINING` until then. Claims and leases don't depend on the registry.
-- **Alerts.** The `testgrid_dlq_depth` metric and its alert arrive with PRD-12; until then use `make dlq` and `make stuck-runs`.
+- **Alerts.** From PRD-12, `make up PROFILE=obs` evaluates example rules in Prometheus (outbox lag, dead letters, sessions above the cap, API down; `infra/obs/alerts.yml`), shown on its Alerts page; nothing pages anyone (docs/OPERATIONS.md §3). `make dlq` and `make stuck-runs` still answer what to do.
 - **Dead-lettering is at-most-once.** If the broker fails at the exact moment it moves a message to `tg.targets.dead` or back from the retry queue, the message can be lost; the dispatch timeout recovers the target (CONFLICT_REGISTER N17).
 
 ## 2. Timing defaults

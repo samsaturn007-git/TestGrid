@@ -145,3 +145,32 @@ describe('PRD-09 cloud worker config (ADR-006)', () => {
     assert.equal(c.browserstack, null);
   });
 });
+
+describe('PRD-12 FR-7: the noop test mode', () => {
+  it('is off by default and refused outside the local profile or on a cloud worker', () => {
+    assert.equal(loadConfig(base).testMode, null);
+    assert.throws(
+      () => loadConfig({ ...base, TESTGRID_WORKER_TEST_MODE: 'noop' }),
+      /only honoured with TESTGRID_PROFILE=local/,
+    );
+    assert.throws(
+      () =>
+        loadConfig({
+          ...base,
+          TESTGRID_WORKER_TEST_MODE: 'noop',
+          TESTGRID_PROFILE: 'local',
+          TESTGRID_WORKER_CLOUD: 'browserstack',
+          TESTGRID_WORKER_ENGINES: '',
+        }),
+      /only honoured/,
+    );
+    assert.throws(() =>
+      loadConfig({ ...base, TESTGRID_WORKER_TEST_MODE: 'shell', TESTGRID_PROFILE: 'local' }),
+    );
+    assert.equal(
+      loadConfig({ ...base, TESTGRID_WORKER_TEST_MODE: 'noop', TESTGRID_PROFILE: 'local' })
+        .testMode,
+      'noop',
+    );
+  });
+});

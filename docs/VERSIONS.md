@@ -148,6 +148,15 @@ Images for tools run from Docker are pinned by digest as well as tag (`tag@sha25
 | gitleaks | **v8.30.1** `zricethezav/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f` (also `/opt/homebrew/bin/gitleaks` 8.30.1 locally) | git history scan |
 | CodeQL action | **v4.39.6** = commit `819595899d1cfe1cc8699600736abce75d59edb3` (the annotated tag `ffc7fcb…` dereferenced) | `upload: never`, gated by `scripts/codeql-gate.py` |
 | OWASP dependency-check | **not used** (13.0.0 is the newest) | needs an NVD API key, which would be a CI secret (N66) |
+| OpenTelemetry Java agent | **2.34.0** (`io.opentelemetry.javaagent:opentelemetry-javaagent`, Maven Central), sha256 `da44154cea128257779c8a782b9651fd7c0c6aa177cd3810f9a867ac8509555d` (sha1 `38e1d452…` matches Maven Central's), 26,570,962 bytes | `ADD --checksum` in `api/Dockerfile`; bundles OpenTelemetry Java 1.68.0, while the app compiles against `opentelemetry-api` 1.62.0 from the Boot BOM (the agent bridges older API versions) |
+| `opentelemetry-api`, `opentelemetry-sdk-testing` (API) | **1.62.0** (Boot 4.1.2 BOM's `opentelemetry-bom`) | manual spans (`Tracing`); in-memory SDK for tests only |
+| OpenTelemetry JS (worker) | `@opentelemetry/api` **1.10.0**; `sdk-trace`, `core`, `resources`, `context-async-hooks` **3.1.2**; `exporter-trace-otlp-http` **0.302.0** (npm `latest` 2026-12-10, exact pins) | not `sdk-node`, which bundles gRPC and exporters the worker doesn't use |
+| OpenTelemetry Collector | **0.166.0** `otel/opentelemetry-collector-contrib@sha256:3e18fe04181de50bdd72e23ad4a4d6214b54351e63d496f1c58127cc4541ad7f` | obs profile; contrib for the `filter` and `transform` processors |
+| Jaeger | **2.23.0** `jaegertracing/jaeger@sha256:3823829974ccfc2485d2e48b165579091f32295022ae80ca49704e2f4834116e` | obs profile; searches answer on `/api/v3` only (v1 search is 404) |
+| Prometheus | **v3.16.0** `prom/prometheus@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06` | obs profile |
+| Grafana | **13.4** `grafana/grafana@sha256:0dcf4655bb133fe9f477dadc16c89b28d3da234b4598221ea693c391ac0d68b2` | obs profile; on 2026-12-10 Docker Hub listed `13.4` and `13.4.0-slim` but no plain `13.4.0`, so the minor tag is pinned by digest |
+| Micrometer Prometheus registry | Boot 4.1.2 BOM (`micrometer-registry-prometheus`) | `/actuator/prometheus` on the management port |
+| k6 | **2.4.0** `grafana/k6@sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276` | T5 load baseline, run from Docker (not installed locally) |
 
 ## 2. Development machine (measured 2026-11-19)
 
@@ -205,7 +214,7 @@ Planning limits, enforced as `mem_limit` / `cpus` in Compose from PRD-01 and har
 | `demo-shop` | 256 MiB, 0.5 CPU, `pids_limit: 128` | Express API + static SPA |
 | `rabbitmq` (PRD-04+) | 512 MiB, 1 CPU, `pids_limit: 512` | quorum queues, low message volume |
 | each `worker` | 1.5 GiB, 1.5 CPU, `pids_limit: 512` | one browser context at a time per slot; Chromium alone needs ~300–500 MiB under load (to be measured) |
-| observability profile (PRD-12) | 1.5 GiB total | collector, Prometheus, Grafana, Jaeger; run only on demand |
+| observability profile (PRD-12) | 1.5 GiB total: collector 256 MiB, Jaeger 512 MiB, Prometheus 384 MiB, Grafana 384 MiB | run only on demand (`make up PROFILE=obs`) |
 | **Default worker count** | **2** (hard maximum 3) | PRD-00 requires ≤ 3; 2 × 1.5 GiB fits the VM budget with the core services |
 | **Browser concurrency cap** (`global_max_sessions`) | **3** | matches PRD-04 Q-001 (cap 3); with 2 workers this means one worker may run 2 slots |
 | Worker slots | 1 by default, 2 allowed only when `global_max_sessions` permits | keeps per-container memory predictable |

@@ -102,6 +102,9 @@ services:
       TESTGRID_WEB_ORIGINS: http://127.0.0.1:${WEB_PORT:-3000},http://localhost:${WEB_PORT:-3000}
       TESTGRID_RATE_LIMIT_RUNS_PER_MINUTE: ${TESTGRID_RATE_LIMIT_RUNS_PER_MINUTE:-60}
       TESTGRID_RATE_LIMIT_QUARANTINES_PER_MINUTE: ${TESTGRID_RATE_LIMIT_QUARANTINES_PER_MINUTE:-10}
+      # PRD-05 SSE limits; load/run-baseline.sh raises the cap and shortens the stream lifetime.
+      TESTGRID_SSE_MAX_STREAMS: ${TESTGRID_SSE_MAX_STREAMS:-100}
+      TESTGRID_SSE_TIMEOUT_MS: ${TESTGRID_SSE_TIMEOUT_MS:-1800000}
       # PRD-04 outbox publisher and topology.
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_USER: ${RABBITMQ_USER:-testgrid}
@@ -128,6 +131,21 @@ services:
       # Budget guard (CONFLICT_REGISTER N45): sessions per run (1..3) and per UTC day (0..500).
       BROWSERSTACK_MAX_SESSIONS_PER_RUN: ${BROWSERSTACK_MAX_SESSIONS_PER_RUN:-2}
       BROWSERSTACK_MAX_SESSIONS_PER_DAY: ${BROWSERSTACK_MAX_SESSIONS_PER_DAY:-4}
+      # PRD-12 FR-5: the OpenTelemetry Java agent is in the image but off unless `make up
+      # PROFILE=obs` sets TESTGRID_OBS=true. Spring scheduling, JDBC and RabbitMQ auto-spans are
+      # off: the dispatch loops would flood Jaeger with root spans, and the outbox hop is traced
+      # by hand (dispatch, amqp publish) so it stays in the request's trace.
+      OTEL_JAVAAGENT_ENABLED: ${TESTGRID_OBS:-false}
+      OTEL_SERVICE_NAME: testgrid-api
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_METRICS_EXPORTER: none
+      OTEL_LOGS_EXPORTER: none
+      OTEL_INSTRUMENTATION_SPRING_SCHEDULING_ENABLED: 'false'
+      OTEL_INSTRUMENTATION_JDBC_ENABLED: 'false'
+      OTEL_INSTRUMENTATION_JDBC_DATASOURCE_ENABLED: 'false'
+      OTEL_INSTRUMENTATION_RABBITMQ_ENABLED: 'false'
+      OTEL_INSTRUMENTATION_SPRING_RABBIT_ENABLED: 'false'
     volumes:
       # The artifact store (ADR-005). Only the API mounts it; workers upload through the internal
       # API under their lease, and browsers download through the API (PRD-12 FR-3).
@@ -231,6 +249,8 @@ services:
       # PRD-04 Verification fault points (scripts/crash-check.sh). Its own variable, so arming the
       # worker never arms the API; refused unless TESTGRID_PROFILE=local.
       TG_FAULT: ${TG_FAULT_WORKER:-}
+      # PRD-12 FR-7: `noop` completes claims without a browser (load baseline); local profile only.
+      TESTGRID_WORKER_TEST_MODE: ${TESTGRID_WORKER_TEST_MODE:-}
       TESTGRID_PROFILE: ${TESTGRID_PROFILE:-}
       # PRD-10 chaos gate (N46): empty or "enabled"; refused outside the local profile.
       TESTGRID_CHAOS: ${TESTGRID_CHAOS:-}
@@ -238,6 +258,9 @@ services:
       TESTGRID_CANARY_SECRET: ${TESTGRID_CANARY_SECRET:-}
       # The allowlisted origin behind the manifest's baseUrlRef DEMO_SHOP_INTERNAL.
       DEMO_SHOP_INTERNAL: http://demo-shop:4173
+      # PRD-12 FR-5: empty (no spans) unless `make up PROFILE=obs` points it at the collector.
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${TESTGRID_OTLP_ENDPOINT:-}
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/json
     depends_on:
       api:
         condition: service_healthy
@@ -316,12 +339,103 @@ services:
     cpus: 1.0
     pids_limit: 256
 
+  # PRD-12 FR-5: the opt-in observability stack (`make up PROFILE=obs`, about 1.5 GiB). Hardened
+  # like the rest; UIs on 127.0.0.1 only: Jaeger 16686, Prometheus 9090, Grafana 3001.
+  otel-collector:
+    profiles: [obs]
+    image: otel/opentelemetry-collector-contrib:0.166.0@sha256:3e18fe04181de50bdd72e23ad4a4d6214b54351e63d496f1c58127cc4541ad7f
+    command: ['--config=/etc/otelcol/config.yaml']
+    volumes:
+      - ../obs/otel-collector.yaml:/etc/otelcol/config.yaml:ro
+    <<: *hardening
+    tmpfs: [/tmp]
+    # internal: the API and workers send spans here. obs: on to Jaeger.
+    networks: [internal, obs]
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 128
+
+  jaeger:
+    profiles: [obs]
+    image: jaegertracing/jaeger:2.23.0@sha256:3823829974ccfc2485d2e48b165579091f32295022ae80ca49704e2f4834116e
+    # The default all-in-one configuration: OTLP in, in-memory storage, the UI on 16686.
+    <<: *hardening
+    tmpfs: [/tmp]
+    ports:
+      - '127.0.0.1:${JAEGER_PORT:-16686}:16686'
+    networks: [obs]
+    mem_limit: 512m
+    cpus: 0.5
+    pids_limit: 128
+
+  prometheus:
+    profiles: [obs]
+    image: prom/prometheus:v3.16.0@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=2d
+    volumes:
+      - ../obs/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ../obs/alerts.yml:/etc/prometheus/alerts.yml:ro
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:9090/-/ready']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    <<: *hardening
+    # The time series live in memory-backed storage and go with the container (2 days at most).
+    tmpfs:
+      - /tmp
+      - /prometheus:uid=65534,gid=65534,mode=0755
+    ports:
+      - '127.0.0.1:${PROMETHEUS_PORT:-9090}:9090'
+    # internal: scrapes api:8082 (the management port, never published).
+    networks: [internal, obs]
+    mem_limit: 384m
+    cpus: 0.5
+    pids_limit: 128
+
+  grafana:
+    profiles: [obs]
+    image: grafana/grafana:13.4@sha256:0dcf4655bb133fe9f477dadc16c89b28d3da234b4598221ea693c391ac0d68b2
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD in .env (make env adds it)}
+      # Local viewing without a login; editing needs the admin password.
+      GF_AUTH_ANONYMOUS_ENABLED: 'true'
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_ANALYTICS_REPORTING_ENABLED: 'false'
+      GF_ANALYTICS_CHECK_FOR_UPDATES: 'false'
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: 'false'
+      GF_NEWS_NEWS_FEED_ENABLED: 'false'
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/testgrid.json
+    volumes:
+      - ../obs/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ../obs/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:3000/api/health']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    <<: *hardening
+    tmpfs:
+      - /tmp
+      - /var/lib/grafana:uid=472,gid=0,mode=0770
+    ports:
+      - '127.0.0.1:${GRAFANA_PORT:-3001}:3000'
+    networks: [obs]
+    mem_limit: 384m
+    cpus: 0.5
+    pids_limit: 256
+
 networks:
   edge: {}
   internal:
     internal: true
   # Outbound internet for worker-cloud only (PRD-09). No service publishes a port on it.
   cloud-egress: {}
+  # PRD-12: the obs profile's UIs and the collector → Jaeger hop.
+  obs: {}
 
 volumes:
   pgdata: {}

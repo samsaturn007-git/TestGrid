@@ -69,3 +69,92 @@ It checks what Docker applied, not what the YAML says. Point it at another Compo
   - Spring Boot's generated default password: the auto-configuration that would create it is turned off, because authentication is bearer tokens only (ADR-007).
 - **Artifacts** expire after `TESTGRID_ARTIFACT_RETENTION` (7 days by default). They are purged hourly.
 - **Database rows** (runs, events, audit) are kept. Pruning them is out of scope for the local stack.
+
+## 3. Observability: `make up PROFILE=obs` (FR-5)
+
+The profile adds four services, about 1.5 GiB in all. Each is hardened like the rest (§1) and has its UI on loopback only:
+
+| Service | Image (pinned by digest) | Where |
+|---|---|---|
+| OpenTelemetry Collector | `otel/opentelemetry-collector-contrib:0.166.0` | internal only, OTLP/HTTP on 4318 |
+| Jaeger | `jaegertracing/jaeger:2.23.0` (in-memory storage) | http://127.0.0.1:16686 |
+| Prometheus | `prom/prometheus:v3.16.0` (2-day tmpfs storage) | http://127.0.0.1:9090 |
+| Grafana | `grafana/grafana:13.4` (anonymous Viewer; admin password `GRAFANA_ADMIN_PASSWORD`) | http://127.0.0.1:3001, dashboard **TestGrid** |
+
+Run `make up PROFILE=obs` to start it and `make down` to stop everything. Plain `make up` turns tracing off and starts none of these services. The settings that change between the two:
+- `TESTGRID_OBS=true` turns on the API's Java agent (`OTEL_JAVAAGENT_ENABLED`).
+- `TESTGRID_OTLP_ENDPOINT` points the worker's SDK at the collector.
+- `make env` appends any new `.env.example` keys, such as `GRAFANA_ADMIN_PASSWORD`, to an existing `.env`.
+
+**Follow one run.**
+1. Create a run.
+2. Read its trace ID from `runs.traceparent`, from any of its log lines (`traceId`), or from the `traceId` of a problem response.
+3. Open `http://127.0.0.1:16686/trace/<traceId>`.
+
+The trace is one waterfall across `testgrid-api`, `testgrid-worker` and `testgrid-playwright`:
+
+```
+POST /api/v1/projects/{projectId}/runs           testgrid-api (agent)
+└ dispatch                                       testgrid-api (by hand: continues runs.traceparent)
+  └ amqp publish                                 testgrid-api (by hand: sets the AMQP traceparent header)
+    └ amqp consume                               testgrid-worker
+      ├ POST /internal/v1/targets/{id}/claim     testgrid-api
+      └ attempt.execute                          testgrid-worker
+        ├ POST …/start, …/heartbeat, …/artifacts, …/complete   testgrid-api
+        └ playwright.run                         testgrid-worker (passes TRACEPARENT to Playwright)
+          └ playwright.case × each test result   testgrid-playwright (src/otel-reporter.ts)
+```
+
+These are left untraced on purpose (CONFLICT_REGISTER N67):
+- **The agent's JDBC, Spring-scheduling and RabbitMQ instrumentation.** The dispatch loops would flood Jaeger with root spans, and the outbox hop is traced by hand instead.
+- **Noise the collector drops:** `/healthz`, `/readyz`, `/actuator/*` and the worker registry's heartbeats.
+
+**Metrics.**
+- The API serves them on the management port (8082, never published): `/actuator/prometheus` and `/actuator/health`.
+- Prometheus scrapes every 5 s. `TestgridMetrics` reads PostgreSQL every 5 s, so a scrape never touches the database.
+- The full list is in ARCHITECTURE §8. In summary:
+  - queue wait and attempt duration histograms;
+  - attempts by status;
+  - active sessions, the cap, and targets dispatched but not claimed;
+  - unpublished outbox rows and the oldest row's age;
+  - reaper reclaims;
+  - DLQ depth;
+  - SSE clients;
+  - Spring's HTTP RED metrics.
+- Counters start at zero when the API starts.
+
+**Dashboard and alerts.**
+- Grafana's **TestGrid** dashboard is `infra/obs/grafana/dashboards/testgrid.json`. Its data sources are provisioned read-only, and edits in the UI are not saved.
+- Prometheus evaluates `infra/obs/alerts.yml`:
+  - `TestgridOutboxLag`: the oldest unpublished row is over 30 s old.
+  - `TestgridDeadLetters`: the DLQ depth is above 0 for a minute.
+  - `TestgridSessionsAboveCap`
+  - `TestgridApiDown`
+- There is no Alertmanager, so the alerts show on Prometheus's Alerts page and nothing pages anyone.
+- What to do when one fires is in [`RUNBOOK.md`](RUNBOOK.md) §2–4.
+
+**No secrets in spans (SEC-002).**
+- Span attributes are ids, keys and enums only. Error text, stdout and page content never become attributes.
+- As a backstop, the collector deletes these attributes:
+  - authorization, cookie and lease-token headers;
+  - the value of any `sig`, `signature`, `token` or `key` query parameter.
+- `bash scripts/span-redaction-check.sh` makes traffic that carries every secret it can, then searches every span Jaeger holds from the last 15 minutes for them. The traffic is:
+  - a run created with the admin token (the worker then uses the service token and a lease token);
+  - a call with the UI token through nginx;
+  - a call with a wrong bearer token;
+  - a signed artifact download.
+- It has two positive controls, the run's trace and the download's span.
+
+**Screenshots for evidence:** `node scripts/obs-shots.mjs <traceId> <dir>`.
+
+## 4. Health (FR-6)
+
+| Endpoint | Means | Used by |
+|---|---|---|
+| `GET /healthz` (8080) | the process serves; always `UP` | Docker's healthcheck: a database outage must not restart the API |
+| `GET /readyz` (8080) | the database answers, the broker answers, and the artifact store is writable, each within 2 s; else `503` and which one is `DOWN` | operators, drills (D9), load-balancer style checks |
+| `GET /actuator/health/liveness`, `/readiness` (8082) | Spring's probes, without details | Prometheus-side checks, future orchestration |
+
+A `503` from `/readyz` names the failing dependency (`database`, `broker` or `artifactStore`). The fix is:
+- **database or broker:** bring the dependency back. The API recovers on its own (PRD-10 D7–D9).
+- **artifactStore:** check the `artifacts` volume, its owner (uid 1000) and the free space.

@@ -35,6 +35,12 @@ public interface ArtifactStore {
 
   boolean exists(String key) throws IOException;
 
+  /**
+   * PRD-12 FR-6 readiness: throws if the store can't take uploads right now (missing, not a
+   * directory, not writable). Must be cheap and must not create objects.
+   */
+  default void checkWritable() throws IOException {}
+
   /** A stored object as the orphan sweeper sees it. */
   record Entry(String key, Instant lastModified) {}
 

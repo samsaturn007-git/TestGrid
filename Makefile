@@ -11,6 +11,14 @@ export JAVA_HOME := $(BREW_JDK21)
 endif
 
 COMPOSE := docker compose -f infra/compose/compose.yaml --env-file .env
+# PRD-12 FR-5: `make up PROFILE=obs` adds the collector, Jaeger, Prometheus and Grafana, turns on
+# the API's Java agent and points the worker's SDK at the collector. Plain `make up` traces nothing.
+PROFILE ?=
+ifeq ($(PROFILE),obs)
+UP_PROFILES := --profile obs
+export TESTGRID_OBS := true
+export TESTGRID_OTLP_ENDPOINT := http://otel-collector:4318
+endif
 MVNW := cd api && ./mvnw -B -q
 FIXTURE_MODE ?= PASS
 FIXTURE_SEED ?= 42
@@ -25,21 +33,22 @@ help: ## List the available commands
 
 env:
 	@test -f .env || { cp .env.example .env; echo "created .env from .env.example (fake local values)"; }
+	@bash scripts/env-sync.sh
 
 install: ## Install Node dependencies from the lockfile
 	pnpm install --frozen-lockfile
 
-up: env ## Build and start postgres, api, web and demo-shop; wait until healthy
+up: env ## Build and start the stack and wait until healthy (PROFILE=obs adds tracing, metrics and dashboards)
 	@start=$$(date +%s); \
-	$(COMPOSE) up -d --build --wait --wait-timeout 180; \
+	$(COMPOSE) $(UP_PROFILES) up -d --build --wait --wait-timeout 180; \
 	echo "all services healthy in $$(( $$(date +%s) - start ))s"
 	@bash scripts/health.sh
 
-down: ## Stop the environment (keeps the database volume)
-	$(COMPOSE) down --remove-orphans
+down: ## Stop the environment, obs and cloud services included (keeps the database volume)
+	$(COMPOSE) --profile obs --profile cloud down --remove-orphans
 
 reset: env ## Stop, delete volumes and start again from a clean state
-	$(COMPOSE) down --volumes --remove-orphans
+	$(COMPOSE) --profile obs --profile cloud down --volumes --remove-orphans
 	@$(MAKE) --no-print-directory up
 
 logs: ## Follow service logs

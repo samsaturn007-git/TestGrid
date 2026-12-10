@@ -1,0 +1,61 @@
+# PRD-12 FR-5: the OpenTelemetry Collector (contrib 0.166.0) of the `obs` profile. It receives
+# OTLP over HTTP from the API's Java agent and the worker's Node SDK (and Playwright's reporter),
+# scrubs anything secret-shaped from span attributes, and sends the traces to Jaeger.
+# Metrics don't pass through here: Prometheus scrapes the API's /actuator/prometheus directly.
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 200
+    spike_limit_mib: 50
+  # Noise: Docker's health checks, Prometheus scrapes and the worker registry's heartbeats would
+  # be most of the traces. Attempt heartbeats stay: they belong to a run's trace.
+  filter/noise:
+    error_mode: ignore
+    traces:
+      span:
+        - 'attributes["url.path"] == "/healthz"'
+        - 'attributes["url.path"] == "/readyz"'
+        - 'IsMatch(attributes["url.path"], "^/actuator(/.*)?$")'
+        - 'attributes["http.route"] == "/internal/v1/workers/{workerId}/heartbeat"'
+  # Defence in depth for SEC-002: the API and worker never put credentials in attributes, but
+  # an auto-instrumented URL can carry a signed link's signature or a header could be captured.
+  transform/redact:
+    error_mode: ignore
+    trace_statements:
+      - context: span
+        statements:
+          - delete_key(attributes, "http.request.header.authorization")
+          - delete_key(attributes, "http.request.header.cookie")
+          - delete_key(attributes, "http.response.header.set-cookie")
+          - delete_key(attributes, "http.request.header.x-testgrid-lease-token")
+          - replace_pattern(attributes["url.query"], "(sig|signature|token|key)=[^&]*", "$$1=REDACTED")
+          - replace_pattern(attributes["url.full"], "(sig|signature|token|key)=[^&]*", "$$1=REDACTED")
+  batch:
+    timeout: 2s
+
+exporters:
+  otlp/jaeger:
+    endpoint: jaeger:4317
+    tls:
+      insecure: true
+
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+
+service:
+  extensions: [health_check]
+  telemetry:
+    logs:
+      level: warn
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, filter/noise, transform/redact, batch]
+      exporters: [otlp/jaeger]

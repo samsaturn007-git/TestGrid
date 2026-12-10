@@ -2,9 +2,12 @@ package dev.testgrid.api.dispatch;
 
 import dev.testgrid.api.common.LogContext;
 import dev.testgrid.api.common.Traceparent;
+import dev.testgrid.api.common.Tracing;
 import dev.testgrid.api.domain.EventType;
 import dev.testgrid.api.domain.SchedulerPolicy;
 import dev.testgrid.api.internal.AttemptRepository;
+import io.opentelemetry.api.common.Attributes;
+import io.opentelemetry.api.trace.SpanKind;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
@@ -102,9 +105,26 @@ public class Dispatcher {
   }
 
   private Dispatched release(DispatchRepository.Candidate candidate, SchedulerPolicy policy) {
+    // PRD-12 FR-5: continue the trace of the request that created the run (runs.traceparent);
+    // the outbox row stores this dispatch span's traceparent for the publisher.
+    return Tracing.inSpan(
+        "dispatch",
+        SpanKind.INTERNAL,
+        dispatch.runTraceparent(candidate.runId()),
+        Attributes.builder()
+            .put("testgrid.run_id", candidate.runId().toString())
+            .put("testgrid.target_id", candidate.targetId().toString())
+            .put("testgrid.engine", candidate.engine().wireName())
+            .put("testgrid.scheduler.policy", policy.name())
+            .put("testgrid.predicted_ms", candidate.predictedMs())
+            .build(),
+        traceparent -> release(candidate, policy, traceparent));
+  }
+
+  private Dispatched release(
+      DispatchRepository.Candidate candidate, SchedulerPolicy policy, String traceparent) {
     int generation = dispatch.markDispatched(candidate.targetId());
     UUID messageId = UUID.randomUUID();
-    String traceparent = Traceparent.newRoot();
 
     // Contracts §9 message body, stored as the outbox payload and published unchanged.
     Map<String, Object> body = new LinkedHashMap<>();
