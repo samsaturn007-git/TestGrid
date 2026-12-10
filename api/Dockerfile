@@ -9,10 +9,15 @@
 FROM maven:3.9.16-eclipse-temurin-21-noble AS build
 WORKDIR /src/api
 COPY api/pom.xml ./
-# Dependency resolution still uses Maven Central (Maven's own HTTP client, which has
-# its own retries); one bounded outer retry covers a longer outage.
+# Dependency resolution uses Maven Central (Maven's own HTTP client, which has its own retries).
+# Central also throttles busy GitHub runners with 429 (PR #16), so up to four attempts with
+# 30, 60 and 90 s between them ride out a short throttle or outage.
 RUN --mount=type=cache,target=/root/.m2 \
-    mvn -B -q dependency:go-offline || { echo "dependency download failed, retrying in 20s"; sleep 20; mvn -B -q dependency:go-offline; }
+    for i in 1 2 3 4; do \
+      mvn -B -q dependency:go-offline && break; \
+      [ "$i" = 4 ] && exit 1; \
+      echo "Maven Central unavailable (attempt $i of 4), retrying in $((i * 30)) s"; sleep $((i * 30)); \
+    done
 COPY packages/contracts/schema /src/packages/contracts/schema
 COPY api/src src
 # Tests and Spotless run in `make test` / CI; the image build only packages the jar.
@@ -21,11 +26,12 @@ RUN --mount=type=cache,target=/root/.m2 mvn -B -q -DskipTests package
 # resolver retries and checks Maven Central's sha1), then pinned by sha256: on GitHub runners a
 # plain HTTP download of the jar returned other bytes (PR #16), and the pin refused them.
 RUN --mount=type=cache,target=/root/.m2 \
-    { mvn -B -q dependency:copy -Dartifact=io.opentelemetry.javaagent:opentelemetry-javaagent:2.34.0 \
-        -DoutputDirectory=/otel -Dmdep.stripVersion=true \
-      || { echo "agent download failed, retrying in 20s"; sleep 20; \
-           mvn -B -q dependency:copy -Dartifact=io.opentelemetry.javaagent:opentelemetry-javaagent:2.34.0 \
-             -DoutputDirectory=/otel -Dmdep.stripVersion=true; }; } \
+    for i in 1 2 3 4; do \
+      mvn -B -q dependency:copy -Dartifact=io.opentelemetry.javaagent:opentelemetry-javaagent:2.34.0 \
+        -DoutputDirectory=/otel -Dmdep.stripVersion=true && break; \
+      [ "$i" = 4 ] && exit 1; \
+      echo "Maven Central unavailable (attempt $i of 4), retrying in $((i * 30)) s"; sleep $((i * 30)); \
+    done \
  && echo "da44154cea128257779c8a782b9651fd7c0c6aa177cd3810f9a867ac8509555d  /otel/opentelemetry-javaagent.jar" \
     | sha256sum -c -
 
