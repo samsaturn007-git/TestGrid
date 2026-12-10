@@ -52,6 +52,18 @@ jobs:
         run: pnpm audit --audit-level high
       - name: Trivy filesystem (lockfiles, Dockerfiles, secrets)
         run: bash scripts/security-scan.sh fs
+      # PR #16: Maven Central throttles busy runners (429), so the API image build is seeded from
+      # this cached repository instead of downloading (scripts/ci-seed-maven.sh, TESTGRID_M2_SEED).
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: |
+            api/pom.xml
+            api/Dockerfile
+      - name: Seed the Maven repository for the API image build
+        run: bash scripts/ci-seed-maven.sh
       - name: Build every image (including the opt-in cloud worker)
         run: |
           cp .env.example .env

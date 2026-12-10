@@ -9,15 +9,20 @@
 FROM maven:3.9.16-eclipse-temurin-21-noble AS build
 WORKDIR /src/api
 COPY api/pom.xml ./
-# Dependency resolution uses Maven Central (Maven's own HTTP client, which has its own retries).
-# Central also throttles busy GitHub runners with 429 (PR #16), so up to four attempts with
-# 30, 60 and 90 s between them ride out a short throttle or outage.
-RUN --mount=type=cache,target=/root/.m2 \
-    for i in 1 2 3 4; do \
+# Dependencies: first from the seed (the `m2seed` build context: CI's cached ~/.m2/repository,
+# an empty folder locally), offline; only what's missing comes from Maven Central. Central
+# throttles busy GitHub runners with 429 (PR #16), so the network path tries four times, 30, 60
+# and 90 s apart. Maven verifies checksums when it downloads; a seeded artifact was verified when
+# CI's own Maven downloaded it, and the agent jar is checked against its pinned sha256 below.
+RUN --mount=type=bind,from=m2seed,target=/m2seed \
+    --mount=type=cache,target=/root/.m2 \
+    mkdir -p /root/.m2/repository && cp -a /m2seed/. /root/.m2/repository/ \
+ && if mvn -o -B -q dependency:go-offline >/dev/null 2>&1; then echo "dependencies resolved offline (seed or build cache)"; \
+    else for i in 1 2 3 4; do \
       mvn -B -q dependency:go-offline && break; \
       [ "$i" = 4 ] && exit 1; \
       echo "Maven Central unavailable (attempt $i of 4), retrying in $((i * 30)) s"; sleep $((i * 30)); \
-    done
+    done; fi
 COPY packages/contracts/schema /src/packages/contracts/schema
 COPY api/src src
 # Tests and Spotless run in `make test` / CI; the image build only packages the jar.

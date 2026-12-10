@@ -77,6 +77,10 @@ services:
     build:
       context: ../..
       dockerfile: api/Dockerfile
+      # PRD-12: a Maven repository to seed the build with, so it needn't download from Maven
+      # Central (which throttles CI runners). Empty locally; CI passes its cached ~/.m2/repository.
+      additional_contexts:
+        m2seed: ${TESTGRID_M2_SEED:-./m2-seed-empty}
     image: testgrid/api:dev
     environment:
       API_PORT: '8080'
