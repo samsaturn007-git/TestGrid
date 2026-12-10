@@ -31,7 +31,8 @@ await page.setViewportSize({ width: 1600, height: 1500 });
 await page.goto(`${grafana}/d/testgrid/testgrid?orgId=1&from=now-15m&to=now&kiosk`);
 await page.getByText('Queue wait p50 / p95').waitFor({ timeout: 30_000 });
 // Every time-series panel draws a uPlot canvas once its query returns; then give it a refresh.
-await page.waitForFunction(() => document.querySelectorAll('.u-over').length >= 8, null, {
+// A string, evaluated in the page (Node has no `document`).
+await page.waitForFunction("document.querySelectorAll('.u-over').length >= 8", null, {
   timeout: 60_000,
 });
 await page.waitForTimeout(6000);
