@@ -1,7 +1,7 @@
 {
   "project": "TestGrid",
   "version": 2,
-  "updated_at": "2026-12-10T12:17:34+00:00",
+  "updated_at": "2026-12-10T12:30:29+00:00",
   "prds": {
     "PRD-00": {
       "title": "Product definition, ADRs and delivery governance",
@@ -543,7 +543,7 @@
         },
         "T5": {
           "label": "Run k6 and NoopExecutor load baselines; document hardware and resource caps.",
-          "done": false
+          "done": true
         },
         "T6": {
           "label": "Build static read-only demo from recorded real data with hosting instructions.",
