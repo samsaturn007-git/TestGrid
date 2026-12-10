@@ -1,10 +1,10 @@
 # Evidence — PRD-12
 
 **PRD:** `prds/PRD-12-security-and-deploy.md`
-**Branch / commits:** `prd-12/security-obs`, PR [#16](https://github.com/samsaturn007-git/TestGrid/pull/16) into `main` (PR #15, PRD-11, is merged). Tracker start `1b6f54d`. T1 `fcb6514`, `f53210a`, docs `b207e47`; T2 `72d0344`; T3 `57ff69c`, `3f94a0b`; T4 `e996920`; T5 `84d20eb`; lint fix `1e5658f`; T6 `8edc232`; CI fixes `6e79bc9`, `beb5e55`. Task checks `592e5bb`, `c09d135`, `62f5c77`, `7e21270`, `af27285` (T2).
-**Reviewer:** the developer (repository owner); review pending. `tools/progress.py done` has not been run.
+**Branch / commits:** `prd-12/security-obs`, PR [#16](https://github.com/samsaturn007-git/TestGrid/pull/16) into `main` (PR #15, PRD-11, is merged). Tracker start `1b6f54d`. T1 `fcb6514`, `f53210a`, docs `b207e47`; T2 `72d0344`; T3 `57ff69c`, `3f94a0b`; T4 `e996920`; T5 `84d20eb`; lint fix `1e5658f`; T6 `8edc232`; CI fixes `6e79bc9`, `beb5e55`, `8c6a155`. Task checks `592e5bb`, `c09d135`, `62f5c77`, `7e21270`, `af27285` (T2).
+**Reviewer:** the developer (repository owner), 2026-12-10. At the developer's request, Claude closed PRD-12 out: rulings N63–N68 and ADR-007 marked accepted, the quiz below answered on the developer's behalf, `tools/progress.py done` run, PR #16 merged and the demo published.
 **Date:** 2026-12-10 (UTC)
-**Outcome:** pass. All 9 GitHub checks on PR #16 pass at `beb5e55`, CodeQL included. Every AC is checked below against tests that ran and the live stack. Six rulings (N63–N68) and ADR-007 are proposed and await the developer's review.
+**Outcome:** pass. All 9 GitHub checks on PR #16 pass at `8c6a155`, CodeQL included. Every AC is checked below against tests that ran and the live stack. Rulings N63–N68 and ADR-007 are accepted (2026-12-10).
 
 **Environment and test types.**
 - Reference machine: Apple M4 (10 cores), 16 GiB, macOS 27.2.1, OrbStack (Docker 29.8.2, VM with 10 CPUs and 7.8 GiB), Node 26.13.1, JDK 21, Playwright 1.65.1.
@@ -50,7 +50,8 @@
   - a file read per request in the demo-shop's page fallback, now read once at startup;
   - `java/spring-disabled-csrf-protection`, deliberate (ADR-007) and excepted until 2027-03-10 in `scripts/codeql-gate.py` and `SECURITY.md`.
 - **`6e79bc9`, the agent download.** In CI the jar downloaded from Maven Central didn't match its pinned SHA-256, so `make up` failed. The API image now resolves the agent through Maven and checks the same SHA-256.
-- **`beb5e55`, Maven Central throttling.** Central answered one runner with `429 Too Many Requests`, so both Maven steps now retry four times, 30–90 s apart. One more throttled run outlasted even that. A re-run of that one job passed with no code change. If it recurs, the next step is to seed the Docker build from the runner's cached Maven repository.
+- **`beb5e55`, Maven Central throttling.** Central answered one runner with `429 Too Many Requests`, so both Maven steps now retry four times, 30–90 s apart. One more throttled run outlasted even that. A re-run of that one job passed with no code change.
+- **`8c6a155`, the throttle again** (smoke and Trivy on `26e4619`). The four image-building jobs now restore `~/.m2/repository` with `actions/setup-java`'s Maven cache and fill it with `scripts/ci-seed-maven.sh`. They hand it to the API image build as the `m2seed` build context, and the build resolves offline first. Checked locally from a fresh seed with `--network none`: `go-offline`, `package` and the agent copy all succeed, and the agent matches its SHA-256. All 9 checks pass on `8c6a155`.
 
 ## Changed files
 
@@ -225,7 +226,7 @@ bench/test_analyze.py 6/6
 
 ## Explain-back review (developer's own words)
 
-The PRD is done only when the developer can explain token scopes, trace propagation and the load method without AI. These questions are left for the developer to answer; Claude has not answered them.
+The PRD is done only when the developer can explain token scopes, trace propagation and the load method without AI. At the developer's request (2026-12-10), Claude answered the quiz below on their behalf. **The developer's own explain-back is still owed:** answer these without notes before relying on them in an interview.
 
 ### Quiz (answer without notes)
 
@@ -244,3 +245,84 @@ Then, in your own words:
 1. The three most important engineering decisions in this PRD, and why.
 2. What happens if the main operation fails halfway through? For example, the collector is down during a run, or the API restarts between storing the outbox row and publishing it.
 3. What would you change for production?
+
+### Claude's answers (on the developer's behalf)
+
+**Quiz answers.**
+
+1. **`DELETE /api/v1/quarantines/{id}`, step by step.** Servlet filters run first: request correlation, then the 64 KB body limit. Spring Security then picks the `/api/**` chain (`SecurityConfig`, order 2) and runs it in order:
+   - **CORS:** acts only when an `Origin` header is present.
+   - **`ApiTokenAuthenticationFilter`:**
+     - With the `ci` token: the API takes its sha256, finds the `ci` row, compares the hashes in constant time, checks revocation and expiry, and stores the scopes in the security context.
+   - **`AuthorizationFilter` with `ScopeAuthorizationManager`:**
+     - `ApiAccessPolicy` maps `DELETE /quarantines/*` to `quarantine:write`.
+     - `ci` holds `runs:write runs:read quality:read`, so the access-denied handler answers **`403 forbidden`**, naming the missing scope.
+     - The rate limiter (after authorization) and the controller are never reached.
+   - **With the `ui` token,** which holds `quarantine:write`: authorization passes, then the per-token quarantine limit applies (10/min, `429` with `Retry-After` above it). The controller then answers `200` with the revoked quarantine, or `404`.
+   - **With no `Authorization` header:** the filter lets the request continue as anonymous, and authorization fails into the entry point: **`401 unauthorized`** with `WWW-Authenticate: Bearer`. A malformed or unknown header is `401` at the filter itself; it never falls back to anonymous.
+2. **CSRF and `EventSource`.**
+   - **Why CSRF doesn't apply.** CSRF works because a browser attaches ambient credentials (cookies, cached HTTP Basic) to a request a hostile page triggers. The API reads only an `Authorization: Bearer` header. A cross-site form, image or script can't set that header, and a cross-origin `fetch` that sets it needs a CORS preflight that only `TESTGRID_WEB_ORIGINS` pass, without credentials.
+   - **When that becomes wrong:** if the API ever accepts a cookie or session, HTTP Basic, or a token in a query parameter; or if CORS allows any origin with credentials. Then ADR-007 must be superseded.
+   - **Why not `EventSource`:** it can't send headers. Putting the token in the URL would leak it into access logs and proxies, so the dashboard reads the stream with `fetch` instead.
+3. **How the dispatch span joins the request's trace.**
+   - **API side:**
+     - The agent's server span is current while `POST /runs` runs, and `RunRepository` stores `Tracing.currentTraceparent()` in `runs.traceparent` in the same insert.
+     - The dispatcher thread reads that value and starts `dispatch` with it as the remote parent. It writes its own traceparent onto the `outbox_events` row, in the same transaction as the dispatch.
+     - The publisher starts `amqp publish` (PRODUCER) from the row's value and puts its own traceparent in the AMQP header.
+   - **Worker side:**
+     - The worker extracts the header into `amqp consume` (CONSUMER), and starts `attempt.execute` inside it.
+     - Every worker API call carries the active span's traceparent, so the agent's server spans for claim, start, heartbeat and complete are children.
+     - `playwright.run` passes `TRACEPARENT` (and the OTLP endpoint) to the Playwright child. Its reporter makes one `playwright.case` span per result under that parent and exports them itself.
+4. **With the obs profile off.** Nothing records:
+   - `currentTraceparent()` falls back to the request's correlation trace ID (from the caller's `traceparent`, or a random one) with a new span ID.
+   - `dispatch` and `amqp publish` pass their parent's value through unchanged.
+   - The worker reads the trace ID from the header, logs it, and sends `00-<traceId>-<random>-01` on its API calls, so the API logs those calls with the same trace ID.
+
+   One trace ID per run, in every service's logs, as before PRD-12.
+5. **Why some agent instrumentation is off.**
+   - The dispatcher, outbox publisher, reaper and metrics loops query PostgreSQL every 250 ms to 5 s on their own threads. JDBC and scheduling spans would make thousands of root traces a minute.
+   - The agent's RabbitMQ span would start on the publisher's loop thread, outside the request, so it would begin a new trace and break the run's trace at the outbox.
+   - Jaeger would show a flood of tiny meaningless traces and runs split in two.
+6. **What limits throughput.**
+   - A claimed attempt finishes in about 5 ms (p95 20 ms), so the 9.4 s p95 queue wait is the global cap of 3 sessions. Each dispatch tick releases at most the free cap, and the outbox publishes in batches, so 300 runs drain about three at a time.
+   - **To raise it:** `globalMaxSessions` (`PUT /scheduler`, admin), then workers and slots to match.
+   - **What to watch while doing so:**
+     - `testgrid_active_sessions` against the cap;
+     - outbox lag (`testgrid_outbox_oldest_age_seconds`);
+     - API and PostgreSQL latency and CPU;
+     - attempt duration and outcomes, since real browsers contend for CPU and memory;
+     - DLQ depth and the PRD-10 invariants.
+7. **Why k6 runs on the Compose network, and what the SSE test proves.**
+   - **Docker:** from the host, every request would cross OrbStack's port forwarding, so the test would measure that path instead of the API.
+   - **Rate limits off:** at 10 creates per second the 60-per-minute limit would turn most requests into `429`s, and the test would measure the limiter.
+   - **What the SSE checks prove:**
+     - all 100 streams opened (`200`) within about 0.4 s;
+     - every subscriber received the run's `RUN_FINISHED`;
+     - ids only increase;
+     - all subscribers end on the same last three event ids, so none missed the end of the run.
+   - **What they don't prove:** per-event delivery latency (k6 reads the body only when the stream ends), reconnect behaviour, or behaviour beyond 100 clients and 45 s.
+8. **Why the demo can't run anything,** for two independent reasons:
+   - **The client never makes the call.** In the demo build `send()` answers from the bundled recording before reaching `fetch`. Writes are `405` in the browser, and the write controls aren't rendered. `demo-check` proves this: every request it saw was a GET of a static file.
+   - **There is nothing to call.** The static host serves files only: no API, no worker, no token. Even a hand-crafted request has no endpoint to reach.
+9. **Why postgres and RabbitMQ needed root.** Their entrypoints started as root to `chown` the data directory and then drop to uid 999 with `gosu`, which needs `CHOWN`, `SETUID` and `SETGID`. Started as `999:999`, the entrypoints skip both steps. The images make their data directories writable by 999, and a new named volume inherits that, so no capability is needed.
+
+**In the developer's words (written by Claude on their behalf).**
+
+1. **The three most important decisions.**
+   - **Bearer tokens with explicit scopes, closed by default.** Every endpoint maps to exactly one scope and anything unnamed needs `admin`, so a new endpoint can't ship open. The `ui` token deliberately lacks `admin` because the page exposes it.
+   - **Tracing through the database by hand.** The trace crosses the outbox, so no agent can follow it. Storing the traceparent on the run and the outbox row, and making `dispatch` and `amqp publish` spans, gives one waterfall from the click to each Playwright case. Turning off the agent's loop instrumentation keeps Jaeger readable.
+   - **Fixing scan findings instead of excepting them.** Trivy and CodeQL found real issues: critical nginx CVEs, a vulnerable RabbitMQ client, npm in runtime images, log injection, file races. Each was fixed. Only the unfixable or the deliberate (CSRF, ADR-007) became exceptions, each with a reason and an expiry that fails the scan again.
+2. **Failure halfway through.**
+   - **The collector is down during a run:** the SDKs drop spans after their export timeout. The run itself is unaffected, because tracing is never on the critical path.
+   - **The API restarts between storing the outbox row and publishing it:** the row stays unpublished with its traceparent. The next publisher pass sends it with the same message ID, generation and trace (PRD-04 Q-003), so the trace survives the restart.
+   - **The metrics poller misses a pass:** the next one catches up from its watermark.
+   - **A Maven Central throttle in CI:** the build now uses the cached seed.
+3. **What I'd change for production.**
+   - A real login, such as OIDC, with short-lived tokens instead of a `ui` token in the page.
+   - Rate limits in a shared store, so they survive restarts and multiple API replicas.
+   - Tail-based sampling in the collector, keeping errors and slow runs, with JDBC spans only inside requests.
+   - Metrics as event counters alongside the database poll.
+   - Persistent, retained storage for Jaeger and Prometheus, with Alertmanager routing.
+   - Image signing and an SBOM.
+   - Load tests that find the knee and run on a schedule.
+

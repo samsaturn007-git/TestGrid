@@ -1,6 +1,6 @@
 # ADR-007: API authentication: bearer tokens with scopes, no cookies, no CSRF tokens
 
-**Date:** 2026-12-10 | **Status:** Proposed (PRD-12 T1; CONFLICT_REGISTER N63–N65, awaiting the developer's review)
+**Date:** 2026-12-10 | **Status:** Accepted (developer, 2026-12-10, PRD-12 close-out; CONFLICT_REGISTER N63–N65)
 
 ## Context
 Until PRD-12 the public API (`/api/v1`) was open apart from the CI token PRD-08 added for `trigger: CI` runs, and audit rows named the actor `local`. PRD-12 FR-1 asks for scoped personal tokens, separate filter chains for `/api` and `/internal`, a dashboard that authenticates with a token from the local environment, and an explicit decision on CSRF. The constraints:
