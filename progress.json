@@ -1,7 +1,7 @@
 {
   "project": "TestGrid",
   "version": 2,
-  "updated_at": "2026-12-10T12:46:12+00:00",
+  "updated_at": "2026-12-10T12:57:58+00:00",
   "prds": {
     "PRD-00": {
       "title": "Product definition, ADRs and delivery governance",
@@ -531,7 +531,7 @@
         },
         "T2": {
           "label": "Harden Docker Compose (non-root, read-only, caps, limits, network split) and artifact storage isolation.",
-          "done": false
+          "done": true
         },
         "T3": {
           "label": "Add security/negative tests and CI scans (gitleaks, Trivy, dependency audit, CodeQL).",
