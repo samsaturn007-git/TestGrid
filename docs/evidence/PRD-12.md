@@ -212,7 +212,7 @@ bench/test_analyze.py 6/6
 - `docs/evidence/prd-12/prd-12-demo-run.png`
 - `bench/results/load-2026-12-10/`: raw k6 JSON, summaries, `env.json`.
 - `demo-data/`: 52 recorded responses, 8 runs, captured 2026-12-10T12:39Z.
-- Public demo URL: none yet. Publishing is the developer's step (`docs/DEMO_HOSTING.md`, N68).
+- Public demo: https://samsaturn007-git.github.io/TestGrid/ (GitHub Pages, branch `gh-pages` at `a6117ff`, published 2026-12-10 at the developer's request). Checked live in headless Chromium: the banner on every page checked, no write buttons, 8 requests all GET to `samsaturn007-git.github.io` and none to an API. Before publishing, gitleaks and a scan for every secret value in `.env` found nothing in the build (`docs/evidence/prd-12/prd-12-demo-pages.png`).
 
 ## Known limitations and deferred improvements
 
