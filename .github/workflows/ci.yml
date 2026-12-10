@@ -78,11 +78,8 @@ jobs:
         with:
           path: ~/.m2/repository
           key: testgrid-m2-${{ hashFiles('api/pom.xml', 'api/Dockerfile') }}
-          # The second prefix finds the seeds earlier runs saved through setup-java's maven cache
-          # (same path, so the same cache version).
           restore-keys: |
             testgrid-m2-
-            setup-java-Linux-x64-maven-
       - name: Seed the Maven repository for the API image build
         run: bash scripts/ci-seed-maven.sh
       - name: make up (all services healthy)
