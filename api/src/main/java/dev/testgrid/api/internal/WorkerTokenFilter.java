@@ -2,6 +2,7 @@ package dev.testgrid.api.internal;
 
 import dev.testgrid.api.auth.ProblemWriter;
 import dev.testgrid.api.common.Hashing;
+import dev.testgrid.api.common.LogSafe;
 import dev.testgrid.api.problem.ProblemType;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -49,7 +50,8 @@ public class WorkerTokenFilter extends OncePerRequestFilter {
     if (!validToken(request.getHeader(HttpHeaders.AUTHORIZATION))) {
       // Never log the header itself: it may be a real token with one typo.
       log.warn(
-          "rejected worker API call without a valid service token: {}", request.getRequestURI());
+          "rejected worker API call without a valid service token: {}",
+          LogSafe.value(request.getRequestURI()));
       problems.write(
           request, response, ProblemType.UNAUTHORIZED, "a valid service token is required");
       return;

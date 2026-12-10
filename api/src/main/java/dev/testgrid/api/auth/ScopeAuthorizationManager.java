@@ -1,5 +1,6 @@
 package dev.testgrid.api.auth;
 
+import dev.testgrid.api.common.LogSafe;
 import java.util.Optional;
 import java.util.function.Supplier;
 import org.slf4j.Logger;
@@ -37,8 +38,8 @@ final class ScopeAuthorizationManager implements AuthorizationManager<RequestAut
           "token {} lacks {} for {} {}",
           token.getName(),
           needed.get().wire(),
-          request.getMethod(),
-          request.getRequestURI());
+          LogSafe.value(request.getMethod()),
+          LogSafe.value(request.getRequestURI()));
       request.setAttribute(MISSING_SCOPE, needed.get());
     }
     return new AuthorizationDecision(granted);

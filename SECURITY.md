@@ -44,4 +44,12 @@ Before adding an exception, fix what can be fixed. On 2026-12-10 the scans led t
 | 2026-12-10 | 2027-03-10 | CVE-2025-3887 (gstreamer plugins-bad, H.266) | `worker`, `worker-cloud` (Playwright's Ubuntu 24.04 image) | WebKit plays media only from the owned demo-shop, which has no video; the worker reaches nothing else (internal network, ADR-003). No Ubuntu fix yet. |
 | 2026-12-10 | 2027-03-10 | 22 CVEs in `tar` 7.5.22, 2 in `brace-expansion` 5.0.9, 4 in `undici` 6.28.0 | `worker-cloud` only: npm's own bundled copies under `/usr/lib/node_modules/npm` | The BrowserStack SDK runs `npx playwright` to start the installed Playwright, which extracts no archives and fetches nothing. The newest npm (12.2.3) still bundles the affected `tar`. The local `worker` and `demo-shop` images ship without npm. |
 
+**CodeQL exceptions** (`scripts/codeql-gate.py`):
+
+| Added | Expires | Finding | Where | Why it is excepted |
+|---|---|---|---|---|
+| 2026-12-10 | 2027-03-10 | `java/spring-disabled-csrf-protection` | `api/.../auth/SecurityConfig.java` | Deliberate (ADR-007). Every `/api/v1` caller sends a bearer token in a header, and the API sets and reads no cookies. A cross-site form or image therefore carries no credential, and a cross-origin `fetch` with a header needs a CORS preflight that only the dashboard's origin passes. If cookies are ever introduced, this exception and ADR-007 must go. |
+
+CodeQL's first run (PR #16) also reported log injection in seven places, fixed with `LogSafe`. It reported three incomplete escapes, two check-then-read races in the worker, and a file read per request in the demo-shop's page fallback, all fixed.
+
 Low and medium findings are reported but don't fail CI. `pnpm audit` shows one low (`minimatch`, via eslint, dev only).

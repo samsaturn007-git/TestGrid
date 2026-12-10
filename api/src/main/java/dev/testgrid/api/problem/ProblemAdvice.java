@@ -1,5 +1,6 @@
 package dev.testgrid.api.problem;
 
+import dev.testgrid.api.common.LogSafe;
 import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
 import java.util.ArrayList;
@@ -59,7 +60,11 @@ public class ProblemAdvice extends ResponseEntityExceptionHandler {
 
   @ExceptionHandler(Exception.class)
   ResponseEntity<ProblemDetail> unexpected(Exception ex, HttpServletRequest request) {
-    log.error("unhandled error on {} {}", request.getMethod(), request.getRequestURI(), ex);
+    log.error(
+        "unhandled error on {} {}",
+        LogSafe.value(request.getMethod()),
+        LogSafe.value(request.getRequestURI()),
+        ex);
     ProblemDetail problem =
         ProblemDetail.forStatusAndDetail(
             HttpStatus.INTERNAL_SERVER_ERROR, "The server could not complete the request.");

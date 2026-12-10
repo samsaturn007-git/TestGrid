@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { lstatSync, readFileSync, realpathSync, statSync } from 'node:fs';
+import { closeSync, fstatSync, lstatSync, openSync, readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Ajv2020 } from 'ajv/dist/2020.js';
@@ -56,14 +56,21 @@ export const DEFAULT_SCHEMA_PATH = fileURLToPath(
 );
 
 function readBounded(file: string, what: string): Buffer {
-  let size: number;
+  // PRD-12 (CodeQL js/file-system-race): the size check and the read use one descriptor.
+  let fd: number;
   try {
-    size = statSync(file).size;
+    fd = openSync(file, 'r');
   } catch {
     throw new InvalidManifestError(`${what} ${file} does not exist`);
   }
-  if (size > MAX_FILE_BYTES) throw new InvalidManifestError(`${what} ${file} is larger than 1 MiB`);
-  return readFileSync(file);
+  try {
+    if (fstatSync(fd).size > MAX_FILE_BYTES) {
+      throw new InvalidManifestError(`${what} ${file} is larger than 1 MiB`);
+    }
+    return readFileSync(fd);
+  } finally {
+    closeSync(fd);
+  }
 }
 
 function sha256Hex(data: string | Buffer): string {

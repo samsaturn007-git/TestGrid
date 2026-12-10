@@ -355,7 +355,7 @@ function precisionRecall(rows: Row[], pick: (r: Row) => Category | typeof NONE):
 function misclassified(rows: Row[]): string[] {
   const wrong = rows.filter((r) => r.predicted !== r.expected || r.final !== r.expected);
   if (wrong.length === 0) return ['None.'];
-  const cell = (v: string) => v.replace(/\|/g, '\\|');
+  const cell = (v: string) => v.replace(/\\/g, '\\\\').replace(/\|/g, '\\|');
   return [
     '| scenario | run | engine | case | expected | after run | rule, confidence and reason then | final |',
     '|---|---:|---|---|---|---|---|---|',

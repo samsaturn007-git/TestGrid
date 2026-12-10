@@ -1,6 +1,7 @@
 package dev.testgrid.api.auth;
 
 import dev.testgrid.api.common.Hashing;
+import dev.testgrid.api.common.LogSafe;
 import dev.testgrid.api.problem.ProblemType;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -61,7 +62,9 @@ public class ApiTokenAuthenticationFilter extends OncePerRequestFilter {
     if (stored.isEmpty() || !MessageDigest.isEqual(presented, stored.get().hash())) {
       // Never log the header: it may be a real token with one typo.
       log.warn(
-          "rejected an unknown API token on {} {}", request.getMethod(), request.getRequestURI());
+          "rejected an unknown API token on {} {}",
+          LogSafe.value(request.getMethod()),
+          LogSafe.value(request.getRequestURI()));
       problems.write(request, response, ProblemType.UNAUTHORIZED, "the token is not valid");
       return;
     }

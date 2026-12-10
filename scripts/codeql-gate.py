@@ -15,7 +15,15 @@ import pathlib
 import sys
 
 # (rule id, file path, expires YYYY-MM-DD, reason). Keep in step with SECURITY.md.
-EXCEPTIONS: list[tuple[str, str, str, str]] = []
+EXCEPTIONS: list[tuple[str, str, str, str]] = [
+    (
+        "java/spring-disabled-csrf-protection",
+        "api/src/main/java/dev/testgrid/api/auth/SecurityConfig.java",
+        "2027-03-10",
+        "Deliberate (ADR-007): the API is bearer-token only and sets and reads no cookies, so a "
+        "cross-site request carries no credential; CSRF tokens would protect nothing.",
+    ),
+]
 
 
 def excepted(rule: str, path: str) -> bool:

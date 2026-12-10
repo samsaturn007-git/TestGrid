@@ -17,17 +17,25 @@ COPY packages/contracts/schema /src/packages/contracts/schema
 COPY api/src src
 # Tests and Spotless run in `make test` / CI; the image build only packages the jar.
 RUN --mount=type=cache,target=/root/.m2 mvn -B -q -DskipTests package
+# PRD-12 FR-5: the OpenTelemetry Java agent 2.34.0, through Maven like every other dependency (its
+# resolver retries and checks Maven Central's sha1), then pinned by sha256: on GitHub runners a
+# plain HTTP download of the jar returned other bytes (PR #16), and the pin refused them.
+RUN --mount=type=cache,target=/root/.m2 \
+    { mvn -B -q dependency:copy -Dartifact=io.opentelemetry.javaagent:opentelemetry-javaagent:2.34.0 \
+        -DoutputDirectory=/otel -Dmdep.stripVersion=true \
+      || { echo "agent download failed, retrying in 20s"; sleep 20; \
+           mvn -B -q dependency:copy -Dartifact=io.opentelemetry.javaagent:opentelemetry-javaagent:2.34.0 \
+             -DoutputDirectory=/otel -Dmdep.stripVersion=true; }; } \
+ && echo "da44154cea128257779c8a782b9651fd7c0c6aa177cd3810f9a867ac8509555d  /otel/opentelemetry-javaagent.jar" \
+    | sha256sum -c -
 
 FROM eclipse-temurin:21.0.13_9-jre-noble
 # PRD-12 T3: OS security updates published after the base image was built (Trivy; SECURITY.md).
 RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
-# PRD-12 FR-5: the OpenTelemetry Java agent 2.34.0 from Maven Central, pinned by sha256 (its sha1
-# 38e1d452… matched Maven Central's on 2026-12-10). Always on the command line, but off unless
-# OTEL_JAVAAGENT_ENABLED=true, which only the obs profile sets (docs/OPERATIONS.md §3).
-ADD --checksum=sha256:da44154cea128257779c8a782b9651fd7c0c6aa177cd3810f9a867ac8509555d --chmod=644 \
-    https://repo.maven.apache.org/maven2/io/opentelemetry/javaagent/opentelemetry-javaagent/2.34.0/opentelemetry-javaagent-2.34.0.jar \
-    /app/opentelemetry-javaagent.jar
+# PRD-12 FR-5: the agent verified in the build stage (sha256 above). Always on the command line,
+# but off unless OTEL_JAVAAGENT_ENABLED=true, which only the obs profile sets (OPERATIONS.md §3).
+COPY --from=build --chmod=644 /otel/opentelemetry-javaagent.jar /app/opentelemetry-javaagent.jar
 ENV OTEL_JAVAAGENT_ENABLED=false
 COPY --from=build /src/api/target/api.jar app.jar
 # Owned by root and only readable by the app user: the API hashes these, never writes them.

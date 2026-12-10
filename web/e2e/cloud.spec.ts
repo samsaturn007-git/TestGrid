@@ -24,7 +24,7 @@ test.describe('cloud without credentials (PRD-09 CLOUD-001)', () => {
     for (const profile of capabilities.browserstack.profiles) {
       await expect(
         group.getByRole('checkbox', {
-          name: new RegExp(profile.displayName.replace(/[()]/g, '\\$&')),
+          name: new RegExp(profile.displayName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')),
         }),
       ).toBeDisabled();
     }
