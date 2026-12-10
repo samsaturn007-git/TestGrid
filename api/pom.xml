@@ -21,6 +21,9 @@
 		<json-schema-validator.version>3.0.9</json-schema-validator.version>
 		<springdoc.version>3.2.0</springdoc.version>
 		<bucket4j.version>8.23.0</bucket4j.version>
+		<!-- PRD-12 T3: Boot 4.1.2 manages 5.30.0, which has four HIGH CVEs (fixed by 5.34.0); the
+		     newest 5.x on 2026-12-10. Remove once the Boot BOM catches up. -->
+		<rabbit-amqp-client.version>5.38.0</rabbit-amqp-client.version>
 	</properties>
 
 	<dependencies>

@@ -19,6 +19,8 @@ COPY api/src src
 RUN --mount=type=cache,target=/root/.m2 mvn -B -q -DskipTests package
 
 FROM eclipse-temurin:21.0.13_9-jre-noble
+# PRD-12 T3: OS security updates published after the base image was built (Trivy; SECURITY.md).
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /src/api/target/api.jar app.jar
 # Owned by root and only readable by the app user: the API hashes these, never writes them.

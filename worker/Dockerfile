@@ -11,9 +11,13 @@ COPY worker/package.json worker/
 RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
     pnpm install --frozen-lockfile --prod --filter worker
 
-FROM mcr.microsoft.com/playwright:v1.65.1-noble AS worker
+FROM mcr.microsoft.com/playwright:v1.65.1-noble AS worker-base
 # This image already ships Node v26.13.1, the repo's pin (checked 2026-11-20 with
 # `node --version` in the image); the worker runs its TypeScript with Node's type stripping.
+# PRD-12 T3: OS security updates published after the base image was built (Trivy; SECURITY.md).
+# nodejs is held: an upgrade would move Node off the repo's pin (it went to 26.15.0 on 2026-12-10).
+RUN apt-mark hold nodejs && apt-get update && apt-get upgrade -y --no-install-recommends \
+ && rm -rf /var/lib/apt/lists/*
 ENV NODE_ENV=production \
     PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 WORKDIR /app
@@ -29,6 +33,13 @@ WORKDIR /app/worker
 USER pwuser
 CMD ["node", "src/main.ts"]
 
+# The local worker starts Playwright with node directly (run-playwright.ts), so it ships without
+# npm and npx, whose bundled tar and undici were its open findings (PRD-12 T3; SECURITY.md).
+FROM worker-base AS worker
+USER root
+RUN rm -rf /usr/lib/node_modules/npm /usr/bin/npm /usr/bin/npx
+USER pwuser
+
 # PRD-09 (CONFLICT_REGISTER N44): the BrowserStack SDK, for the opt-in worker-cloud target
 # only. Its own npm package and lockfile (worker/cloud-sdk), outside the pnpm workspace; neither
 # it nor browserstack-local has an install script, and --ignore-scripts keeps it that way.
@@ -38,7 +49,9 @@ COPY worker/cloud-sdk/package.json worker/cloud-sdk/package-lock.json ./
 RUN --mount=type=cache,id=npm-cache,target=/root/.npm \
     npm ci --ignore-scripts --omit=dev --no-audit --no-fund
 
-FROM worker AS worker-cloud
+# The cloud worker keeps npx: the BrowserStack SDK starts Playwright with `npx playwright`
+# (SECURITY.md exception for npm's bundled packages).
+FROM worker-base AS worker-cloud
 COPY worker/cloud-sdk/package.json cloud-sdk/
 COPY --from=cloud-sdk /sdk/node_modules cloud-sdk/node_modules
 

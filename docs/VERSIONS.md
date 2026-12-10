@@ -132,6 +132,23 @@ Source: `npm view browserstack-node-sdk@1.81.0`, `npm view browserstack-local`; 
 | matplotlib | **3.11.2** (PyPI `latest`, released 2026-09-11; checked 2026-12-08) | `bench/analyze.py` only (PRD-11 FR-7, N58). Installed into `bench/.venv` by `make bench-setup`, wheels only (the `cp314` macOS arm64 wheel exists). `bench/requirements.txt` pins it and what it resolved to that day: numpy 2.5.5, contourpy 1.4.0, pillow 13.0.0, fonttools 4.69.1, kiwisolver 1.5.1, cycler 0.12.1, pyparsing 3.3.3, python-dateutil 4.0.0, packaging 26.4, tzdata 2026.6. Python 3.14.5 (Homebrew). |
 | jqwik | **not used** | Maven Central `latest` is 1.10.2 (2026-10-10), built against JUnit Platform 1.14; this repo runs JUnit 6.0.3 (Boot 4.1.2 BOM). Since 1.10 the project's user guide says it is not meant for AI coding agents. Property tests use the in-repo `PropertyCheck` harness instead (CONFLICT_REGISTER N60). |
 
+### 1.8 PRD-12 security, scanning and observability (checked 2026-12-10)
+
+Images for tools run from Docker are pinned by digest as well as tag (`tag@sha256:…`), so a moved tag can't change what runs.
+
+| Component | Pin | Source and note |
+|---|---|---|
+| Spring Security | **7.1.2** (Boot 4.1.2 BOM, `spring-boot-starter-security`) | three stateless filter chains (ADR-007) |
+| bucket4j (`com.bucket4j:bucket4j_jdk17-core`) | **8.23.0** (Maven Central `latest`) | per-token rate limits (FR-2) |
+| RabbitMQ Java client (`com.rabbitmq:amqp-client`) | **5.38.0** (newest 5.x), overriding Boot's 5.30.0 via `rabbit-amqp-client.version` | 5.30.0 had four HIGH CVEs (fixed by 5.34.0), found by the Trivy image scan; remove the override once the Boot BOM catches up |
+| Web image | **`nginxinc/nginx-unprivileged:1.31.7-alpine3.24`** (replaces 1.30.6, §1.1) | 1.30.6 had four CRITICAL and two HIGH nginx CVEs, and no fixed 1.30 image existed on 2026-12-10; 1.31.7 is mainline. The Dockerfile also runs `apk upgrade` |
+| Base-image OS updates | `apt-get upgrade` (api, demo-shop, worker) / `apk upgrade` (web) at build time | the worker holds `nodejs`, which would otherwise move to 26.15.0 and break the Node pin; npm is removed from the `worker` and `demo-shop` runtime images |
+| npm overrides | `cross-spawn@7` → **7.1.2** (pnpm, via eslint), `basic-ftp` → **6.2.6** (`worker/cloud-sdk`, via `@percy/*`) | `pnpm audit` and Trivy findings |
+| Trivy | **0.77.0** `aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36` | `scripts/security-scan.sh`; also the Maven audit (N66) |
+| gitleaks | **v8.30.1** `zricethezav/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f` (also `/opt/homebrew/bin/gitleaks` 8.30.1 locally) | git history scan |
+| CodeQL action | **v4.39.6** = commit `819595899d1cfe1cc8699600736abce75d59edb3` (the annotated tag `ffc7fcb…` dereferenced) | `upload: never`, gated by `scripts/codeql-gate.py` |
+| OWASP dependency-check | **not used** (13.0.0 is the newest) | needs an NVD API key, which would be a CI secret (N66) |
+
 ## 2. Development machine (measured 2026-11-19)
 
 | Item | Value | How measured |
@@ -182,11 +199,11 @@ Planning limits, enforced as `mem_limit` / `cpus` in Compose from PRD-01 and har
 | Budget item | Limit | Reasoning |
 |---|---|---|
 | Docker engine VM total | **≤ 8 GiB RAM, ≤ 6 CPUs** | leaves ~8 GiB for macOS, IDE, browser and the dashboard |
-| `postgres` | 512 MiB, 1 CPU | small dataset; tuned shared_buffers later if needed |
-| `api` (JVM) | 768 MiB, 1.5 CPU (`-XX:MaxRAMPercentage=75`) | Spring Boot + Flyway + Hikari pool |
-| `web` | 256 MiB, 0.5 CPU | static Vite build behind a small server |
-| `demo-shop` | 256 MiB, 0.5 CPU | Express API + static SPA |
-| `rabbitmq` (PRD-04+) | 512 MiB, 1 CPU | quorum queues, low message volume |
+| `postgres` | 512 MiB, 1 CPU, `pids_limit: 256` | small dataset; tuned shared_buffers later if needed |
+| `api` (JVM) | 768 MiB, 1.5 CPU, `pids_limit: 512` (`-XX:MaxRAMPercentage=75`) | Spring Boot + Flyway + Hikari pool |
+| `web` | 256 MiB, 0.5 CPU, `pids_limit: 64` | static Vite build behind a small server |
+| `demo-shop` | 256 MiB, 0.5 CPU, `pids_limit: 128` | Express API + static SPA |
+| `rabbitmq` (PRD-04+) | 512 MiB, 1 CPU, `pids_limit: 512` | quorum queues, low message volume |
 | each `worker` | 1.5 GiB, 1.5 CPU, `pids_limit: 512` | one browser context at a time per slot; Chromium alone needs ~300–500 MiB under load (to be measured) |
 | observability profile (PRD-12) | 1.5 GiB total | collector, Prometheus, Grafana, Jaeger; run only on demand |
 | **Default worker count** | **2** (hard maximum 3) | PRD-00 requires ≤ 3; 2 × 1.5 GiB fits the VM budget with the core services |

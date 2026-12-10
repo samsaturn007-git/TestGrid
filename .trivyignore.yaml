@@ -1,0 +1,138 @@
+# PRD-12 FR-4: dated, justified exceptions to the Trivy scan (scripts/security-scan.sh). Each
+# entry needs a statement and an expired_at date; SECURITY.md explains each group. After its date an
+# exception stops applying and the scan fails again until someone re-reviews it.
+# Reviewed 2026-12-10; every entry below had no fix that the image could take on that day.
+vulnerabilities:
+  - id: CVE-2023-45853
+    statement: 'demo-shop zlib1g: the flaw is in minizip, which Debian does not ship in zlib1g and the Node server never loads; Debian will not fix it in bookworm.'
+    expired_at: 2027-03-10
+  - id: CVE-2025-3887
+    statement: 'worker and worker-cloud gstreamer plugins-bad (H.266 parser): WebKit media only plays demo-shop pages, which carry no video; no Ubuntu fix yet.'
+    expired_at: 2027-03-10
+  - id: CVE-2025-69720
+    statement: 'demo-shop ncurses: terminal library; the container has no TTY and the server never uses it; no Debian fix yet.'
+    expired_at: 2027-03-10
+  - id: CVE-2026-16742
+    statement: 'demo-shop libsystemd0/libudev1: systemd-homed local escalation; there is no systemd or homed in the container (non-root, no capabilities); fix deferred by Debian.'
+    expired_at: 2027-03-10
+  - id: CVE-2026-41992
+    statement: 'demo-shop gzip: the gzip binary is never run by the server; fix deferred by Debian.'
+    expired_at: 2027-03-10
+  - id: CVE-2026-54369
+    statement: 'demo-shop libacl1: needs a privileged process applying ACLs; the container runs as node with no capabilities; fix deferred by Debian.'
+    expired_at: 2027-03-10
+  - id: CVE-2026-9538
+    statement: 'demo-shop perl-base Archive::Tar: perl is never run; fix deferred by Debian.'
+    expired_at: 2027-03-10
+  - id: CVE-2026-102276
+    paths: ['usr/lib/node_modules/npm/node_modules/brace-expansion/package.json']
+    statement: "worker-cloud only: npm's own bundled copy (the latest npm, 12.2.3, still bundles it). The BrowserStack SDK uses npx only to start the locally installed Playwright, which extracts no tarballs and fetches nothing. The local worker and demo-shop images ship without npm."
+    expired_at: 2027-03-10
+  - id: CVE-2026-102278
+    paths: ['usr/lib/node_modules/npm/node_modules/brace-expansion/package.json']
+    statement: "worker-cloud only: npm's own bundled copy (the latest npm, 12.2.3, still bundles it). The BrowserStack SDK uses npx only to start the locally installed Playwright, which extracts no tarballs and fetches nothing. The local worker and demo-shop images ship without npm."
+    expired_at: 2027-03-10
+  - id: CVE-2026-109383
+    paths: ['usr/lib/node_modules/npm/node_modules/undici/package.json']
+    statement: "worker-cloud only: npm's own bundled copy (the latest npm, 12.2.3, still bundles it). The BrowserStack SDK uses npx only to start the locally installed Playwright, which extracts no tarballs and fetches nothing. The local worker and demo-shop images ship without npm."
+    expired_at: 2027-03-10
+  - id: CVE-2026-109869
+    paths: ['usr/lib/node_modules/npm/node_modules/undici/package.json']
+    statement: "worker-cloud only: npm's own bundled copy (the latest npm, 12.2.3, still bundles it). The BrowserStack SDK uses npx only to start the locally installed Playwright, which extracts no tarballs and fetches nothing. The local worker and demo-shop images ship without npm."
+    expired_at: 2027-03-10
+  - id: CVE-2026-140118
+    paths: ['usr/lib/node_modules/npm/node_modules/tar/package.json']
+    statement: "worker-cloud only: npm's own bundled copy (the latest npm, 12.2.3, still bundles it). The BrowserStack SDK uses npx only to start the locally installed Playwright, which extracts no tarballs and fetches nothing. The local worker and demo-shop images ship without npm."
+    expired_at: 2027-03-10
+  - id: CVE-2026-140119
+    paths: ['usr/lib/node_modules/npm/node_modules/tar/package.json']
+    statement: "worker-cloud only: npm's own bundled copy (the latest npm, 12.2.3, still bundles it). The BrowserStack SDK uses npx only to start the locally installed Playwright, which extracts no tarballs and fetches nothing. The local worker and demo-shop images ship without npm."
+    expired_at: 2027-03-10
+  - id: CVE-2026-140229
+    paths: ['usr/lib/node_modules/npm/node_modules/tar/package.json']
+    statement: "worker-cloud only: npm's own bundled copy (the latest npm, 12.2.3, still bundles it). The BrowserStack SDK uses npx only to start the locally installed Playwright, which extracts no tarballs and fetches nothing. The local worker and demo-shop images ship without npm."
+    expired_at: 2027-03-10
+  - id: CVE-2026-140230
+    paths: ['usr/lib/node_modules/npm/node_modules/tar/package.json']
+    statement: "worker-cloud only: npm's own bundled copy (the latest npm, 12.2.3, still bundles it). The BrowserStack SDK uses npx only to start the locally installed Playwright, which extracts no tarballs and fetches nothing. The local worker and demo-shop images ship without npm."
+    expired_at: 2027-03-10
+  - id: CVE-2026-140231
+    paths: ['usr/lib/node_modules/npm/node_modules/tar/package.json']
+    statement: "worker-cloud only: npm's own bundled copy (the latest npm, 12.2.3, still bundles it). The BrowserStack SDK uses npx only to start the locally installed Playwright, which extracts no tarballs and fetches nothing. The local worker and demo-shop images ship without npm."
+    expired_at: 2027-03-10
+  - id: CVE-2026-140234
+    paths: ['usr/lib/node_modules/npm/node_modules/tar/package.json']
+    statement: "worker-cloud only: npm's own bundled copy (the latest npm, 12.2.3, still bundles it). The BrowserStack SDK uses npx only to start the locally installed Playwright, which extracts no tarballs and fetches nothing. The local worker and demo-shop images ship without npm."
+    expired_at: 2027-03-10
+  - id: CVE-2026-140235
+    paths: ['usr/lib/node_modules/npm/node_modules/tar/package.json']
+    statement: "worker-cloud only: npm's own bundled copy (the latest npm, 12.2.3, still bundles it). The BrowserStack SDK uses npx only to start the locally installed Playwright, which extracts no tarballs and fetches nothing. The local worker and demo-shop images ship without npm."
+    expired_at: 2027-03-10
+  - id: CVE-2026-140236
+    paths: ['usr/lib/node_modules/npm/node_modules/tar/package.json']
+    statement: "worker-cloud only: npm's own bundled copy (the latest npm, 12.2.3, still bundles it). The BrowserStack SDK uses npx only to start the locally installed Playwright, which extracts no tarballs and fetches nothing. The local worker and demo-shop images ship without npm."
+    expired_at: 2027-03-10
+  - id: CVE-2026-140238
+    paths: ['usr/lib/node_modules/npm/node_modules/tar/package.json']
+    statement: "worker-cloud only: npm's own bundled copy (the latest npm, 12.2.3, still bundles it). The BrowserStack SDK uses npx only to start the locally installed Playwright, which extracts no tarballs and fetches nothing. The local worker and demo-shop images ship without npm."
+    expired_at: 2027-03-10
+  - id: CVE-2026-140239
+    paths: ['usr/lib/node_modules/npm/node_modules/tar/package.json']
+    statement: "worker-cloud only: npm's own bundled copy (the latest npm, 12.2.3, still bundles it). The BrowserStack SDK uses npx only to start the locally installed Playwright, which extracts no tarballs and fetches nothing. The local worker and demo-shop images ship without npm."
+    expired_at: 2027-03-10
+  - id: CVE-2026-140240
+    paths: ['usr/lib/node_modules/npm/node_modules/tar/package.json']
+    statement: "worker-cloud only: npm's own bundled copy (the latest npm, 12.2.3, still bundles it). The BrowserStack SDK uses npx only to start the locally installed Playwright, which extracts no tarballs and fetches nothing. The local worker and demo-shop images ship without npm."
+    expired_at: 2027-03-10
+  - id: CVE-2026-140241
+    paths: ['usr/lib/node_modules/npm/node_modules/tar/package.json']
+    statement: "worker-cloud only: npm's own bundled copy (the latest npm, 12.2.3, still bundles it). The BrowserStack SDK uses npx only to start the locally installed Playwright, which extracts no tarballs and fetches nothing. The local worker and demo-shop images ship without npm."
+    expired_at: 2027-03-10
+  - id: CVE-2026-140242
+    paths: ['usr/lib/node_modules/npm/node_modules/tar/package.json']
+    statement: "worker-cloud only: npm's own bundled copy (the latest npm, 12.2.3, still bundles it). The BrowserStack SDK uses npx only to start the locally installed Playwright, which extracts no tarballs and fetches nothing. The local worker and demo-shop images ship without npm."
+    expired_at: 2027-03-10
+  - id: CVE-2026-140244
+    paths: ['usr/lib/node_modules/npm/node_modules/tar/package.json']
+    statement: "worker-cloud only: npm's own bundled copy (the latest npm, 12.2.3, still bundles it). The BrowserStack SDK uses npx only to start the locally installed Playwright, which extracts no tarballs and fetches nothing. The local worker and demo-shop images ship without npm."
+    expired_at: 2027-03-10
+  - id: CVE-2026-140245
+    paths: ['usr/lib/node_modules/npm/node_modules/tar/package.json']
+    statement: "worker-cloud only: npm's own bundled copy (the latest npm, 12.2.3, still bundles it). The BrowserStack SDK uses npx only to start the locally installed Playwright, which extracts no tarballs and fetches nothing. The local worker and demo-shop images ship without npm."
+    expired_at: 2027-03-10
+  - id: CVE-2026-140246
+    paths: ['usr/lib/node_modules/npm/node_modules/tar/package.json']
+    statement: "worker-cloud only: npm's own bundled copy (the latest npm, 12.2.3, still bundles it). The BrowserStack SDK uses npx only to start the locally installed Playwright, which extracts no tarballs and fetches nothing. The local worker and demo-shop images ship without npm."
+    expired_at: 2027-03-10
+  - id: CVE-2026-140247
+    paths: ['usr/lib/node_modules/npm/node_modules/tar/package.json']
+    statement: "worker-cloud only: npm's own bundled copy (the latest npm, 12.2.3, still bundles it). The BrowserStack SDK uses npx only to start the locally installed Playwright, which extracts no tarballs and fetches nothing. The local worker and demo-shop images ship without npm."
+    expired_at: 2027-03-10
+  - id: CVE-2026-140248
+    paths: ['usr/lib/node_modules/npm/node_modules/tar/package.json']
+    statement: "worker-cloud only: npm's own bundled copy (the latest npm, 12.2.3, still bundles it). The BrowserStack SDK uses npx only to start the locally installed Playwright, which extracts no tarballs and fetches nothing. The local worker and demo-shop images ship without npm."
+    expired_at: 2027-03-10
+  - id: CVE-2026-140249
+    paths: ['usr/lib/node_modules/npm/node_modules/tar/package.json']
+    statement: "worker-cloud only: npm's own bundled copy (the latest npm, 12.2.3, still bundles it). The BrowserStack SDK uses npx only to start the locally installed Playwright, which extracts no tarballs and fetches nothing. The local worker and demo-shop images ship without npm."
+    expired_at: 2027-03-10
+  - id: CVE-2026-140250
+    paths: ['usr/lib/node_modules/npm/node_modules/tar/package.json']
+    statement: "worker-cloud only: npm's own bundled copy (the latest npm, 12.2.3, still bundles it). The BrowserStack SDK uses npx only to start the locally installed Playwright, which extracts no tarballs and fetches nothing. The local worker and demo-shop images ship without npm."
+    expired_at: 2027-03-10
+  - id: CVE-2026-140251
+    paths: ['usr/lib/node_modules/npm/node_modules/tar/package.json']
+    statement: "worker-cloud only: npm's own bundled copy (the latest npm, 12.2.3, still bundles it). The BrowserStack SDK uses npx only to start the locally installed Playwright, which extracts no tarballs and fetches nothing. The local worker and demo-shop images ship without npm."
+    expired_at: 2027-03-10
+  - id: CVE-2026-140252
+    paths: ['usr/lib/node_modules/npm/node_modules/tar/package.json']
+    statement: "worker-cloud only: npm's own bundled copy (the latest npm, 12.2.3, still bundles it). The BrowserStack SDK uses npx only to start the locally installed Playwright, which extracts no tarballs and fetches nothing. The local worker and demo-shop images ship without npm."
+    expired_at: 2027-03-10
+  - id: CVE-2026-19534
+    paths: ['usr/lib/node_modules/npm/node_modules/undici/package.json']
+    statement: "worker-cloud only: npm's own bundled copy (the latest npm, 12.2.3, still bundles it). The BrowserStack SDK uses npx only to start the locally installed Playwright, which extracts no tarballs and fetches nothing. The local worker and demo-shop images ship without npm."
+    expired_at: 2027-03-10
+  - id: CVE-2026-87018
+    paths: ['usr/lib/node_modules/npm/node_modules/undici/package.json']
+    statement: "worker-cloud only: npm's own bundled copy (the latest npm, 12.2.3, still bundles it). The BrowserStack SDK uses npx only to start the locally installed Playwright, which extracts no tarballs and fetches nothing. The local worker and demo-shop images ship without npm."
+    expired_at: 2027-03-10

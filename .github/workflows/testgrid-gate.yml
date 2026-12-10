@@ -60,6 +60,12 @@ jobs:
           cp .env.example .env
           sed -i "s/^TESTGRID_CI_TOKEN=.*/TESTGRID_CI_TOKEN=$token/" .env
           echo "TESTGRID_TOKEN=$token" >> "$GITHUB_ENV"
+          # PRD-12: the dashboard and admin tokens are random per job too (scripts read .env).
+          for key in TESTGRID_UI_TOKEN TESTGRID_ADMIN_TOKEN; do
+            value=$(openssl rand -hex 32)
+            echo "::add-mask::$value"
+            sed -i "s/^$key=.*/$key=$value/" .env
+          done
       - name: make up (all services healthy)
         run: make up
       - name: testgrid run --wait
@@ -118,6 +124,12 @@ jobs:
           cp .env.example .env
           sed -i "s/^TESTGRID_CI_TOKEN=.*/TESTGRID_CI_TOKEN=$token/" .env
           echo "TESTGRID_TOKEN=$token" >> "$GITHUB_ENV"
+          # PRD-12: the dashboard and admin tokens are random per job too (scripts read .env).
+          for key in TESTGRID_UI_TOKEN TESTGRID_ADMIN_TOKEN; do
+            value=$(openssl rand -hex 32)
+            echo "::add-mask::$value"
+            sed -i "s/^$key=.*/$key=$value/" .env
+          done
       - name: make up (all services healthy)
         run: make up
       - name: Scripted scenarios

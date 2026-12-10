@@ -20,6 +20,11 @@ RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
     pnpm install --frozen-lockfile --prod --filter demo-shop
 
 FROM node:26.13.1-bookworm-slim
+# PRD-12 T3: OS security updates, and no package managers at runtime: the server is started with
+# node, and npm's bundled tar and undici were the image's open findings (Trivy; SECURITY.md).
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/* \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+           /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 ENV NODE_ENV=production \
     DEMO_SHOP_HOST=0.0.0.0 \
     DEMO_SHOP_PORT=4173
