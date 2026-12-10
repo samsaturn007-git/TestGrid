@@ -66,16 +66,23 @@ jobs:
           npm install -g corepack@0.36.0
           corepack enable pnpm
       - run: pnpm install --frozen-lockfile
-      # PR #16: Maven Central throttles busy runners (429), so the API image build is seeded from
-      # this cached repository instead of downloading (scripts/ci-seed-maven.sh, TESTGRID_M2_SEED).
+      # PR #16/#17: Maven Central throttles busy runners (429), so the API image build is seeded
+      # from a cached ~/.m2/repository (scripts/ci-seed-maven.sh, TESTGRID_M2_SEED). The prefix
+      # restore key brings back the latest seed after a pom or Dockerfile change, so a change
+      # never starts from an empty cache; the job then saves it under its new key.
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '21'
-          cache: maven
-          cache-dependency-path: |
-            api/pom.xml
-            api/Dockerfile
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository
+          key: testgrid-m2-${{ hashFiles('api/pom.xml', 'api/Dockerfile') }}
+          # The second prefix finds the seeds earlier runs saved through setup-java's maven cache
+          # (same path, so the same cache version).
+          restore-keys: |
+            testgrid-m2-
+            setup-java-Linux-x64-maven-
       - name: Seed the Maven repository for the API image build
         run: bash scripts/ci-seed-maven.sh
       - name: make up (all services healthy)

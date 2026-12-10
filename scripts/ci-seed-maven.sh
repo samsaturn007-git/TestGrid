@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # PRD-12 (PR #16): fill the runner's Maven repository for the API image build, which reads it
 # through the `m2seed` build context (TESTGRID_M2_SEED) instead of downloading from Maven Central,
-# which throttles busy runners with 429. actions/setup-java's maven cache restores
+# which throttles busy runners with 429. The workflow restores the latest cached
 # ~/.m2/repository first, so on a cache hit nothing is downloaded here either.
 # Never fails the job: without a seed the image build downloads with retries, as before.
 set -uo pipefail
