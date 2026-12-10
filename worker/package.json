@@ -10,6 +10,12 @@
     "test:contract": "node --test --test-reporter=spec \"test/contract/**/*.test.ts\""
   },
   "dependencies": {
+    "@opentelemetry/api": "1.10.0",
+    "@opentelemetry/context-async-hooks": "3.1.2",
+    "@opentelemetry/core": "3.1.2",
+    "@opentelemetry/exporter-trace-otlp-http": "0.302.0",
+    "@opentelemetry/resources": "3.1.2",
+    "@opentelemetry/sdk-trace": "3.1.2",
     "@playwright/test": "1.65.1",
     "ajv": "8.20.0",
     "amqplib": "2.4.0",
