@@ -1,5 +1,6 @@
 package dev.testgrid.api.chaos;
 
+import dev.testgrid.api.common.LogSafe;
 import dev.testgrid.api.problem.ApiProblemException;
 import dev.testgrid.api.problem.ProblemType;
 import java.io.IOException;
@@ -84,12 +85,13 @@ public class ChaosReportStore {
     }
     try {
       if (Files.size(file) > MAX_BYTES) {
-        log.warn("chaos report {} skipped: results.json is over {} bytes", id, MAX_BYTES);
+        log.warn(
+            "chaos report {} skipped: results.json is over {} bytes", LogSafe.value(id), MAX_BYTES);
         return Optional.empty();
       }
       return Optional.of(map(id, mapper.readTree(Files.readString(file))));
     } catch (IOException | JacksonException | IllegalArgumentException | NullPointerException e) {
-      log.warn("chaos report {} skipped: {}", id, e.toString());
+      log.warn("chaos report {} skipped: {}", LogSafe.value(id), LogSafe.value(e));
       return Optional.empty();
     }
   }

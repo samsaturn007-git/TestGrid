@@ -3,6 +3,9 @@ package dev.testgrid.api.dispatch;
 import dev.testgrid.api.common.LogContext;
 import dev.testgrid.api.common.Redactor;
 import dev.testgrid.api.common.Traceparent;
+import dev.testgrid.api.common.Tracing;
+import io.opentelemetry.api.common.Attributes;
+import io.opentelemetry.api.trace.SpanKind;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -77,11 +80,31 @@ public class OutboxPublisher {
     for (OutboxRepository.Pending row : rows) {
       try {
         CorrelationData correlation = new CorrelationData(Long.toString(row.id()));
-        rabbit.send(
-            Topology.DISPATCH_EXCHANGE,
-            Topology.routingKey(row.executor(), row.engine()),
-            message(row),
-            correlation);
+        // PRD-12 FR-5: the producer span continues the dispatch span stored on the row, and the
+        // message carries the producer span's traceparent to the worker's consumer span.
+        Tracing.inSpan(
+            "amqp publish",
+            SpanKind.PRODUCER,
+            row.traceparent(),
+            Attributes.builder()
+                .put("messaging.system", "rabbitmq")
+                .put("messaging.operation.type", "publish")
+                .put("messaging.destination.name", Topology.DISPATCH_EXCHANGE)
+                .put(
+                    "messaging.rabbitmq.destination.routing_key",
+                    Topology.routingKey(row.executor(), row.engine()))
+                .put("testgrid.run_id", row.runId().toString())
+                .put("testgrid.target_id", row.targetId().toString())
+                .put("testgrid.outbox_id", row.id())
+                .build(),
+            traceparent -> {
+              rabbit.send(
+                  Topology.DISPATCH_EXCHANGE,
+                  Topology.routingKey(row.executor(), row.engine()),
+                  message(row, traceparent),
+                  correlation);
+              return null;
+            });
         inFlight.add(new InFlight(row, correlation));
       } catch (AmqpException e) {
         failures.put(row, "publish failed: " + e.getMessage());
@@ -144,7 +167,7 @@ public class OutboxPublisher {
             rabbit.send(
                 Topology.DISPATCH_EXCHANGE,
                 Topology.routingKey(row.executor(), row.engine()),
-                message(row),
+                message(row, row.traceparent()),
                 correlation);
             if (awaitConfirm(correlation, deadline) == null) {
               confirmed++;
@@ -180,7 +203,7 @@ public class OutboxPublisher {
     return null;
   }
 
-  private Message message(OutboxRepository.Pending row) {
+  private Message message(OutboxRepository.Pending row, String traceparent) {
     JsonNode body = mapper.readTree(row.payload());
     MessageProperties props = new MessageProperties();
     props.setContentType(MessageProperties.CONTENT_TYPE_JSON);
@@ -189,8 +212,8 @@ public class OutboxPublisher {
     props.setMessageId(body.get("messageId").asString());
     props.setType("TARGET_DISPATCHED");
     props.setHeader(Topology.RUN_ID_HEADER, row.runId().toString());
-    if (row.traceparent() != null) {
-      props.setHeader(Topology.TRACEPARENT_HEADER, row.traceparent());
+    if (traceparent != null) {
+      props.setHeader(Topology.TRACEPARENT_HEADER, traceparent);
     }
     return new Message(row.payload().getBytes(StandardCharsets.UTF_8), props);
   }

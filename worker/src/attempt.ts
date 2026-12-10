@@ -11,6 +11,7 @@ import { redact } from './redact.ts';
 import { mapReport, parseReport, ReportError } from './report.ts';
 import type { CaseEvidence, CaseResult } from './report.ts';
 import { childEnv, runPlaywright } from './run-playwright.ts';
+import { activeTraceparent, inSpan, telemetryEnabled } from './telemetry.ts';
 import type { RunOutcome, StopReason } from './run-playwright.ts';
 
 // Turns one claim into one completion payload (contracts §7). Every path ends in a payload:
@@ -23,6 +24,18 @@ export interface Completion {
   status: CompletionStatus;
   caseResults: CaseResult[];
   workerError: { errorClass: ErrorClass; message: string | null } | null;
+}
+
+/** What the Playwright child needs to continue the trace; empty when tracing is off. */
+function traceEnv(parent: NodeJS.ProcessEnv): Record<string, string> {
+  const traceparent = activeTraceparent();
+  if (!telemetryEnabled() || !traceparent) return {};
+  const env: Record<string, string> = { TRACEPARENT: traceparent };
+  for (const key of ['OTEL_EXPORTER_OTLP_ENDPOINT', 'OTEL_EXPORTER_OTLP_PROTOCOL']) {
+    const value = parent[key];
+    if (value) env[key] = value;
+  }
+  return env;
 }
 
 export const BROWSER_LAUNCH_FAULT_PATH = '/nonexistent/testgrid-browser-launch-fault';
@@ -140,30 +153,43 @@ export async function executeAttempt(
         shard: claim.shard,
         configPath: deps.configPath,
         outputDir: path.join(dir, 'output'),
+        ...(telemetryEnabled()
+          ? { traceReporter: path.join(deps.workerRoot, 'src', 'otel-reporter.ts') }
+          : {}),
       });
     } catch (e) {
       return infra('CONFIG', (e as Error).message, deps.secrets);
     }
     args = [...(deps.argsPrefix ?? []), ...args];
     deps.onSpawn?.(args);
-    const outcome = await runPlaywright({
-      args,
-      cwd: deps.runCwd ?? deps.workerRoot,
-      env: childEnv(deps.parentEnv, {
-        TG_BASE_URL: deps.baseUrl,
-        // A run without a fixture still uses the shop's default session (PASS, seed 42).
-        TG_FIXTURE_MODE: claim.fixture?.mode ?? 'PASS',
-        TG_FIXTURE_SEED: String(claim.fixture?.seed ?? 42),
-        PLAYWRIGHT_JSON_OUTPUT_FILE: reportFile,
-        ...(deps.canary ? { TG_CANARY: deps.canary } : {}),
-        ...(deps.browserLaunchFault ? { PLAYWRIGHT_BROWSERS_PATH: BROWSER_LAUNCH_FAULT_PATH } : {}),
-        ...deps.extraEnv,
-      }),
-      timeoutMs: claim.timeoutMs,
-      ...(deps.killGraceMs === undefined ? {} : { killGraceMs: deps.killGraceMs }),
-      ...(signal === undefined ? {} : { signal }),
-      ...(deps.cliPath === undefined ? {} : { cliPath: deps.cliPath }),
-    });
+    // PRD-12 FR-5: the child continues this span's trace (TRACEPARENT) and exports its
+    // playwright.case spans to the same collector.
+    const outcome = await inSpan(
+      'playwright.run',
+      { attributes: { 'testgrid.engine': claim.engine } },
+      async () =>
+        runPlaywright({
+          args,
+          cwd: deps.runCwd ?? deps.workerRoot,
+          env: childEnv(deps.parentEnv, {
+            ...traceEnv(deps.parentEnv),
+            TG_BASE_URL: deps.baseUrl,
+            // A run without a fixture still uses the shop's default session (PASS, seed 42).
+            TG_FIXTURE_MODE: claim.fixture?.mode ?? 'PASS',
+            TG_FIXTURE_SEED: String(claim.fixture?.seed ?? 42),
+            PLAYWRIGHT_JSON_OUTPUT_FILE: reportFile,
+            ...(deps.canary ? { TG_CANARY: deps.canary } : {}),
+            ...(deps.browserLaunchFault
+              ? { PLAYWRIGHT_BROWSERS_PATH: BROWSER_LAUNCH_FAULT_PATH }
+              : {}),
+            ...deps.extraEnv,
+          }),
+          timeoutMs: claim.timeoutMs,
+          ...(deps.killGraceMs === undefined ? {} : { killGraceMs: deps.killGraceMs }),
+          ...(signal === undefined ? {} : { signal }),
+          ...(deps.cliPath === undefined ? {} : { cliPath: deps.cliPath }),
+        }),
+    );
     const outputDir = path.join(dir, 'output');
     const { completion, cases } = outcome.stoppedBy
       ? { completion: STOPPED[outcome.stoppedBy](claim.timeoutMs), cases: [] }

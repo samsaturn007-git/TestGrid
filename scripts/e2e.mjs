@@ -3,6 +3,7 @@
 // Usage: node scripts/e2e.mjs [engine ...]   (default: chromium). Exit 0 only if every
 // scenario matches its expected outcome.
 import { randomUUID } from 'node:crypto';
+import { adminAuth } from './admin-token.ts';
 
 const API = process.env.API_URL ?? 'http://127.0.0.1:8080';
 const PROJECT = '00000000-0000-4000-8000-000000000001';
@@ -38,7 +39,7 @@ const SCENARIOS = [
 async function json(path, init) {
   const res = await fetch(API + path, {
     ...init,
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', ...adminAuth() },
   });
   const body = await res.json();
   if (res.status >= 400) throw new Error(`${path} → ${res.status} ${JSON.stringify(body)}`);

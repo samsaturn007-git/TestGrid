@@ -9,6 +9,7 @@ import { StatusBadge } from '../../components/StatusBadge.tsx';
 import { formatAbsolute, formatClock, formatDuration } from '../../lib/time.ts';
 import { targetName } from '../../components/Target.tsx';
 import { failedTargets, summarySentence, type RunTally } from './model.ts';
+import { isDemo } from '../../demo/mode.ts';
 
 /**
  * Status, what ran, and the two actions (PRD-05 FR-2): Cancel while the run is unfinished,
@@ -46,7 +47,7 @@ export function RunHeader({
           <p className="text-body text-text-secondary">{summarySentence(tally)}</p>
           {!terminal ? liveNote : null}
         </div>
-        {terminal ? <RerunActions run={run} /> : <CancelAction run={run} />}
+        {isDemo() ? null : terminal ? <RerunActions run={run} /> : <CancelAction run={run} />}
       </div>
 
       <dl className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-x-6 gap-y-3 rounded-panel border border-hairline bg-surface px-5 py-4">

@@ -11,6 +11,14 @@ export JAVA_HOME := $(BREW_JDK21)
 endif
 
 COMPOSE := docker compose -f infra/compose/compose.yaml --env-file .env
+# PRD-12 FR-5: `make up PROFILE=obs` adds the collector, Jaeger, Prometheus and Grafana, turns on
+# the API's Java agent and points the worker's SDK at the collector. Plain `make up` traces nothing.
+PROFILE ?=
+ifeq ($(PROFILE),obs)
+UP_PROFILES := --profile obs
+export TESTGRID_OBS := true
+export TESTGRID_OTLP_ENDPOINT := http://otel-collector:4318
+endif
 MVNW := cd api && ./mvnw -B -q
 FIXTURE_MODE ?= PASS
 FIXTURE_SEED ?= 42
@@ -18,28 +26,29 @@ FIXTURE_SEED ?= 42
 export TG_FIXTURE_MODE := $(FIXTURE_MODE)
 export TG_FIXTURE_SEED := $(FIXTURE_SEED)
 
-.PHONY: bench bench-setup bench-analyze test-analyze bench-quick bench-workload bench-workload-check chaos chaos-all chaos-selftest help env install up down reset logs ps check format lint typecheck test test-node test-api contracts contracts-check restart-check smoke fixture-checks modes e2e dashboard-e2e kill-check crash-check eval-failures stuck-runs dlq dlq-replay sigterm-check scan-canary doctor health clean
+.PHONY: hardening-check bench bench-setup bench-analyze test-analyze bench-quick bench-workload bench-workload-check chaos chaos-all chaos-selftest help env install up down reset logs ps check format lint typecheck test test-node test-api contracts contracts-check restart-check smoke fixture-checks modes e2e dashboard-e2e kill-check crash-check eval-failures stuck-runs dlq dlq-replay sigterm-check scan-canary doctor health clean
 
 help: ## List the available commands
 	@awk 'BEGIN {FS = ":.*## "} /^[a-z-]+:.*## / {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 env:
 	@test -f .env || { cp .env.example .env; echo "created .env from .env.example (fake local values)"; }
+	@bash scripts/env-sync.sh
 
 install: ## Install Node dependencies from the lockfile
 	pnpm install --frozen-lockfile
 
-up: env ## Build and start postgres, api, web and demo-shop; wait until healthy
+up: env ## Build and start the stack and wait until healthy (PROFILE=obs adds tracing, metrics and dashboards)
 	@start=$$(date +%s); \
-	$(COMPOSE) up -d --build --wait --wait-timeout 180; \
+	$(COMPOSE) $(UP_PROFILES) up -d --build --wait --wait-timeout 180; \
 	echo "all services healthy in $$(( $$(date +%s) - start ))s"
 	@bash scripts/health.sh
 
-down: ## Stop the environment (keeps the database volume)
-	$(COMPOSE) down --remove-orphans
+down: ## Stop the environment, obs and cloud services included (keeps the database volume)
+	$(COMPOSE) --profile obs --profile cloud down --remove-orphans
 
 reset: env ## Stop, delete volumes and start again from a clean state
-	$(COMPOSE) down --volumes --remove-orphans
+	$(COMPOSE) --profile obs --profile cloud down --volumes --remove-orphans
 	@$(MAKE) --no-print-directory up
 
 logs: ## Follow service logs
@@ -159,6 +168,9 @@ scan-canary: env ## Canary secret in worker, API and page; scan everything store
 
 gate-scenarios: ## PRD-08 T7: pass, fail, infra, bad token, bad suite, quarantined (needs make up and TESTGRID_TOKEN)
 	@bash scripts/gate-scenarios.sh
+
+hardening-check: ## docker inspect every running container: non-root, no caps, read-only, limits, rotated logs, no socket (PRD-12 AC-3)
+	@bash scripts/hardening-check.sh
 
 workflow-audit: ## Audit workflow permissions, triggers and action pins (PRD-08 AC-5)
 	@bash scripts/workflow-audit.sh

@@ -6,3 +6,8 @@ packages:
   - chaos
   - bench
   - packages/*
+
+# PRD-12 T3 (pnpm audit): eslint pins cross-spawn ^7.0.6, which has one critical and two high
+# advisories (Windows command and argument injection); 7.1.2 is the newest 7.x on 2026-12-10.
+overrides:
+  cross-spawn@7: 7.1.2

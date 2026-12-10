@@ -1249,6 +1249,87 @@ paths:
       summary: One suite revision with its cases
       tags:
       - catalog
+  /api/v1/tokens:
+    get:
+      operationId: listTokens
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenList"
+          description: The tokens
+      summary: "API tokens, newest first (at most 200); never the secret or its hash"
+      tags:
+      - tokens
+    post:
+      description: "Only its sha256 is stored. expiresInDays 1-365 (database clock).\
+        \ Names ci, ui, admin, local and system are reserved: 409 token-conflict,\
+        \ as is a name in use. Audited as API_TOKEN_CREATED."
+      operationId: createToken
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTokenRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatedApiToken"
+          description: The token and its secret
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: validation-failed
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: token-conflict
+      summary: Create a personal token; the secret is in this answer only
+      tags:
+      - tokens
+  /api/v1/tokens/{id}:
+    delete:
+      description: "The row is kept, revoked. Revoking one already revoked changes\
+        \ nothing. A token from the environment is 409 token-conflict: unset its variable\
+        \ instead."
+      operationId: revokeToken
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiToken"
+          description: "The token, revoked"
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: not-found
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: token-conflict
+      summary: Revoke a personal token now
+      tags:
+      - tokens
   /api/v1/workers:
     get:
       description: "Live workers (ACTIVE, DRAINING) and those LOST in the last hour."
@@ -1265,6 +1346,52 @@ paths:
       - workers
 components:
   schemas:
+    ApiToken:
+      type: object
+      properties:
+        createdAt:
+          type: string
+          format: date-time
+        createdBy:
+          type:
+          - string
+          - "null"
+        expiresAt:
+          type:
+          - string
+          - "null"
+          format: date-time
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+        lastUsedAt:
+          type:
+          - string
+          - "null"
+          format: date-time
+        name:
+          type: string
+        revokedAt:
+          type:
+          - string
+          - "null"
+          format: date-time
+        scopes:
+          type: array
+          items:
+            type: string
+      required:
+      - createdAt
+      - createdBy
+      - expiresAt
+      - id
+      - kind
+      - lastUsedAt
+      - name
+      - revokedAt
+      - scopes
     ArtifactView:
       type: object
       properties:
@@ -2206,6 +2333,37 @@ components:
       - suiteKey
       - targets
       - trigger
+    CreateTokenRequest:
+      type: object
+      properties:
+        expiresInDays:
+          type: integer
+          format: int32
+          maximum: 365
+          minimum: 1
+        name:
+          type: string
+          pattern: "[a-z][a-z0-9-]{0,63}"
+        scopes:
+          type: array
+          items:
+            type: string
+          maxItems: 6
+          minItems: 0
+      required:
+      - expiresInDays
+      - name
+      - scopes
+    CreatedApiToken:
+      type: object
+      properties:
+        secret:
+          type: string
+        token:
+          $ref: "#/components/schemas/ApiToken"
+      required:
+      - secret
+      - token
     ExternalSession:
       type: object
       properties:
@@ -4073,6 +4231,15 @@ components:
       - id
       - status
       - targetKey
+    TokenList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiToken"
+      required:
+      - items
     WorkerView:
       type: object
       properties:

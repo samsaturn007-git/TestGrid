@@ -7,6 +7,7 @@ import dev.testgrid.api.artifact.ArtifactStore;
 import dev.testgrid.api.artifact.ArtifactValidatingStream;
 import dev.testgrid.api.artifact.ArtifactView;
 import dev.testgrid.api.common.LogContext;
+import dev.testgrid.api.common.LogSafe;
 import dev.testgrid.api.domain.EventType;
 import dev.testgrid.api.internal.AttemptRepository.LockedAttempt;
 import dev.testgrid.api.problem.ApiProblemException;
@@ -115,7 +116,7 @@ public class ArtifactUploadService {
               "artifact stored id={} kind={} caseKey={} bytes={}",
               view.id(),
               kind,
-              caseKey,
+              LogSafe.value(caseKey),
               view.byteSize());
         }
         return view;

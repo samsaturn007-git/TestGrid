@@ -23,3 +23,5 @@ docs/evidence/chaos/
 bench/results/
 bench/.venv/
 docs/evidence/raw/prd-11/
+# PRD-12 FR-8: recorded API answers, written by scripts/record-demo-data.mjs.
+demo-data/

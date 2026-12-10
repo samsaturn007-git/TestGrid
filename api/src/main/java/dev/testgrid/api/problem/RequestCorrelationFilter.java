@@ -1,5 +1,6 @@
 package dev.testgrid.api.problem;
 
+import io.opentelemetry.api.trace.Span;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -39,7 +40,13 @@ public class RequestCorrelationFilter extends OncePerRequestFilter {
   protected void doFilterInternal(
       HttpServletRequest request, HttpServletResponse response, FilterChain chain)
       throws ServletException, IOException {
-    String traceId = traceIdFrom(request.getHeader(TRACEPARENT));
+    // PRD-12: with the OpenTelemetry agent (obs profile) the server span already continues the
+    // caller's traceparent; use its trace ID so logs and problems match the trace in Jaeger.
+    Span span = Span.current();
+    String traceId =
+        span.isRecording()
+            ? span.getSpanContext().getTraceId()
+            : traceIdFrom(request.getHeader(TRACEPARENT));
     String requestId = request.getHeader(REQUEST_ID);
     if (requestId == null || !REQUEST_ID_FORMAT.matcher(requestId).matches()) {
       requestId = UUID.randomUUID().toString();

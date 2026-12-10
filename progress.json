@@ -1,7 +1,7 @@
 {
   "project": "TestGrid",
   "version": 2,
-  "updated_at": "2026-12-09T21:27:53+00:00",
+  "updated_at": "2026-12-10T17:19:20+00:00",
   "prds": {
     "PRD-00": {
       "title": "Product definition, ADRs and delivery governance",
@@ -516,7 +516,7 @@
     "PRD-12": {
       "title": "Security hardening, observability stack, load baseline and deployable demo",
       "filename": "prds/PRD-12-security-and-deploy.md",
-      "status": "not_started",
+      "status": "done",
       "deps": [
         "PRD-11"
       ],
@@ -527,30 +527,30 @@
       "tasks": {
         "T1": {
           "label": "Add scoped user tokens, separate filter chains, CORS and rate limits.",
-          "done": false
+          "done": true
         },
         "T2": {
           "label": "Harden Docker Compose (non-root, read-only, caps, limits, network split) and artifact storage isolation.",
-          "done": false
+          "done": true
         },
         "T3": {
           "label": "Add security/negative tests and CI scans (gitleaks, Trivy, dependency audit, CodeQL).",
-          "done": false
+          "done": true
         },
         "T4": {
           "label": "Add OpenTelemetry tracing end to end, Prometheus metrics, Grafana dashboard and alert rules.",
-          "done": false
+          "done": true
         },
         "T5": {
           "label": "Run k6 and NoopExecutor load baselines; document hardware and resource caps.",
-          "done": false
+          "done": true
         },
         "T6": {
           "label": "Build static read-only demo from recorded real data with hosting instructions.",
-          "done": false
+          "done": true
         }
       },
-      "evidence": null,
+      "evidence": "docs/evidence/PRD-12.md",
       "blocker": null
     },
     "PRD-13": {

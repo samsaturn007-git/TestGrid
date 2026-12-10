@@ -1,0 +1,21 @@
+trace 2e4486933de994469e70a73e67afad5a: 20 spans, services ['testgrid-api', 'testgrid-playwright', 'testgrid-worker']
+testgrid-api         POST /api/v1/projects/{projectId}/runs  93ms
+  testgrid-api         dispatch  +121ms 3ms
+    testgrid-api         amqp publish  +132ms 29ms
+      testgrid-worker      amqp consume  +166ms 13769ms
+        testgrid-api         POST /internal/v1/targets/{targetId}/claim  +168ms 15ms
+        testgrid-worker      attempt.execute  +184ms 13751ms
+          testgrid-api         POST /internal/v1/attempts/{attemptId}/start  +187ms 7ms
+          testgrid-worker      playwright.run  +195ms 13651ms
+            testgrid-playwright  playwright.case  +987ms 698ms @browse-catalog passed retry=0
+            testgrid-playwright  playwright.case  +1060ms 1211ms @add-to-cart passed retry=0
+            testgrid-playwright  playwright.case  +1061ms 6207ms @cart-total failed retry=0
+            testgrid-playwright  playwright.case  +2683ms 741ms @apply-coupon passed retry=0
+            testgrid-playwright  playwright.case  +3198ms 491ms @checkout-happy-path passed retry=0
+            testgrid-playwright  playwright.case  +3430ms 412ms @card-declined passed retry=0
+            testgrid-playwright  playwright.case  +8385ms 5399ms @cart-total failed retry=1
+          testgrid-api         POST /internal/v1/attempts/{attemptId}/heartbeat  +10203ms 27ms
+          testgrid-api         POST /internal/v1/attempts/{attemptId}/artifacts  +13852ms 19ms
+          testgrid-api         POST /internal/v1/attempts/{attemptId}/artifacts  +13872ms 9ms
+          testgrid-api         POST /internal/v1/attempts/{attemptId}/artifacts  +13883ms 10ms
+          testgrid-api         POST /internal/v1/attempts/{attemptId}/complete  +13894ms 42ms

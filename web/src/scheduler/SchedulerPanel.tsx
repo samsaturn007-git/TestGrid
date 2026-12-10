@@ -6,6 +6,7 @@ import type { SchedulerPolicy, SchedulerView } from '../api/types.ts';
 import { primaryButton } from '../components/buttons.ts';
 import { ErrorState, LoadingState } from '../components/States.tsx';
 import { formatAbsolute } from '../lib/time.ts';
+import { isDemo } from '../demo/mode.ts';
 
 // PRD-11 FR-8: the scheduler settings card. Every value is read from GET /scheduler; the form
 // sends only an enum and two numbers (ADR-003), and the API decides whether it may change them
@@ -104,7 +105,7 @@ function SchedulerSettings({ view }: { view: SchedulerView }) {
           </p>
         ) : null}
       </div>
-      <SchedulerForm key={view.version} view={view} onApplied={setApplied} />
+      {isDemo() ? null : <SchedulerForm key={view.version} view={view} onApplied={setApplied} />}
     </div>
   );
 }

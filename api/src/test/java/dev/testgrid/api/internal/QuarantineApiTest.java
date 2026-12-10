@@ -93,7 +93,7 @@ class QuarantineApiTest extends WorkerApiTestBase {
     assertThat(created.status()).as(created.body()).isEqualTo(201);
     assertThat((String) JsonPath.read(created.body(), "$.state")).isEqualTo("ACTIVE");
     assertThat((String) JsonPath.read(created.body(), "$.source")).isEqualTo("MANUAL");
-    assertThat((String) JsonPath.read(created.body(), "$.createdBy")).isEqualTo("local");
+    assertThat((String) JsonPath.read(created.body(), "$.createdBy")).isEqualTo("admin");
     assertThat((String) JsonPath.read(created.body(), "$.engine")).isEqualTo("chromium");
     assertThat((Object) JsonPath.read(created.body(), "$.revokedAt")).isNull();
     assertThat(audits("QUARANTINE_CREATED")).isEqualTo(1);

@@ -243,17 +243,26 @@ These are starting values to tune with evidence, not claims. The full PRD-04 lis
 
 - **PRD-03:** structured JSON logs (Logback JSON encoder in the API, pino in the worker), with `runId`, `targetId`, `attemptId`, `workerId` and `traceId` on every line.
 - **PRD-04:** `traceparent` is stored on the outbox row and copied into the AMQP headers.
-- **PRD-12 traces:** the OpenTelemetry Java agent instruments the API (Spring MVC, JDBC, RabbitMQ), and the OTel Node SDK instruments the worker. They export over OTLP to the Collector, which sends traces to Jaeger.
-  - Expected trace: `POST /runs` → `dispatch` → `amqp publish` → `amqp consume` → `attempt.execute` → `playwright.case` spans.
-- **PRD-12 metrics:** Micrometer → `/actuator/prometheus` → Prometheus → a provisioned Grafana dashboard (JSON committed). Metrics:
+- **PRD-12 traces** (CONFLICT_REGISTER N67):
+  - The OpenTelemetry Java agent instruments the API's HTTP server and clients.
+  - The OTel Node SDK runs in the worker, and a Playwright reporter in its child process.
+  - All of them export OTLP to the Collector, which drops health-check noise, scrubs secret-shaped attributes and sends traces to Jaeger.
+  - The agent's JDBC, Spring-scheduling and RabbitMQ instrumentation is off. The dispatch loops would otherwise flood Jaeger with root spans, and the outbox hop crosses a database row, which no auto-instrumentation can follow. That hop is traced by hand:
+    - `POST /runs` stores its traceparent on the run (`runs.traceparent`);
+    - the dispatcher's `dispatch` span continues it and stores its own on the outbox row;
+    - `amqp publish` continues that and puts its own in the AMQP header.
+  - Expected trace: `POST /runs` → `dispatch` → `amqp publish` → `amqp consume` → `attempt.execute` (with the worker's API calls as children) → `playwright.run` → one `playwright.case` span per test result.
+  - Without the `obs` profile nothing is exported, and the same traceparents still give every log line of a run one trace ID.
+- **PRD-12 metrics:** read from PostgreSQL every 5 s by one poller (`TestgridMetrics`), so a scrape never touches the database. They go Micrometer → `/actuator/prometheus` (management port) → Prometheus → a provisioned Grafana dashboard (JSON committed). Metrics:
   - `testgrid_queue_wait_seconds` (histogram)
-  - `testgrid_attempt_duration_seconds`
+  - `testgrid_attempt_duration_seconds` (histogram)
   - `testgrid_attempts_total{status}`
-  - `testgrid_active_sessions`
-  - `testgrid_outbox_unpublished`
+  - `testgrid_active_sessions`, `testgrid_session_cap` and `testgrid_dispatched_unclaimed`
+  - `testgrid_outbox_unpublished` and `testgrid_outbox_oldest_age_seconds`
   - `testgrid_reaper_reclaimed_total`
   - `testgrid_dlq_depth`
   - `testgrid_sse_clients`
+  - Spring's `http_server_requests_seconds` (RED)
 - **Alert rules (example only, no paging):** outbox lag over 30 s, DLQ depth above 0, active sessions above the cap.
 
 ## 9. Deployment topology (local)

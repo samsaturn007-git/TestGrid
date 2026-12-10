@@ -60,6 +60,24 @@ jobs:
           cp .env.example .env
           sed -i "s/^TESTGRID_CI_TOKEN=.*/TESTGRID_CI_TOKEN=$token/" .env
           echo "TESTGRID_TOKEN=$token" >> "$GITHUB_ENV"
+          # PRD-12: the dashboard and admin tokens are random per job too (scripts read .env).
+          for key in TESTGRID_UI_TOKEN TESTGRID_ADMIN_TOKEN; do
+            value=$(openssl rand -hex 32)
+            echo "::add-mask::$value"
+            sed -i "s/^$key=.*/$key=$value/" .env
+          done
+      # PR #16: Maven Central throttles busy runners (429), so the API image build is seeded from
+      # this cached repository instead of downloading (scripts/ci-seed-maven.sh, TESTGRID_M2_SEED).
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: |
+            api/pom.xml
+            api/Dockerfile
+      - name: Seed the Maven repository for the API image build
+        run: bash scripts/ci-seed-maven.sh
       - name: make up (all services healthy)
         run: make up
       - name: testgrid run --wait
@@ -118,6 +136,24 @@ jobs:
           cp .env.example .env
           sed -i "s/^TESTGRID_CI_TOKEN=.*/TESTGRID_CI_TOKEN=$token/" .env
           echo "TESTGRID_TOKEN=$token" >> "$GITHUB_ENV"
+          # PRD-12: the dashboard and admin tokens are random per job too (scripts read .env).
+          for key in TESTGRID_UI_TOKEN TESTGRID_ADMIN_TOKEN; do
+            value=$(openssl rand -hex 32)
+            echo "::add-mask::$value"
+            sed -i "s/^$key=.*/$key=$value/" .env
+          done
+      # PR #16: Maven Central throttles busy runners (429), so the API image build is seeded from
+      # this cached repository instead of downloading (scripts/ci-seed-maven.sh, TESTGRID_M2_SEED).
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: |
+            api/pom.xml
+            api/Dockerfile
+      - name: Seed the Maven repository for the API image build
+        run: bash scripts/ci-seed-maven.sh
       - name: make up (all services healthy)
         run: make up
       - name: Scripted scenarios

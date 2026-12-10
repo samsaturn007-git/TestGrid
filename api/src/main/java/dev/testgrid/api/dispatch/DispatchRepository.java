@@ -133,6 +133,15 @@ public class DispatchRepository {
         .orElseThrow(() -> new IllegalStateException("locked target " + targetId + " moved"));
   }
 
+  /** PRD-12: the traceparent stored when the run was created; null for runs from before V24. */
+  public String runTraceparent(UUID runId) {
+    return jdbc.sql("SELECT traceparent FROM runs WHERE id = :id")
+        .param("id", runId)
+        .query(String.class)
+        .optional()
+        .orElse(null);
+  }
+
   public long insertOutbox(UUID targetId, String payloadJson, String traceparent) {
     return jdbc.sql(
             """

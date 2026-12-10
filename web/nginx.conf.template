@@ -1,0 +1,53 @@
+# Rendered at container start by the image's envsubst step (only variables set in the environment
+# are replaced, so nginx's own $uri and $host stay as they are). Output goes to /etc/nginx/conf.d,
+# a tmpfs, because the root filesystem is read-only (PRD-12 FR-3).
+server {
+    listen 8080;
+    server_name _;
+    server_tokens off;
+    root /usr/share/nginx/html;
+
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "no-referrer" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'" always;
+
+    location = /healthz {
+        access_log off;
+        default_type application/json;
+        return 200 '{"status":"ok"}';
+    }
+
+    # PRD-12 FR-1: the dashboard's token goes into the page it is served with, never into the
+    # bundle. Same-origin policy keeps it from other sites; no-store keeps it out of caches.
+    # The API accepts only URL-safe characters in TESTGRID_UI_TOKEN, so it can't break out of the
+    # attribute or this string.
+    location = /index.html {
+        add_header Cache-Control "no-store" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Referrer-Policy "no-referrer" always;
+        add_header X-Frame-Options "DENY" always;
+        add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'" always;
+        sub_filter_once on;
+        sub_filter '<meta name="testgrid-api-token" content="" />' '<meta name="testgrid-api-token" content="${TESTGRID_UI_TOKEN}" />';
+    }
+
+    # The dashboard calls the API on its own origin (PRD-05); the browser sends the bearer token.
+    location /api/ {
+        proxy_pass http://api:8080;
+        # A stopped API answers 502 within 5 s instead of holding requests for nginx's default 60 s,
+        # so the dashboard's live-update fallback (PRD-05 FR-3) and error states show promptly.
+        proxy_connect_timeout 5s;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        # The event stream is read as it arrives (PRD-12: fetch-based, not EventSource).
+        proxy_buffering off;
+        proxy_read_timeout 1h;
+        client_max_body_size 64k;
+    }
+
+    location / {
+        try_files $uri /index.html;
+    }
+}

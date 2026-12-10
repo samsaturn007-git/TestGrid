@@ -1,12 +1,18 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
-import { afterEach, beforeEach, vi } from 'vitest';
+import { afterEach, beforeEach } from 'vitest';
+import { streams } from '../api/eventStream.ts';
 import { FakeEventSource } from './eventSource.ts';
 
-// Every test gets a fresh fake EventSource (jsdom has none); see test/eventSource.ts.
+// Every test gets a fresh fake event stream; see test/eventSource.ts. The real stream's parsing and
+// reconnects are tested in api/eventStream.test.ts and, against the API, by the Playwright E2E.
+const openStream = streams.open;
 beforeEach(() => {
   FakeEventSource.reset();
-  vi.stubGlobal('EventSource', FakeEventSource);
+  streams.open = (url) => new FakeEventSource(url);
+});
+afterEach(() => {
+  streams.open = openStream;
 });
 
 afterEach(() => {

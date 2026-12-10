@@ -1,0 +1,144 @@
+time="2026-12-10T12:29:26Z" level=info msg="vu=21 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:26Z" level=info msg="vu=30 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:26Z" level=info msg="vu=43 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:26Z" level=info msg="vu=6 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:26Z" level=info msg="vu=10 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:26Z" level=info msg="vu=73 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:26Z" level=info msg="vu=39 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:26Z" level=info msg="vu=1 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:26Z" level=info msg="vu=50 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:26Z" level=info msg="vu=19 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:26Z" level=info msg="vu=15 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:26Z" level=info msg="vu=98 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:26Z" level=info msg="vu=32 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:26Z" level=info msg="vu=78 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:26Z" level=info msg="vu=83 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:26Z" level=info msg="vu=29 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:26Z" level=info msg="vu=91 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:26Z" level=info msg="vu=4 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:26Z" level=info msg="vu=66 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:26Z" level=info msg="vu=99 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:26Z" level=info msg="vu=46 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:26Z" level=info msg="vu=23 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:26Z" level=info msg="vu=13 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:26Z" level=info msg="vu=92 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:26Z" level=info msg="vu=85 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:26Z" level=info msg="vu=5 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:26Z" level=info msg="vu=49 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:26Z" level=info msg="vu=70 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:26Z" level=info msg="vu=42 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:26Z" level=info msg="vu=44 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:26Z" level=info msg="vu=61 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:26Z" level=info msg="vu=84 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:26Z" level=info msg="vu=37 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:26Z" level=info msg="vu=75 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:26Z" level=info msg="vu=3 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:26Z" level=info msg="vu=62 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:26Z" level=info msg="vu=76 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:26Z" level=info msg="vu=64 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:26Z" level=info msg="vu=17 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:26Z" level=info msg="vu=33 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:26Z" level=info msg="vu=2 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:26Z" level=info msg="vu=93 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:26Z" level=info msg="vu=69 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:26Z" level=info msg="vu=16 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:26Z" level=info msg="vu=22 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:26Z" level=info msg="vu=74 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=34 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=81 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=36 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=88 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=63 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=65 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=8 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=48 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=96 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=53 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=24 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=100 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=60 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=41 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=54 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=31 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=56 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=58 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=77 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=47 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=11 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=94 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=35 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=71 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=28 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=18 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=67 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=95 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=79 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=14 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=59 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=89 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=68 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=97 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=86 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=87 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=25 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=20 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=9 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=7 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=82 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=51 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=26 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=12 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=90 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=80 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=52 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=27 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=40 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=55 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=72 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=45 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=57 events=11 last=43504,43505,43506" source=console
+time="2026-12-10T12:29:27Z" level=info msg="vu=38 events=11 last=43504,43505,43506" source=console
+
+
+  █ THRESHOLDS 
+
+    http_req_failed
+    ✓ 'rate<0.01' rate=0.00%
+
+    sse_clients_saw_run_finished
+    ✓ 'count>=100' count=100
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 300     6.498997/s
+    checks_succeeded...: 100.00% 300 out of 300
+    checks_failed......: 0.00%   0 out of 300
+
+    ✓ stream 200
+    ✓ saw RUN_FINISHED
+    ✓ ids strictly increasing
+
+    CUSTOM
+    sse_clients_saw_run_finished...: 100    2.166332/s
+    sse_events_received............: min=11      med=11       avg=11       p(90)=11       p(95)=11       p(99)=11       max=11      
+    sse_time_to_first_byte.........: min=92.71ms med=286.84ms avg=241.78ms p(90)=381.31ms p(95)=383.05ms p(99)=383.36ms max=384.48ms
+
+    HTTP
+    http_req_duration..............: min=49.02ms med=46.08s   avg=45.59s   p(90)=46.1s    p(95)=46.1s    p(99)=46.1s    max=46.1s   
+      { expected_response:true }...: min=49.02ms med=46.08s   avg=45.59s   p(90)=46.1s    p(95)=46.1s    p(99)=46.1s    max=46.1s   
+    http_req_failed................: 0.00%  0 out of 101
+    http_reqs......................: 101    2.187996/s
+
+    EXECUTION
+    iteration_duration.............: min=45.99s  med=46.08s   avg=46.05s   p(90)=46.1s    p(95)=46.1s    p(99)=46.1s    max=46.1s   
+    iterations.....................: 100    2.166332/s
+    vus............................: 100    min=100      max=100
+    vus_max........................: 100    min=100      max=100
+
+    NETWORK
+    data_received..................: 467 kB 10 kB/s
+    data_sent......................: 22 kB  468 B/s
+
+
+

@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 import type { AttemptDeps, Completion } from '../src/attempt.ts';
 import { Claim } from '../src/claim.ts';
 import { pickExecutor, targetOf, unsupported } from '../src/executor.ts';
+import { NoopExecutor } from '../src/noop-executor.ts';
 import type { Executor } from '../src/executor.ts';
 import { LocalPlaywrightExecutor } from '../src/local-executor.ts';
 
@@ -110,5 +111,24 @@ describe('LocalPlaywrightExecutor', () => {
     const hook = () => Promise.resolve();
     assert.equal(await exec.execute({ claim, onEvidence: hook }, signal), PASSED);
     assert.deepEqual(seen, [claim, deps, signal, hook]);
+  });
+});
+
+describe('PRD-12 FR-7: NoopExecutor', () => {
+  it('reports every claimed case PASSED without running anything, for LOCAL targets only', async () => {
+    const claim = Claim.parse(BASE);
+    const noop = new NoopExecutor();
+    assert.equal(noop.supports(targetOf(claim)), true);
+    assert.equal(
+      noop.supports({ executor: 'BROWSERSTACK', engine: 'chromium', profileKey: 'p' }),
+      false,
+    );
+    const result = await noop.execute({ claim });
+    assert.equal(result.status, 'COMPLETED_WITH_RESULTS');
+    assert.equal(result.workerError, null);
+    assert.deepEqual(
+      result.caseResults.map((c) => [c.caseKey, c.status, c.durationMs]),
+      claim.caseKeys.map((k) => [k, 'PASSED', 0]),
+    );
   });
 });

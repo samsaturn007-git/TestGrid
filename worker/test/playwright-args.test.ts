@@ -119,3 +119,31 @@ describe('buildPlaywrightArgs', () => {
     }
   });
 });
+
+describe('PRD-12 FR-5: the trace reporter', () => {
+  it('adds the worker’s own reporter after json, and nothing when tracing is off', () => {
+    assert.ok(buildPlaywrightArgs(base).includes('--reporter=json'));
+    const args = buildPlaywrightArgs({
+      ...base,
+      traceReporter: '/app/worker/src/otel-reporter.ts',
+    });
+    assert.ok(args.includes('--reporter=json,/app/worker/src/otel-reporter.ts'), args.join(' '));
+  });
+
+  it('refuses any other path, so no reporter or flag can be smuggled in (ADR-003)', () => {
+    for (const traceReporter of [
+      'otel-reporter.ts',
+      '/tmp/evil.ts',
+      '/app/worker/src/otel-reporter.ts,list',
+      '/app/worker/src/otel-reporter.ts --headed',
+      '/app/../etc/otel-reporter.ts.js',
+      '/app/../tmp/otel-reporter.ts',
+    ]) {
+      assert.throws(
+        () => buildPlaywrightArgs({ ...base, traceReporter }),
+        ArgumentError,
+        traceReporter,
+      );
+    }
+  });
+});

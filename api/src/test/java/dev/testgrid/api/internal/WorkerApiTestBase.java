@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.jayway.jsonpath.JsonPath;
 import dev.testgrid.api.project.LocalProject;
 import dev.testgrid.api.support.PostgresTestcontainer;
+import dev.testgrid.api.support.TestTokens;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -63,6 +64,7 @@ abstract class WorkerApiTestBase {
 
   @BeforeEach
   void clean() {
+    TestTokens.ensureAdmin(jdbc);
     jdbc.sql(
             "TRUNCATE workers, outbox_events, quality_evaluations, external_sessions, duration_stats, target_case_assignments, artifacts, attempt_heartbeats, case_results, attempts, failure_fingerprints, audit_events, case_health, run_events, run_targets, runs")
         .update();
@@ -90,6 +92,8 @@ abstract class WorkerApiTestBase {
             .POST(HttpRequest.BodyPublishers.ofString(body));
     if (token != null) {
       builder.header("Authorization", "Bearer " + token);
+    } else if (port == publicPort) {
+      builder.header("Authorization", TestTokens.BEARER_ADMIN);
     }
     try {
       return http.send(builder.build(), HttpResponse.BodyHandlers.ofString());
@@ -103,6 +107,7 @@ abstract class WorkerApiTestBase {
       return http.send(
           HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + publicPort + path))
               .header("Content-Type", "application/json")
+              .header("Authorization", TestTokens.BEARER_ADMIN)
               .method(
                   method,
                   body == null
@@ -116,10 +121,12 @@ abstract class WorkerApiTestBase {
   }
 
   HttpResponse<String> get(int port, String path) {
+    var builder = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path));
+    if (port == publicPort) {
+      builder.header("Authorization", TestTokens.BEARER_ADMIN);
+    }
     try {
-      return http.send(
-          HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path)).build(),
-          HttpResponse.BodyHandlers.ofString());
+      return http.send(builder.build(), HttpResponse.BodyHandlers.ofString());
     } catch (Exception e) {
       throw new IllegalStateException(e);
     }

@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.jayway.jsonpath.JsonPath;
 import dev.testgrid.api.support.PostgresTestcontainer;
+import dev.testgrid.api.support.TestTokens;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -97,6 +98,7 @@ class ConcurrentIdempotencyTest {
           HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + RUNS_URL))
               .timeout(Duration.ofSeconds(30))
               .header("Content-Type", "application/json")
+              .header("Authorization", TestTokens.BEARER_ADMIN)
               .POST(HttpRequest.BodyPublishers.ofString(bodies.body(i)))
               .build();
       calls.add(() -> {

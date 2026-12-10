@@ -19,6 +19,7 @@ import { primaryButton, secondaryButton } from '../components/buttons.ts';
 import { EmptyState, ErrorState, LoadingState } from '../components/States.tsx';
 import { formatAbsolute, useNow } from '../lib/time.ts';
 import { Page } from '../pages/Page.tsx';
+import { isDemo } from '../demo/mode.ts';
 
 const DAY_MS = 86_400_000;
 const DAYS = [1, 3, 7, 14, 30] as const;
@@ -97,7 +98,7 @@ function Quarantines({ projectId }: { projectId: string }) {
           Quality policy
         </Link>
       </p>
-      {data.suggestions.length > 0 ? (
+      {data.suggestions.length > 0 && !isDemo() ? (
         <section aria-labelledby="suggestions" className="flex flex-col gap-3">
           <h2 id="suggestions" className="text-body font-semibold">
             Suggested: cases labelled FLAKY
@@ -113,7 +114,7 @@ function Quarantines({ projectId }: { projectId: string }) {
           ))}
         </section>
       ) : null}
-      <CreateForm projectId={projectId} clockOffset={offset} full={full} />
+      {isDemo() ? null : <CreateForm projectId={projectId} clockOffset={offset} full={full} />}
       <section
         aria-labelledby="quarantine-list"
         className="overflow-hidden rounded-card border border-hairline bg-surface"
@@ -437,7 +438,7 @@ function QuarantineRow({
         {q.state !== 'ACTIVE' ? (
           <span className="font-mono text-[11px] text-text-muted">{q.state}</span>
         ) : null}
-        {q.state === 'ACTIVE' ? (
+        {q.state === 'ACTIVE' && !isDemo() ? (
           <button
             type="button"
             className={`${secondaryButton} ml-auto h-7 px-2.5`}

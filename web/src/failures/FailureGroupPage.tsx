@@ -13,6 +13,7 @@ import { ErrorState, LoadingState } from '../components/States.tsx';
 import { formatAbsolute } from '../lib/time.ts';
 import { Page } from '../pages/Page.tsx';
 import { CATEGORIES, FailureCategoryBadge } from './FailureCategoryBadge.tsx';
+import { isDemo } from '../demo/mode.ts';
 
 // PRD-07 FR-7: one failure group. The rule's explanation sits next to the label (never a bare
 // label), the occurrences link to their runs, cases and artifacts, and a human can override the
@@ -272,7 +273,7 @@ function Group({ group }: { group: FailureGroupView }) {
       </section>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <Evidence group={group} />
-        <OverrideForm group={group} />
+        {isDemo() ? null : <OverrideForm group={group} />}
       </div>
       <section aria-labelledby="occurrences" className="flex flex-col gap-1.5">
         <h2 id="occurrences" className={heading}>

@@ -132,6 +132,32 @@ Source: `npm view browserstack-node-sdk@1.81.0`, `npm view browserstack-local`; 
 | matplotlib | **3.11.2** (PyPI `latest`, released 2026-09-11; checked 2026-12-08) | `bench/analyze.py` only (PRD-11 FR-7, N58). Installed into `bench/.venv` by `make bench-setup`, wheels only (the `cp314` macOS arm64 wheel exists). `bench/requirements.txt` pins it and what it resolved to that day: numpy 2.5.5, contourpy 1.4.0, pillow 13.0.0, fonttools 4.69.1, kiwisolver 1.5.1, cycler 0.12.1, pyparsing 3.3.3, python-dateutil 4.0.0, packaging 26.4, tzdata 2026.6. Python 3.14.5 (Homebrew). |
 | jqwik | **not used** | Maven Central `latest` is 1.10.2 (2026-10-10), built against JUnit Platform 1.14; this repo runs JUnit 6.0.3 (Boot 4.1.2 BOM). Since 1.10 the project's user guide says it is not meant for AI coding agents. Property tests use the in-repo `PropertyCheck` harness instead (CONFLICT_REGISTER N60). |
 
+### 1.8 PRD-12 security, scanning and observability (checked 2026-12-10)
+
+Images for tools run from Docker are pinned by digest as well as tag (`tag@sha256:…`), so a moved tag can't change what runs.
+
+| Component | Pin | Source and note |
+|---|---|---|
+| Spring Security | **7.1.2** (Boot 4.1.2 BOM, `spring-boot-starter-security`) | three stateless filter chains (ADR-007) |
+| bucket4j (`com.bucket4j:bucket4j_jdk17-core`) | **8.23.0** (Maven Central `latest`) | per-token rate limits (FR-2) |
+| RabbitMQ Java client (`com.rabbitmq:amqp-client`) | **5.38.0** (newest 5.x), overriding Boot's 5.30.0 via `rabbit-amqp-client.version` | 5.30.0 had four HIGH CVEs (fixed by 5.34.0), found by the Trivy image scan; remove the override once the Boot BOM catches up |
+| Web image | **`nginxinc/nginx-unprivileged:1.31.7-alpine3.24`** (replaces 1.30.6, §1.1) | 1.30.6 had four CRITICAL and two HIGH nginx CVEs, and no fixed 1.30 image existed on 2026-12-10; 1.31.7 is mainline. The Dockerfile also runs `apk upgrade` |
+| Base-image OS updates | `apt-get upgrade` (api, demo-shop, worker) / `apk upgrade` (web) at build time | the worker holds `nodejs`, which would otherwise move to 26.15.0 and break the Node pin; npm is removed from the `worker` and `demo-shop` runtime images |
+| npm overrides | `cross-spawn@7` → **7.1.2** (pnpm, via eslint), `basic-ftp` → **6.2.6** (`worker/cloud-sdk`, via `@percy/*`) | `pnpm audit` and Trivy findings |
+| Trivy | **0.77.0** `aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36` | `scripts/security-scan.sh`; also the Maven audit (N66) |
+| gitleaks | **v8.30.1** `zricethezav/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f` (also `/opt/homebrew/bin/gitleaks` 8.30.1 locally) | git history scan |
+| CodeQL action | **v4.39.6** = commit `819595899d1cfe1cc8699600736abce75d59edb3` (the annotated tag `ffc7fcb…` dereferenced) | `upload: never`, gated by `scripts/codeql-gate.py` |
+| OWASP dependency-check | **not used** (13.0.0 is the newest) | needs an NVD API key, which would be a CI secret (N66) |
+| OpenTelemetry Java agent | **2.34.0** (`io.opentelemetry.javaagent:opentelemetry-javaagent`, Maven Central), sha256 `da44154cea128257779c8a782b9651fd7c0c6aa177cd3810f9a867ac8509555d` (sha1 `38e1d452…` matches Maven Central's), 26,570,962 bytes | `ADD --checksum` in `api/Dockerfile`; bundles OpenTelemetry Java 1.68.0, while the app compiles against `opentelemetry-api` 1.62.0 from the Boot BOM (the agent bridges older API versions) |
+| `opentelemetry-api`, `opentelemetry-sdk-testing` (API) | **1.62.0** (Boot 4.1.2 BOM's `opentelemetry-bom`) | manual spans (`Tracing`); in-memory SDK for tests only |
+| OpenTelemetry JS (worker) | `@opentelemetry/api` **1.10.0**; `sdk-trace`, `core`, `resources`, `context-async-hooks` **3.1.2**; `exporter-trace-otlp-http` **0.302.0** (npm `latest` 2026-12-10, exact pins) | not `sdk-node`, which bundles gRPC and exporters the worker doesn't use |
+| OpenTelemetry Collector | **0.166.0** `otel/opentelemetry-collector-contrib@sha256:3e18fe04181de50bdd72e23ad4a4d6214b54351e63d496f1c58127cc4541ad7f` | obs profile; contrib for the `filter` and `transform` processors |
+| Jaeger | **2.23.0** `jaegertracing/jaeger@sha256:3823829974ccfc2485d2e48b165579091f32295022ae80ca49704e2f4834116e` | obs profile; searches answer on `/api/v3` only (v1 search is 404) |
+| Prometheus | **v3.16.0** `prom/prometheus@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06` | obs profile |
+| Grafana | **13.4** `grafana/grafana@sha256:0dcf4655bb133fe9f477dadc16c89b28d3da234b4598221ea693c391ac0d68b2` | obs profile; on 2026-12-10 Docker Hub listed `13.4` and `13.4.0-slim` but no plain `13.4.0`, so the minor tag is pinned by digest |
+| Micrometer Prometheus registry | Boot 4.1.2 BOM (`micrometer-registry-prometheus`) | `/actuator/prometheus` on the management port |
+| k6 | **2.4.0** `grafana/k6@sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276` | T5 load baseline, run from Docker (not installed locally) |
+
 ## 2. Development machine (measured 2026-11-19)
 
 | Item | Value | How measured |
@@ -182,13 +208,13 @@ Planning limits, enforced as `mem_limit` / `cpus` in Compose from PRD-01 and har
 | Budget item | Limit | Reasoning |
 |---|---|---|
 | Docker engine VM total | **≤ 8 GiB RAM, ≤ 6 CPUs** | leaves ~8 GiB for macOS, IDE, browser and the dashboard |
-| `postgres` | 512 MiB, 1 CPU | small dataset; tuned shared_buffers later if needed |
-| `api` (JVM) | 768 MiB, 1.5 CPU (`-XX:MaxRAMPercentage=75`) | Spring Boot + Flyway + Hikari pool |
-| `web` | 256 MiB, 0.5 CPU | static Vite build behind a small server |
-| `demo-shop` | 256 MiB, 0.5 CPU | Express API + static SPA |
-| `rabbitmq` (PRD-04+) | 512 MiB, 1 CPU | quorum queues, low message volume |
+| `postgres` | 512 MiB, 1 CPU, `pids_limit: 256` | small dataset; tuned shared_buffers later if needed |
+| `api` (JVM) | 768 MiB, 1.5 CPU, `pids_limit: 512` (`-XX:MaxRAMPercentage=75`) | Spring Boot + Flyway + Hikari pool |
+| `web` | 256 MiB, 0.5 CPU, `pids_limit: 64` | static Vite build behind a small server |
+| `demo-shop` | 256 MiB, 0.5 CPU, `pids_limit: 128` | Express API + static SPA |
+| `rabbitmq` (PRD-04+) | 512 MiB, 1 CPU, `pids_limit: 512` | quorum queues, low message volume |
 | each `worker` | 1.5 GiB, 1.5 CPU, `pids_limit: 512` | one browser context at a time per slot; Chromium alone needs ~300–500 MiB under load (to be measured) |
-| observability profile (PRD-12) | 1.5 GiB total | collector, Prometheus, Grafana, Jaeger; run only on demand |
+| observability profile (PRD-12) | 1.5 GiB total: collector 256 MiB, Jaeger 512 MiB, Prometheus 384 MiB, Grafana 384 MiB | run only on demand (`make up PROFILE=obs`) |
 | **Default worker count** | **2** (hard maximum 3) | PRD-00 requires ≤ 3; 2 × 1.5 GiB fits the VM budget with the core services |
 | **Browser concurrency cap** (`global_max_sessions`) | **3** | matches PRD-04 Q-001 (cap 3); with 2 workers this means one worker may run 2 slots |
 | Worker slots | 1 by default, 2 allowed only when `global_max_sessions` permits | keeps per-container memory predictable |

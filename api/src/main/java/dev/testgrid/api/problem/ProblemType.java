@@ -30,6 +30,7 @@ public enum ProblemType {
       "executor-unavailable",
       HttpStatus.UNPROCESSABLE_CONTENT,
       "Executor not available on this deployment"),
+  TOKEN_CONFLICT("token-conflict", HttpStatus.CONFLICT, "Token name taken or not changeable here"),
   QUARANTINE_CONFLICT(
       "quarantine-conflict",
       HttpStatus.CONFLICT,

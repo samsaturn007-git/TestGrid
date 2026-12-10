@@ -23,6 +23,11 @@ export interface ArgsInput {
   outputDir: string;
   /** PRD-11 FR-3; null or absent for an unsharded run. */
   shard?: ShardInput | null;
+  /**
+   * PRD-12 FR-5: the worker's own trace reporter (an absolute path inside the image), added after
+   * `json` only when tracing is on. Never from a claim.
+   */
+  traceReporter?: string;
 }
 
 const SPEC_FILE = /^suites\/([a-z0-9-]+\/)*[a-z0-9-]+\.spec\.ts$/;
@@ -93,6 +98,16 @@ export function buildPlaywrightArgs(input: ArgsInput): string[] {
   ) {
     throw new ArgumentError('playwrightWorkers must be 1 … 4');
   }
+  const reporters = ['json'];
+  if (input.traceReporter !== undefined) {
+    if (
+      !/^\/[A-Za-z0-9_./-]+\/otel-reporter\.ts$/.test(input.traceReporter) ||
+      input.traceReporter.split('/').includes('..')
+    ) {
+      throw new ArgumentError('invalid trace reporter path');
+    }
+    reporters.push(input.traceReporter);
+  }
   for (const p of [input.configPath, input.outputDir]) {
     if (!path.isAbsolute(p)) throw new ArgumentError(`${p} must be an absolute path`);
   }
@@ -100,7 +115,7 @@ export function buildPlaywrightArgs(input: ArgsInput): string[] {
     'test',
     `--config=${input.configPath}`,
     `--project=${engine as Engine}`,
-    '--reporter=json',
+    `--reporter=${reporters.join(',')}`,
     `--output=${input.outputDir}`,
     `--retries=${suite.playwrightRetries}`,
     // N62: a synthetic benchmark suite runs one test at a time, so one session is one browser.

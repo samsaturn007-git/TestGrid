@@ -1,5 +1,6 @@
 package dev.testgrid.api.health;
 
+import dev.testgrid.api.artifact.ArtifactStore;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -16,9 +17,10 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Readiness (PRD-10 D9, CONFLICT_REGISTER N53): can this API serve right now? {@code 200} when the
- * database and the broker both answer within 2 s, else {@code 503} naming which is down. {@code
- * /healthz} stays liveness only, so a database restart never makes Docker restart the API.
+ * Readiness (PRD-10 D9, CONFLICT_REGISTER N53; PRD-12 FR-6 adds the store): can this API serve
+ * right now? {@code 200} when the database and the broker answer and the artifact store is
+ * writable, each within 2 s, else {@code 503} naming which is down. {@code /healthz} stays liveness
+ * only, so a database restart never makes Docker restart the API.
  */
 @RestController
 public class ReadinessController {
@@ -30,10 +32,12 @@ public class ReadinessController {
   private final ExecutorService checks = Executors.newVirtualThreadPerTaskExecutor();
   private final JdbcClient jdbc;
   private final ConnectionFactory broker;
+  private final ArtifactStore store;
 
-  public ReadinessController(JdbcClient jdbc, ConnectionFactory broker) {
+  public ReadinessController(JdbcClient jdbc, ConnectionFactory broker, ArtifactStore store) {
     this.jdbc = jdbc;
     this.broker = broker;
+    this.store = store;
   }
 
   @GetMapping("/readyz")
@@ -49,11 +53,22 @@ public class ReadinessController {
                 }
               }
             });
-    boolean up = "UP".equals(database) && "UP".equals(rabbit);
+    String artifacts =
+        check(
+            "artifact store",
+            () -> {
+              try {
+                store.checkWritable();
+              } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+              }
+            });
+    boolean up = "UP".equals(database) && "UP".equals(rabbit) && "UP".equals(artifacts);
     Map<String, String> body = new LinkedHashMap<>();
     body.put("status", up ? "UP" : "DOWN");
     body.put("database", database);
     body.put("broker", rabbit);
+    body.put("artifactStore", artifacts);
     return ResponseEntity.status(up ? 200 : 503).body(body);
   }
 

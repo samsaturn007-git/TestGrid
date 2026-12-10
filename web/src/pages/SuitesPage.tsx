@@ -7,6 +7,7 @@ import { EngineChip } from '../components/Engine.tsx';
 import { EmptyState, ErrorState, LoadingState } from '../components/States.tsx';
 import { useNewRun } from '../runs/newRunContext.ts';
 import { Page } from './Page.tsx';
+import { isDemo } from '../demo/mode.ts';
 
 /** `/projects/:projectId/suites` (PRD-05 FR-2): the manifest's current suites, read-only. */
 export function SuitesPage() {
@@ -128,7 +129,7 @@ function SuiteCard({ suite }: { suite: Suite }) {
             </svg>
             {open ? 'Hide cases' : `Show ${suite.caseCount} cases`}
           </button>
-          {runnable ? (
+          {runnable && !isDemo() ? (
             <button
               type="button"
               className={primaryButton}

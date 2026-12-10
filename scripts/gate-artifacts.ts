@@ -45,8 +45,11 @@ mkdirSync(out, { recursive: true });
 const missing: string[] = [];
 
 async function call(method: string, pathname: string): Promise<Response> {
+  // PRD-12: the CI token the gate job already has (runs:read, quality:read); never in the URL.
+  const token = process.env.TESTGRID_TOKEN;
   return fetch(new URL(pathname, base), {
     method,
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
     redirect: 'error',
     signal: AbortSignal.timeout(60_000),
   });

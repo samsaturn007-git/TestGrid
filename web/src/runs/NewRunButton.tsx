@@ -1,8 +1,11 @@
 import { primaryButton } from '../components/buttons.ts';
 import { useNewRun } from './newRunContext.ts';
+import { isDemo } from '../demo/mode.ts';
 
 export function NewRunButton() {
   const { openNewRun } = useNewRun();
+  // PRD-12 FR-8: the static demo has no backend; nothing can be started.
+  if (isDemo()) return null;
   return (
     <button
       type="button"

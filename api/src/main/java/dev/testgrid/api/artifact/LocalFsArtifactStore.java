@@ -118,6 +118,15 @@ public final class LocalFsArtifactStore implements ArtifactStore {
   }
 
   @Override
+  public void checkWritable() throws IOException {
+    for (Path dir : new Path[] {root, incoming}) {
+      if (!Files.isDirectory(dir, LinkOption.NOFOLLOW_LINKS) || !Files.isWritable(dir)) {
+        throw new IOException("artifact store directory is missing or not writable");
+      }
+    }
+  }
+
+  @Override
   public boolean exists(String key) throws IOException {
     Path file = resolve(key);
     refuseLinks(file);

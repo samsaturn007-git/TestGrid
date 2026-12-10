@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import express from 'express';
 import type { NextFunction, Request, Response } from 'express';
@@ -302,8 +303,16 @@ export function createApp(config: AppConfig): ShopApp {
   if (config.clientDir) {
     const clientDir = config.clientDir;
     app.use(express.static(clientDir, { index: false, fallthrough: true }));
+    // PRD-12 (CodeQL js/missing-rate-limiting): the SPA shell is read once at startup, so a
+    // client route costs no file system access per request.
+    const indexFile = path.join(clientDir, 'index.html');
+    const shell = existsSync(indexFile) ? readFileSync(indexFile) : null;
     app.get(/^\/(?!api\/|__fixture\/|__fixture$|healthz).*/, (_req, res) => {
-      res.sendFile(path.join(clientDir, 'index.html'));
+      if (!shell) {
+        res.status(404).json({ error: 'not_found' });
+        return;
+      }
+      res.type('html').send(shell);
     });
   }
 

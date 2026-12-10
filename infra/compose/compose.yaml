@@ -2,11 +2,21 @@
 # (CONFLICT_REGISTER N14: dispatch needs the broker, so it is in the default profile).
 # Run through the root Makefile (make up / down / reset / logs). Every published port
 # binds to 127.0.0.1 only. Resource limits follow docs/VERSIONS.md §3.
+# PRD-12 FR-3 (docs/OPERATIONS.md §1): every service runs as a non-root user with no
+# capabilities, no-new-privileges, a read-only root filesystem (tmpfs where it must write),
+# memory, CPU and pids limits, and rotated logs. No service mounts the Docker socket.
 name: testgrid
 
 x-hardening: &hardening
   security_opt: ['no-new-privileges:true']
   cap_drop: [ALL]
+  read_only: true
+  # FR-6 log retention: json-file, rotated at 10 MB, three files kept (30 MB per container).
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: '3'
 
 services:
   postgres:
@@ -23,12 +33,18 @@ services:
       timeout: 3s
       retries: 30
       start_period: 5s
-    # Postgres needs a few capabilities to chown its data dir on first start,
-    # so it gets no-new-privileges but not cap_drop: ALL. Hardened in PRD-12.
-    security_opt: ['no-new-privileges:true']
+    # PRD-12: started as the image's postgres user (999) instead of root, so the entrypoint has
+    # nothing to chown or drop and needs no capabilities. The image makes /var/lib/postgresql and
+    # /var/run/postgresql writable by 999, and a new volume inherits that.
+    user: '999:999'
+    <<: *hardening
+    tmpfs:
+      - /tmp
+      - /var/run/postgresql:uid=999,gid=999,mode=2775
     networks: [internal]
     mem_limit: 512m
     cpus: 1.0
+    pids_limit: 256
 
   rabbitmq:
     image: rabbitmq:4.4.1-management
@@ -46,17 +62,25 @@ services:
       timeout: 10s
       retries: 30
       start_period: 15s
-    # The broker drops privileges itself on start, like postgres; hardened in PRD-12.
-    security_opt: ['no-new-privileges:true']
+    # PRD-12: started as the image's rabbitmq user (999), like postgres: the entrypoint's chown and
+    # gosu step only runs as root, so no capabilities are needed.
+    user: '999:999'
+    <<: *hardening
+    tmpfs: [/tmp]
     # Internal only: no published ports (the management UI is reachable with `docker exec`).
     networks: [internal]
     mem_limit: 512m
     cpus: 1.0
+    pids_limit: 512
 
   api:
     build:
       context: ../..
       dockerfile: api/Dockerfile
+      # PRD-12: a Maven repository to seed the build with, so it needn't download from Maven
+      # Central (which throttles CI runners). Empty locally; CI passes its cached ~/.m2/repository.
+      additional_contexts:
+        m2seed: ${TESTGRID_M2_SEED:-./m2-seed-empty}
     image: testgrid/api:dev
     environment:
       API_PORT: '8080'
@@ -74,6 +98,17 @@ services:
       # PRD-08 FR-5 CI token (CONFLICT_REGISTER N33). Optional: unset means trigger CI runs are
       # refused. The API stores only its sha256; the CLI sends it from TESTGRID_TOKEN.
       TESTGRID_CI_TOKEN: ${TESTGRID_CI_TOKEN:-}
+      # PRD-12 FR-1: every /api/v1 call needs a token. The dashboard's (served into its page by
+      # the web container) and the bootstrap admin token; only their sha256 is stored.
+      TESTGRID_UI_TOKEN: ${TESTGRID_UI_TOKEN:-}
+      TESTGRID_ADMIN_TOKEN: ${TESTGRID_ADMIN_TOKEN:-}
+      # FR-2: CORS allows only the dashboard's origins; per-token rate limits (0 = off).
+      TESTGRID_WEB_ORIGINS: http://127.0.0.1:${WEB_PORT:-3000},http://localhost:${WEB_PORT:-3000}
+      TESTGRID_RATE_LIMIT_RUNS_PER_MINUTE: ${TESTGRID_RATE_LIMIT_RUNS_PER_MINUTE:-60}
+      TESTGRID_RATE_LIMIT_QUARANTINES_PER_MINUTE: ${TESTGRID_RATE_LIMIT_QUARANTINES_PER_MINUTE:-10}
+      # PRD-05 SSE limits; load/run-baseline.sh raises the cap and shortens the stream lifetime.
+      TESTGRID_SSE_MAX_STREAMS: ${TESTGRID_SSE_MAX_STREAMS:-100}
+      TESTGRID_SSE_TIMEOUT_MS: ${TESTGRID_SSE_TIMEOUT_MS:-1800000}
       # PRD-04 outbox publisher and topology.
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_USER: ${RABBITMQ_USER:-testgrid}
@@ -100,7 +135,24 @@ services:
       # Budget guard (CONFLICT_REGISTER N45): sessions per run (1..3) and per UTC day (0..500).
       BROWSERSTACK_MAX_SESSIONS_PER_RUN: ${BROWSERSTACK_MAX_SESSIONS_PER_RUN:-2}
       BROWSERSTACK_MAX_SESSIONS_PER_DAY: ${BROWSERSTACK_MAX_SESSIONS_PER_DAY:-4}
+      # PRD-12 FR-5: the OpenTelemetry Java agent is in the image but off unless `make up
+      # PROFILE=obs` sets TESTGRID_OBS=true. Spring scheduling, JDBC and RabbitMQ auto-spans are
+      # off: the dispatch loops would flood Jaeger with root spans, and the outbox hop is traced
+      # by hand (dispatch, amqp publish) so it stays in the request's trace.
+      OTEL_JAVAAGENT_ENABLED: ${TESTGRID_OBS:-false}
+      OTEL_SERVICE_NAME: testgrid-api
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_METRICS_EXPORTER: none
+      OTEL_LOGS_EXPORTER: none
+      OTEL_INSTRUMENTATION_SPRING_SCHEDULING_ENABLED: 'false'
+      OTEL_INSTRUMENTATION_JDBC_ENABLED: 'false'
+      OTEL_INSTRUMENTATION_JDBC_DATASOURCE_ENABLED: 'false'
+      OTEL_INSTRUMENTATION_RABBITMQ_ENABLED: 'false'
+      OTEL_INSTRUMENTATION_SPRING_RABBIT_ENABLED: 'false'
     volumes:
+      # The artifact store (ADR-005). Only the API mounts it; workers upload through the internal
+      # API under their lease, and browsers download through the API (PRD-12 FR-3).
       - artifacts:/var/lib/testgrid/artifacts
       # PRD-10 FR-6 (N47): the chaos runner's reports, read-only; served only with chaos enabled.
       - ../../docs/evidence/chaos:/var/lib/testgrid/chaos-reports:ro
@@ -118,15 +170,21 @@ services:
       retries: 40
       start_period: 10s
     <<: *hardening
+    # Spring Boot's Tomcat work directory and the JVM's perf data live in /tmp.
+    tmpfs: [/tmp]
     networks: [edge, internal]
     mem_limit: 768m
     cpus: 1.5
+    pids_limit: 512
 
   web:
     build:
       context: ../..
       dockerfile: web/Dockerfile
     image: testgrid/web:dev
+    environment:
+      # PRD-12 FR-1: nginx writes it into index.html; the dashboard sends it as a bearer token.
+      TESTGRID_UI_TOKEN: ${TESTGRID_UI_TOKEN:-}
     ports:
       - '127.0.0.1:${WEB_PORT:-3000}:8080'
     depends_on:
@@ -138,11 +196,14 @@ services:
       timeout: 3s
       retries: 20
     <<: *hardening
-    read_only: true
-    tmpfs: [/tmp]
+    # /etc/nginx/conf.d holds the config rendered from the template at start (nginx is uid 101).
+    tmpfs:
+      - /tmp
+      - /etc/nginx/conf.d:uid=101,gid=101,mode=0755
     networks: [edge]
     mem_limit: 256m
     cpus: 0.5
+    pids_limit: 64
 
   demo-shop:
     build:
@@ -166,11 +227,11 @@ services:
       timeout: 3s
       retries: 20
     <<: *hardening
-    read_only: true
     tmpfs: [/tmp]
     networks: [internal, edge]
     mem_limit: 256m
     cpus: 0.5
+    pids_limit: 128
 
   worker:
     build:
@@ -192,6 +253,8 @@ services:
       # PRD-04 Verification fault points (scripts/crash-check.sh). Its own variable, so arming the
       # worker never arms the API; refused unless TESTGRID_PROFILE=local.
       TG_FAULT: ${TG_FAULT_WORKER:-}
+      # PRD-12 FR-7: `noop` completes claims without a browser (load baseline); local profile only.
+      TESTGRID_WORKER_TEST_MODE: ${TESTGRID_WORKER_TEST_MODE:-}
       TESTGRID_PROFILE: ${TESTGRID_PROFILE:-}
       # PRD-10 chaos gate (N46): empty or "enabled"; refused outside the local profile.
       TESTGRID_CHAOS: ${TESTGRID_CHAOS:-}
@@ -199,6 +262,9 @@ services:
       TESTGRID_CANARY_SECRET: ${TESTGRID_CANARY_SECRET:-}
       # The allowlisted origin behind the manifest's baseUrlRef DEMO_SHOP_INTERNAL.
       DEMO_SHOP_INTERNAL: http://demo-shop:4173
+      # PRD-12 FR-5: empty (no spans) unless `make up PROFILE=obs` points it at the collector.
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${TESTGRID_OTLP_ENDPOINT:-}
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/json
     depends_on:
       api:
         condition: service_healthy
@@ -211,7 +277,6 @@ services:
     # FR-6: 20 s for the current attempt, 10 s SIGTERM→SIGKILL on Playwright, then margin.
     stop_grace_period: 40s
     <<: *hardening
-    read_only: true
     # The root filesystem is read-only; browsers write profiles under HOME (Firefox refuses
     # to start without a writable one), so HOME is a tmpfs owned by pwuser (uid 1001).
     tmpfs:
@@ -263,7 +328,6 @@ services:
     init: true
     stop_grace_period: 40s
     <<: *hardening
-    read_only: true
     # HOME is a tmpfs: the BrowserStack Local binary is downloaded at runtime into
     # ~/.browserstack (N43), so each new container fetches it again. Docker mounts tmpfs noexec,
     # so that one folder is its own exec tmpfs, while ~/.browserstack/cli, where the SDK puts its
@@ -279,12 +343,103 @@ services:
     cpus: 1.0
     pids_limit: 256
 
+  # PRD-12 FR-5: the opt-in observability stack (`make up PROFILE=obs`, about 1.5 GiB). Hardened
+  # like the rest; UIs on 127.0.0.1 only: Jaeger 16686, Prometheus 9090, Grafana 3001.
+  otel-collector:
+    profiles: [obs]
+    image: otel/opentelemetry-collector-contrib:0.166.0@sha256:3e18fe04181de50bdd72e23ad4a4d6214b54351e63d496f1c58127cc4541ad7f
+    command: ['--config=/etc/otelcol/config.yaml']
+    volumes:
+      - ../obs/otel-collector.yaml:/etc/otelcol/config.yaml:ro
+    <<: *hardening
+    tmpfs: [/tmp]
+    # internal: the API and workers send spans here. obs: on to Jaeger.
+    networks: [internal, obs]
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 128
+
+  jaeger:
+    profiles: [obs]
+    image: jaegertracing/jaeger:2.23.0@sha256:3823829974ccfc2485d2e48b165579091f32295022ae80ca49704e2f4834116e
+    # The default all-in-one configuration: OTLP in, in-memory storage, the UI on 16686.
+    <<: *hardening
+    tmpfs: [/tmp]
+    ports:
+      - '127.0.0.1:${JAEGER_PORT:-16686}:16686'
+    networks: [obs]
+    mem_limit: 512m
+    cpus: 0.5
+    pids_limit: 128
+
+  prometheus:
+    profiles: [obs]
+    image: prom/prometheus:v3.16.0@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=2d
+    volumes:
+      - ../obs/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ../obs/alerts.yml:/etc/prometheus/alerts.yml:ro
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:9090/-/ready']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    <<: *hardening
+    # The time series live in memory-backed storage and go with the container (2 days at most).
+    tmpfs:
+      - /tmp
+      - /prometheus:uid=65534,gid=65534,mode=0755
+    ports:
+      - '127.0.0.1:${PROMETHEUS_PORT:-9090}:9090'
+    # internal: scrapes api:8082 (the management port, never published).
+    networks: [internal, obs]
+    mem_limit: 384m
+    cpus: 0.5
+    pids_limit: 128
+
+  grafana:
+    profiles: [obs]
+    image: grafana/grafana:13.4@sha256:0dcf4655bb133fe9f477dadc16c89b28d3da234b4598221ea693c391ac0d68b2
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD in .env (make env adds it)}
+      # Local viewing without a login; editing needs the admin password.
+      GF_AUTH_ANONYMOUS_ENABLED: 'true'
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_ANALYTICS_REPORTING_ENABLED: 'false'
+      GF_ANALYTICS_CHECK_FOR_UPDATES: 'false'
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: 'false'
+      GF_NEWS_NEWS_FEED_ENABLED: 'false'
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/testgrid.json
+    volumes:
+      - ../obs/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ../obs/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:3000/api/health']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    <<: *hardening
+    tmpfs:
+      - /tmp
+      - /var/lib/grafana:uid=472,gid=0,mode=0770
+    ports:
+      - '127.0.0.1:${GRAFANA_PORT:-3001}:3000'
+    networks: [obs]
+    mem_limit: 384m
+    cpus: 0.5
+    pids_limit: 256
+
 networks:
   edge: {}
   internal:
     internal: true
   # Outbound internet for worker-cloud only (PRD-09). No service publishes a port on it.
   cloud-egress: {}
+  # PRD-12: the obs profile's UIs and the collector → Jaeger hop.
+  obs: {}
 
 volumes:
   pgdata: {}

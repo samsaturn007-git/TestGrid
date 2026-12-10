@@ -9,6 +9,8 @@
 # is armed (the chaos gate, CONFLICT_REGISTER N46).
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# shellcheck source=scripts/lib/api-auth.sh
+source scripts/lib/api-auth.sh
 COMPOSE=(docker compose -f infra/compose/compose.yaml --env-file .env)
 API=${API_URL:-http://127.0.0.1:8080}
 PROJECT=00000000-0000-4000-8000-000000000001
@@ -25,7 +27,7 @@ worker_state() {
 }
 create_run() {
   body=$(printf '{"suiteKey":"catalog-regression","targets":[{"executor":"LOCAL","engine":"chromium"}],"trigger":"CHAOS","idempotencyKey":"crash-check-%s-%s","fixture":{"mode":"PASS","seed":42}}' "$1" "$(date +%s)")
-  curl -fsS -X POST -H 'content-type: application/json' -d "$body" "$API/api/v1/projects/$PROJECT/runs" \
+  curl "${AUTH[@]}" -fsS -X POST -H 'content-type: application/json' -d "$body" "$API/api/v1/projects/$PROJECT/runs" \
     | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])'
 }
 attempts_of() {

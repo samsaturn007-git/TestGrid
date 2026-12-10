@@ -6,10 +6,12 @@ import { executeAttempt } from './attempt.ts';
 import type { AttemptDeps, Completion, EvidenceHook } from './attempt.ts';
 import type { Claim } from './claim.ts';
 import { parseDispatchMessage, traceIdOf } from './dispatch-message.ts';
+import type { DispatchMessage } from './dispatch-message.ts';
 import { uploadEvidence } from './evidence.ts';
 import { pickExecutor, targetOf, unsupported } from './executor.ts';
 import type { Executor } from './executor.ts';
 import { LocalPlaywrightExecutor } from './local-executor.ts';
+import { annotate, contextFrom, inSpan, SpanKind } from './telemetry.ts';
 
 // PRD-04 FR-5: one dispatch message in, one decision out. The database decides every state;
 // the worker only asks, runs what it was given and reports. What happens to the message
@@ -67,6 +69,37 @@ export async function handleDelivery(
     traceId,
   });
 
+  // PRD-12 FR-5: the consumer span continues the publisher's span from the message header.
+  return inSpan(
+    'amqp consume',
+    {
+      kind: SpanKind.CONSUMER,
+      parent: contextFrom(traceparent),
+      attributes: {
+        'messaging.system': 'rabbitmq',
+        'messaging.operation.type': 'process',
+        'messaging.message.id': message.messageId,
+        'testgrid.target_id': message.targetId,
+        'testgrid.dispatch_generation': message.dispatchGeneration,
+      },
+    },
+    async () => {
+      const decision = await claimAndRun(deps, message, traceId, log);
+      annotate({
+        'testgrid.decision': decision.action,
+        'testgrid.decision.reason': decision.reason,
+      });
+      return decision;
+    },
+  );
+}
+
+async function claimAndRun(
+  deps: DeliveryDeps,
+  message: DispatchMessage,
+  traceId: string,
+  log: Logger,
+): Promise<Decision> {
   let claim: Claim;
   try {
     claim = await deps.api.claim(
@@ -117,7 +150,24 @@ function claimRefused(e: unknown, log: Logger): Decision {
 }
 
 /** True when the API accepted the completion (a replay included). */
-async function runAttempt(deps: DeliveryDeps, claim: Claim, traceId: string): Promise<boolean> {
+function runAttempt(deps: DeliveryDeps, claim: Claim, traceId: string): Promise<boolean> {
+  return inSpan(
+    'attempt.execute',
+    {
+      attributes: {
+        'testgrid.run_id': claim.runId,
+        'testgrid.target_id': claim.targetId,
+        'testgrid.attempt_id': claim.attemptId,
+        'testgrid.attempt_no': claim.attemptNo,
+        'testgrid.suite_key': claim.suite.suiteKey,
+        'testgrid.engine': claim.engine,
+      },
+    },
+    () => attempt(deps, claim, traceId),
+  );
+}
+
+async function attempt(deps: DeliveryDeps, claim: Claim, traceId: string): Promise<boolean> {
   const log = deps.log.child({
     runId: claim.runId,
     targetId: claim.targetId,
@@ -206,6 +256,11 @@ async function runAttempt(deps: DeliveryDeps, claim: Claim, traceId: string): Pr
     log.warn('not completing an attempt whose lease was lost');
     return false;
   }
+  annotate({
+    'testgrid.completion.status': completion.status,
+    'testgrid.completion.cases': completion.caseResults.length,
+    'testgrid.completion.error_class': completion.workerError?.errorClass ?? '',
+  });
   log.info(
     {
       status: completion.status,

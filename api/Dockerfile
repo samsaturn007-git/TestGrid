@@ -9,17 +9,45 @@
 FROM maven:3.9.16-eclipse-temurin-21-noble AS build
 WORKDIR /src/api
 COPY api/pom.xml ./
-# Dependency resolution still uses Maven Central (Maven's own HTTP client, which has
-# its own retries); one bounded outer retry covers a longer outage.
-RUN --mount=type=cache,target=/root/.m2 \
-    mvn -B -q dependency:go-offline || { echo "dependency download failed, retrying in 20s"; sleep 20; mvn -B -q dependency:go-offline; }
+# Dependencies: first from the seed (the `m2seed` build context: CI's cached ~/.m2/repository,
+# an empty folder locally), offline; only what's missing comes from Maven Central. Central
+# throttles busy GitHub runners with 429 (PR #16), so the network path tries four times, 30, 60
+# and 90 s apart. Maven verifies checksums when it downloads; a seeded artifact was verified when
+# CI's own Maven downloaded it, and the agent jar is checked against its pinned sha256 below.
+RUN --mount=type=bind,from=m2seed,target=/m2seed \
+    --mount=type=cache,target=/root/.m2 \
+    mkdir -p /root/.m2/repository && cp -a /m2seed/. /root/.m2/repository/ \
+ && if mvn -o -B -q dependency:go-offline >/dev/null 2>&1; then echo "dependencies resolved offline (seed or build cache)"; \
+    else for i in 1 2 3 4; do \
+      mvn -B -q dependency:go-offline && break; \
+      [ "$i" = 4 ] && exit 1; \
+      echo "Maven Central unavailable (attempt $i of 4), retrying in $((i * 30)) s"; sleep $((i * 30)); \
+    done; fi
 COPY packages/contracts/schema /src/packages/contracts/schema
 COPY api/src src
 # Tests and Spotless run in `make test` / CI; the image build only packages the jar.
 RUN --mount=type=cache,target=/root/.m2 mvn -B -q -DskipTests package
+# PRD-12 FR-5: the OpenTelemetry Java agent 2.34.0, through Maven like every other dependency (its
+# resolver retries and checks Maven Central's sha1), then pinned by sha256: on GitHub runners a
+# plain HTTP download of the jar returned other bytes (PR #16), and the pin refused them.
+RUN --mount=type=cache,target=/root/.m2 \
+    for i in 1 2 3 4; do \
+      mvn -B -q dependency:copy -Dartifact=io.opentelemetry.javaagent:opentelemetry-javaagent:2.34.0 \
+        -DoutputDirectory=/otel -Dmdep.stripVersion=true && break; \
+      [ "$i" = 4 ] && exit 1; \
+      echo "Maven Central unavailable (attempt $i of 4), retrying in $((i * 30)) s"; sleep $((i * 30)); \
+    done \
+ && echo "da44154cea128257779c8a782b9651fd7c0c6aa177cd3810f9a867ac8509555d  /otel/opentelemetry-javaagent.jar" \
+    | sha256sum -c -
 
 FROM eclipse-temurin:21.0.13_9-jre-noble
+# PRD-12 T3: OS security updates published after the base image was built (Trivy; SECURITY.md).
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
+# PRD-12 FR-5: the agent verified in the build stage (sha256 above). Always on the command line,
+# but off unless OTEL_JAVAAGENT_ENABLED=true, which only the obs profile sets (OPERATIONS.md §3).
+COPY --from=build --chmod=644 /otel/opentelemetry-javaagent.jar /app/opentelemetry-javaagent.jar
+ENV OTEL_JAVAAGENT_ENABLED=false
 COPY --from=build /src/api/target/api.jar app.jar
 # Owned by root and only readable by the app user: the API hashes these, never writes them.
 COPY worker/manifest /app/worker/manifest
@@ -32,4 +60,4 @@ ENV TESTGRID_ARTIFACT_ROOT=/var/lib/testgrid/artifacts
 # Non-root: the base image's existing unprivileged "ubuntu" user (uid 1000).
 USER 1000:1000
 EXPOSE 8080
-ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "/app/app.jar"]
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-javaagent:/app/opentelemetry-javaagent.jar", "-jar", "/app/app.jar"]

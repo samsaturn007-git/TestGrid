@@ -1,6 +1,7 @@
 package dev.testgrid.api.quarantine;
 
 import dev.testgrid.api.audit.AuditRepository;
+import dev.testgrid.api.auth.ApiPrincipal;
 import dev.testgrid.api.common.Redactor;
 import dev.testgrid.api.domain.Engine;
 import dev.testgrid.api.problem.ApiProblemException;
@@ -108,10 +109,10 @@ public class QuarantineService {
             request.engine(),
             reason,
             source,
-            AuditRepository.LOCAL_ACTOR,
+            ApiPrincipal.actor(),
             request.expiresAt());
     audit(
-        AuditRepository.LOCAL_ACTOR,
+        ApiPrincipal.actor(),
         CREATED,
         id,
         request.caseKey(),
@@ -142,7 +143,7 @@ public class QuarantineService {
             .orElseThrow(() ->
                 new ApiProblemException(ProblemType.NOT_FOUND, "quarantine " + id + " not found"));
     if (before.state() == QuarantineState.ACTIVE && quarantines.revoke(id)) {
-      audit(AuditRepository.LOCAL_ACTOR, REVOKED, id, before.caseKey(), before.engine(), m -> {});
+      audit(ApiPrincipal.actor(), REVOKED, id, before.caseKey(), before.engine(), m -> {});
       log.info("quarantine revoked caseKey={} engine={}", before.caseKey(), before.engine());
     }
     return quarantines.find(projectId, id, false).orElseThrow();

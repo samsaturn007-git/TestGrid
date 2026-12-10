@@ -1,0 +1,48 @@
+
+
+  █ THRESHOLDS 
+
+    http_req_duration{scenario:create}
+    ✓ 'p(95)<500' p(95)=6.46ms
+
+    http_req_duration{scenario:list}
+    ✓ 'p(95)<300' p(95)=2.15ms
+
+    http_req_failed{scenario:create}
+    ✓ 'rate<0.01' rate=0.00%
+
+    http_req_failed{scenario:list}
+    ✓ 'rate<0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 3001    50.01277/s
+    checks_succeeded...: 100.00% 3001 out of 3001
+    checks_failed......: 0.00%   0 out of 3001
+
+    ✓ list 200
+    ✓ create 202
+
+    HTTP
+    http_req_duration..............: min=447.29µs med=930.16µs avg=1.71ms p(90)=3.42ms p(95)=4.01ms p(99)=7.08ms  max=83.92ms
+      { expected_response:true }...: min=447.29µs med=930.16µs avg=1.71ms p(90)=3.42ms p(95)=4.01ms p(99)=7.08ms  max=83.92ms
+      { scenario:create }..........: min=2.24ms   med=3.3ms    avg=4.06ms p(90)=5.01ms p(95)=6.46ms p(99)=10.71ms max=83.92ms
+      { scenario:list }............: min=447.29µs med=830.23µs avg=1.11ms p(90)=1.56ms p(95)=2.15ms p(99)=4.23ms  max=59.12ms
+    http_req_failed................: 0.00%  0 out of 3001
+      { scenario:create }..........: 0.00%  0 out of 601
+      { scenario:list }............: 0.00%  0 out of 2400
+    http_reqs......................: 3001   50.01277/s
+
+    EXECUTION
+    iteration_duration.............: min=523.67µs med=1.01ms   avg=1.8ms  p(90)=3.56ms p(95)=4.16ms p(99)=7.22ms  max=84.04ms
+    iterations.....................: 3001   50.01277/s
+    vus............................: 0      min=0         max=0 
+    vus_max........................: 40     min=40        max=40
+
+    NETWORK
+    data_received..................: 24 MB  393 kB/s
+    data_sent......................: 678 kB 11 kB/s
+
+
+

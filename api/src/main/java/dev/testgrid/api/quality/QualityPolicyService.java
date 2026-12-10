@@ -1,6 +1,7 @@
 package dev.testgrid.api.quality;
 
 import dev.testgrid.api.audit.AuditRepository;
+import dev.testgrid.api.auth.ApiPrincipal;
 import dev.testgrid.api.common.Redactor;
 import dev.testgrid.api.problem.ApiProblemException;
 import dev.testgrid.api.problem.FieldError;
@@ -76,7 +77,7 @@ public class QualityPolicyService {
     metadata.put("toVersion", replaced.current().version());
     metadata.put("reason", reason);
     audit.record(
-        AuditRepository.LOCAL_ACTOR, CHANGE_ACTION, OBJECT_TYPE, replaced.current().id(), metadata);
+        ApiPrincipal.actor(), CHANGE_ACTION, OBJECT_TYPE, replaced.current().id(), metadata);
     log.info(
         "quality policy changed version {} -> {}",
         replaced.previousVersion(),

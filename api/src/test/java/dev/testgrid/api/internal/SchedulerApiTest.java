@@ -3,6 +3,7 @@ package dev.testgrid.api.internal;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.jayway.jsonpath.JsonPath;
+import dev.testgrid.api.support.TestTokens;
 import java.net.URI;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -22,6 +23,7 @@ class SchedulerApiTest extends WorkerApiTestBase {
       return http.send(
           HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + publicPort + PATH))
               .header("Content-Type", "application/json")
+              .header("Authorization", TestTokens.BEARER_ADMIN)
               .PUT(HttpRequest.BodyPublishers.ofString(body))
               .build(),
           HttpResponse.BodyHandlers.ofString());
@@ -85,7 +87,7 @@ class SchedulerApiTest extends WorkerApiTestBase {
             .query(String.class)
             .single();
     assertThat(metadata)
-        .startsWith("local scheduler_settings ")
+        .startsWith("admin scheduler_settings ")
         .contains("\"policy\": \"FIFO\"")
         .contains("\"policy\": \"LPT_AGING\"")
         .contains("\"toVersion\": " + (before + 1))

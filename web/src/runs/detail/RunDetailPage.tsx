@@ -24,6 +24,7 @@ import { ShardView } from './ShardView.tsx';
 import { useRunEvents, type LiveMode } from '../useRunEvents.ts';
 import { LiveNote } from './LiveNote.tsx';
 import { QualityPanel } from '../../quality/QualityPanel.tsx';
+import { isDemo } from '../../demo/mode.ts';
 
 /**
  * Changes whenever anything the results depend on changes, so results are refetched exactly
@@ -52,7 +53,8 @@ export function RunDetailPage({ runId }: { runId: string }) {
   const [mode, setMode] = useState<LiveMode>('connecting');
   const run = useRun(runId, mode === 'polling');
   const data = run.data;
-  useRunEvents(runId, data !== undefined && !isTerminal(data.status), setMode);
+  // PRD-12 FR-8: the static demo has no event stream to open.
+  useRunEvents(runId, !isDemo() && data !== undefined && !isTerminal(data.status), setMode);
   const results = useRunResults(runId, data ? resultsVersion(data) : undefined);
   const suite = useSuite(data?.suiteId ?? '', data !== undefined);
   const timeline = useRunTimeline(

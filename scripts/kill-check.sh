@@ -10,6 +10,8 @@
 #   + reaper interval (5 s) + first backoff (2 s + 20 %) + dispatch tick and claim, with margin.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# shellcheck source=scripts/lib/api-auth.sh
+source scripts/lib/api-auth.sh
 COMPOSE=(docker compose -f infra/compose/compose.yaml --env-file .env)
 API=${API_URL:-http://127.0.0.1:8080}
 PROJECT=00000000-0000-4000-8000-000000000001
@@ -21,12 +23,12 @@ sql() {
 
 # TIMEOUT fixture: each attempt runs ~40 s, long enough to kill it reliably while RUNNING.
 body=$(printf '{"suiteKey":"checkout-smoke","targets":[{"executor":"LOCAL","engine":"chromium"}],"trigger":"CHAOS","idempotencyKey":"kill-check-%s","fixture":{"mode":"TIMEOUT","seed":42}}' "$(date +%s)")
-run=$(curl -fsS -X POST -H 'content-type: application/json' -d "$body" "$API/api/v1/projects/$PROJECT/runs" \
+run=$(curl "${AUTH[@]}" -fsS -X POST -H 'content-type: application/json' -d "$body" "$API/api/v1/projects/$PROJECT/runs" \
   | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
 echo "created run $run (TIMEOUT fixture: each attempt runs ~40 s)"
 
 target_status() {
-  curl -fsS "$API/api/v1/runs/$run" | python3 -c 'import json,sys; print(json.load(sys.stdin)["targets"][0]["status"])'
+  curl "${AUTH[@]}" -fsS "$API/api/v1/runs/$run" | python3 -c 'import json,sys; print(json.load(sys.stdin)["targets"][0]["status"])'
 }
 for _ in $(seq 1 60); do
   [ "$(target_status)" = RUNNING ] && break
@@ -63,7 +65,7 @@ sql "SELECT a.attempt_no, a.status, coalesce(a.error_class, '-'), a.worker_id,
 echo "--- events"
 sql "SELECT string_agg(type, ' > ' ORDER BY id) FROM run_events WHERE run_id = '$run'"
 echo "--- run"
-curl -fsS "$API/api/v1/runs/$run" | python3 -c '
+curl "${AUTH[@]}" -fsS "$API/api/v1/runs/$run" | python3 -c '
 import json,sys
 r=json.load(sys.stdin); t=r["targets"][0]
 print("run status:", r["status"], "| target status:", t["status"], "| attempts:", t["attemptCount"])'

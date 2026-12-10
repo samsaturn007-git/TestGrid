@@ -1,10 +1,42 @@
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { expect, type APIRequestContext, type Locator, type Page } from '@playwright/test';
+import {
+  test as base,
+  expect,
+  type APIRequestContext,
+  type Locator,
+  type Page,
+} from '@playwright/test';
 import type { components } from '@testgrid/contracts';
 
 // Helpers for the dashboard E2E (live, not mocked). The API is reached through the web server's
 // /api proxy, exactly as the browser reaches it.
+
+/**
+ * PRD-12 FR-1: the tests' own setup calls (the `request` fixture) act as the operator with the
+ * admin token from .env. The page never gets it: the browser uses only the UI token nginx writes
+ * into index.html, so these tests also prove the dashboard works with its own, narrower token.
+ */
+function adminToken(): string {
+  if (process.env.TESTGRID_ADMIN_TOKEN) return process.env.TESTGRID_ADMIN_TOKEN;
+  const env = readFileSync(path.resolve(import.meta.dirname, '../../.env'), 'utf8');
+  const token = /^TESTGRID_ADMIN_TOKEN=(.+)$/m.exec(env)?.[1]?.trim();
+  if (!token) throw new Error('set TESTGRID_ADMIN_TOKEN in .env (copy .env.example)');
+  return token;
+}
+
+export const test = base.extend({
+  request: async ({ playwright, baseURL }, use) => {
+    const context = await playwright.request.newContext({
+      ...(baseURL ? { baseURL } : {}),
+      extraHTTPHeaders: { Authorization: `Bearer ${adminToken()}` },
+    });
+    await use(context);
+    await context.dispose();
+  },
+});
+export { expect };
 
 type RunResponse = components['schemas']['RunResponse'];
 type CreateRunRequest = components['schemas']['CreateRunRequest'];

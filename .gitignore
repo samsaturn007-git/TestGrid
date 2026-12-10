@@ -59,3 +59,5 @@ progress.json.tmp
 # PRD-11 analysis environment (make bench-setup)
 bench/.venv/
 __pycache__/
+.scan/
+dist-demo/

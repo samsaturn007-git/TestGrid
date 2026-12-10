@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.jayway.jsonpath.JsonPath;
+import dev.testgrid.api.support.TestTokens;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -88,6 +89,7 @@ class FailureGroupApiTest extends WorkerApiTestBase {
                           + id
                           + "/override"))
               .header("Content-Type", "application/json")
+              .header("Authorization", TestTokens.BEARER_ADMIN)
               .PUT(HttpRequest.BodyPublishers.ofString(body))
               .build(),
           HttpResponse.BodyHandlers.ofString());
@@ -259,7 +261,7 @@ class FailureGroupApiTest extends WorkerApiTestBase {
     assertThat(put.statusCode()).as(put.body()).isEqualTo(200);
     assertThat((String) JsonPath.read(put.body(), "$.category")).isEqualTo("TEST_BROKEN");
     assertThat((String) JsonPath.read(put.body(), "$.ruleCategory")).isEqualTo("PRODUCT_SUSPECTED");
-    assertThat((String) JsonPath.read(put.body(), "$.override.by")).isEqualTo("local");
+    assertThat((String) JsonPath.read(put.body(), "$.override.by")).isEqualTo("admin");
     assertThat((String) JsonPath.read(put.body(), "$.override.reason"))
         .contains("injects this on purpose")
         .contains("[REDACTED]")
@@ -285,7 +287,7 @@ class FailureGroupApiTest extends WorkerApiTestBase {
             .single();
     assertThat(audit.subList(0, 7))
         .containsExactly(
-            "local",
+            "admin",
             "FAILURE_CATEGORY_OVERRIDDEN",
             "failure_fingerprint",
             id.toString(),

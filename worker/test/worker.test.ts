@@ -8,6 +8,8 @@ import { describe, it } from 'node:test';
 import { WorkerApiClient } from '../src/api-client.ts';
 import { createLogger } from '../src/logger.ts';
 import { DEFAULT_WORKER_ROOT, loadManifest, suiteByKey } from '../src/manifest.ts';
+import { InMemorySpanExporter } from '@opentelemetry/sdk-trace';
+import { initTelemetry, shutdownTelemetry } from '../src/telemetry.ts';
 import { handleDelivery } from '../src/worker.ts';
 
 const TOKEN = 'fake-service-token-for-tests-0123456789abcdef';
@@ -124,6 +126,7 @@ async function run(
     message?: Buffer;
     traceparent?: unknown;
     fault?: (point: string) => void;
+    onSpawn?: (args: readonly string[]) => void;
   } = {},
 ) {
   const api = await fakeApi(script);
@@ -152,6 +155,7 @@ async function run(
           parentEnv: { ...process.env, TESTGRID_WORKER_TOKEN: TOKEN },
           killGraceMs: 200,
           cliPath: path.join(import.meta.dirname, 'fixtures', 'fake-cli', 'replay.mjs'),
+          ...(opts.onSpawn ? { onSpawn: opts.onSpawn } : {}),
         },
         shutdownGraceMs: 300,
         stopping: stopping.signal,
@@ -346,5 +350,62 @@ describe('handleDelivery against a fake worker API', () => {
     const refused: string[] = [];
     await run({ complete: () => 409 }, { fault: (p) => refused.push(p) });
     assert.deepEqual(refused, ['after_claim'], 'a refused completion is not "after complete"');
+  });
+});
+
+describe('PRD-12 FR-5: tracing, with an in-memory exporter instead of OTLP', () => {
+  it('continues the message trace: amqp consume → attempt.execute → playwright.run, and the API calls are their children', async () => {
+    const exporter = new InMemorySpanExporter();
+    initTelemetry({ env: {}, serviceName: 'testgrid-worker-test', exporter });
+    let args: readonly string[] = [];
+    let result: Awaited<ReturnType<typeof run>>;
+    let spans: ReturnType<InMemorySpanExporter['getFinishedSpans']>;
+    try {
+      result = await run({}, { onSpawn: (a) => (args = a) });
+      // Before shutdown: shutting the exporter down clears what it holds.
+      spans = [...exporter.getFinishedSpans()];
+    } finally {
+      await shutdownTelemetry();
+    }
+    const byName = new Map(spans.map((s) => [s.name, s]));
+    const consume = byName.get('amqp consume');
+    const execute = byName.get('attempt.execute');
+    const playwright = byName.get('playwright.run');
+    assert.ok(consume && execute && playwright, spans.map((s) => s.name).join(', '));
+    for (const span of [consume, execute, playwright]) {
+      assert.equal(span.spanContext().traceId, TRACE, `${span.name} stays in the message's trace`);
+    }
+    assert.equal(consume.parentSpanContext?.spanId, '00f067aa0ba902b7', 'child of the publisher');
+    assert.equal(execute.parentSpanContext?.spanId, consume.spanContext().spanId);
+    assert.equal(playwright.parentSpanContext?.spanId, execute.spanContext().spanId);
+    assert.equal(consume.attributes['testgrid.decision'], 'ack');
+    assert.equal(execute.attributes['testgrid.completion.status'], 'COMPLETED_WITH_RESULTS');
+
+    // The claim is made under the consume span, start and complete under attempt.execute, so the
+    // API's server spans hang below the worker's.
+    const parentOf = (call: string) =>
+      String(result.calls.find((c) => c.path.endsWith(call))?.headers.traceparent).split('-')[2];
+    assert.equal(parentOf('/claim'), consume.spanContext().spanId);
+    assert.equal(parentOf('/start'), execute.spanContext().spanId);
+    assert.equal(parentOf('/complete'), execute.spanContext().spanId);
+
+    // The child gets the trace reporter, from the worker's own source tree only.
+    assert.ok(
+      args.includes(`--reporter=json,${path.join(DEFAULT_WORKER_ROOT, 'src', 'otel-reporter.ts')}`),
+      args.join(' '),
+    );
+
+    // SEC-002 for spans: no token, lease token or authorization value in any attribute.
+    const values = JSON.stringify(spans.map((s) => s.attributes));
+    assert.ok(!values.includes(TOKEN), 'service token in a span attribute');
+    assert.ok(!values.includes(LEASE), 'lease token in a span attribute');
+    assert.ok(!/bearer/i.test(values), 'authorization value in a span attribute');
+  });
+
+  it('with tracing off (no endpoint) there are no spans and the command line is unchanged', async () => {
+    assert.equal(initTelemetry({ env: {}, serviceName: 'x' }), false);
+    let args: readonly string[] = [];
+    await run({}, { onSpawn: (a) => (args = a) });
+    assert.ok(args.includes('--reporter=json'), args.join(' '));
   });
 });

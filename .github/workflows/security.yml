@@ -1,0 +1,110 @@
+# PRD-12 FR-4 / SEC-003: secret, dependency, image and code scans.
+# High and critical findings fail the job unless SECURITY.md and .trivyignore.yaml carry a dated,
+# justified exception. Least privilege like ci.yml: a read-only token, no secrets, every action
+# pinned to a commit SHA. CodeQL writes SARIF to a file instead of uploading it, because an upload
+# needs security-events: write; its results are checked here and kept as an artifact.
+name: security
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    # Weekly, so a new advisory against an unchanged lockfile or base image still shows up.
+    - cron: '17 4 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secrets:
+    name: gitleaks (git history)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: gitleaks
+        run: bash scripts/security-scan.sh secrets
+
+  dependencies:
+    name: pnpm audit + Trivy (filesystem and images)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: Enable pnpm through Corepack
+        run: |
+          npm install -g corepack@0.36.0
+          corepack enable pnpm
+      - name: pnpm audit (high and critical fail)
+        run: pnpm audit --audit-level high
+      - name: Trivy filesystem (lockfiles, Dockerfiles, secrets)
+        run: bash scripts/security-scan.sh fs
+      # PR #16: Maven Central throttles busy runners (429), so the API image build is seeded from
+      # this cached repository instead of downloading (scripts/ci-seed-maven.sh, TESTGRID_M2_SEED).
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: |
+            api/pom.xml
+            api/Dockerfile
+      - name: Seed the Maven repository for the API image build
+        run: bash scripts/ci-seed-maven.sh
+      - name: Build every image (including the opt-in cloud worker)
+        run: |
+          cp .env.example .env
+          docker compose -f infra/compose/compose.yaml --env-file .env --profile cloud build \
+            api web worker demo-shop worker-cloud
+      - name: "Trivy images (OS packages, npm, and the API's jars, which is the Maven audit)"
+        run: bash scripts/security-scan.sh images
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: trivy-reports
+          path: .scan/reports
+          retention-days: 14
+
+  codeql:
+    name: CodeQL (${{ matrix.language }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [java-kotlin, javascript-typescript]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          queries: security-extended
+      - uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          upload: never
+          output: codeql-results
+          category: /language:${{ matrix.language }}
+      - name: Fail on error-level or high-severity results
+        run: python3 scripts/codeql-gate.py codeql-results
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: codeql-${{ matrix.language }}
+          path: codeql-results
+          retention-days: 14

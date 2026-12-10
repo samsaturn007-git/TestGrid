@@ -1,3 +1,4 @@
+import { adminAuth } from '../../chaos/src/api.ts';
 import { dotenv } from '../../chaos/src/stack.ts';
 
 // The public API on 127.0.0.1, as a developer reaches it (PRD-11 FR-6). Benchmark runs carry
@@ -9,9 +10,12 @@ async function call<T>(method: string, route: string, body?: unknown): Promise<T
   const res = await fetch(origin() + '/api/v1' + route, {
     method,
     signal: AbortSignal.timeout(15_000),
-    ...(body === undefined
-      ? {}
-      : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
+    // PRD-12: PUT /scheduler needs the admin scope.
+    headers: {
+      ...adminAuth(),
+      ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+    },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
   const text = await res.text();
   if (!res.ok) throw new Error(`${method} ${route} answered ${res.status}: ${text.slice(0, 300)}`);

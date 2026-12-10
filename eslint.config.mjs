@@ -9,6 +9,8 @@ export default defineConfig([
   globalIgnores([
     '**/node_modules/',
     '**/dist/',
+    // PRD-12 FR-8: the static demo build.
+    '**/dist-demo/',
     '**/test-results/',
     '**/playwright-report/',
     '**/blob-report/',
@@ -46,6 +48,11 @@ export default defineConfig([
   {
     files: ['**/*.{js,mjs,cjs}'],
     languageOptions: { globals: globals.node },
+  },
+  {
+    // PRD-12 FR-7: k6 scripts run in k6's own JavaScript runtime, which provides __ENV and __VU.
+    files: ['load/k6/**/*.js'],
+    languageOptions: { globals: { __ENV: 'readonly', __VU: 'readonly', __ITER: 'readonly' } },
   },
   prettier,
 ]);

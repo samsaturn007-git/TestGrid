@@ -1,5 +1,5 @@
-import { openAsBlob } from 'node:fs';
-import { lstat, readFile, realpath } from 'node:fs/promises';
+import { constants, openAsBlob } from 'node:fs';
+import { lstat, open, realpath } from 'node:fs/promises';
 import path from 'node:path';
 import type { Logger } from 'pino';
 import { ApiError } from './api-client.ts';
@@ -102,13 +102,31 @@ export async function uploadEvidence(
         skip(kind, evidence.caseKey, 'the reported file is not a regular file inside the output');
         continue;
       }
-      const size = (await lstat(file)).size;
-      if (size === 0 || size > MAX_BYTES[kind]) {
-        skip(kind, evidence.caseKey, `size ${size} is outside 1..${MAX_BYTES[kind]} bytes`);
+      // PRD-12 (CodeQL js/file-system-race): one handle, opened without following a link, for
+      // the type and size checks and for the trace's bytes, so nothing can swap the file between
+      // the check and the read. A trace is uploaded as exactly the bytes the scan saw.
+      const handle = await open(file, constants.O_RDONLY | constants.O_NOFOLLOW).catch(() => null);
+      if (!handle) {
+        skip(kind, evidence.caseKey, 'the reported file is not a regular file inside the output');
         continue;
       }
-      if (kind === 'TRACE') {
-        const scan = scanZipForSecrets(await readFile(file), ctx.secrets);
+      let traceBytes: Buffer | null = null;
+      try {
+        const stat = await handle.stat();
+        if (!stat.isFile()) {
+          skip(kind, evidence.caseKey, 'the reported file is not a regular file inside the output');
+          continue;
+        }
+        if (stat.size === 0 || stat.size > MAX_BYTES[kind]) {
+          skip(kind, evidence.caseKey, `size ${stat.size} is outside 1..${MAX_BYTES[kind]} bytes`);
+          continue;
+        }
+        if (kind === 'TRACE') traceBytes = await handle.readFile();
+      } finally {
+        await handle.close();
+      }
+      if (traceBytes) {
+        const scan = scanZipForSecrets(traceBytes, ctx.secrets);
         if (scan.verdict !== 'clean') {
           // N22: a trace with a known secret in it is withheld, never stored.
           skip(
@@ -121,7 +139,12 @@ export async function uploadEvidence(
           continue;
         }
       }
-      items.push({ kind, caseKey: evidence.caseKey, file: () => openAsBlob(file) });
+      const bytes = traceBytes;
+      items.push({
+        kind,
+        caseKey: evidence.caseKey,
+        file: () => (bytes ? Promise.resolve(new Blob([new Uint8Array(bytes)])) : openAsBlob(file)),
+      });
     }
   }
 

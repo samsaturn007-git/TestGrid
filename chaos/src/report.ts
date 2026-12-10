@@ -119,7 +119,9 @@ export function scoreboardMarkdown(input: {
     '',
     '| | |',
     '|---|---|',
-    ...Object.entries(input.environment).map(([k, v]) => `| ${k} | ${v.replace(/\|/g, '\\|')} |`),
+    ...Object.entries(input.environment).map(
+      ([k, v]) => `| ${k} | ${v.replace(/\\/g, '\\\\').replace(/\|/g, '\\|')} |`,
+    ),
     '',
     'Raw data: `results.json`, and per iteration `iterations/<drill>/<n>/` with `log.txt`, `timeline.json` and `invariants.json`.',
     '',

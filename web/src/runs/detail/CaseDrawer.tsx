@@ -12,6 +12,7 @@ import { iconButton, secondaryButton } from '../../components/buttons.ts';
 import { StatusBadge } from '../../components/StatusBadge.tsx';
 import { targetName } from '../../components/Target.tsx';
 import { formatAbsolute, formatDuration } from '../../lib/time.ts';
+import { isDemo } from '../../demo/mode.ts';
 
 // PRD-06 FR-8: everything about one case in one attempt. A modal dialog: focus moves in on open,
 // Tab stays inside, Esc or the backdrop closes it, and the opener gets focus back (the page
@@ -42,7 +43,9 @@ function StateBadge({ artifact }: { artifact: ArtifactView | undefined }) {
 /** What to say instead of a broken image or an empty box. */
 function Unavailable({ artifact, what }: { artifact: ArtifactView | undefined; what: string }) {
   let text: string;
-  if (!artifact) {
+  if (isDemo() && artifact?.state === 'AVAILABLE') {
+    text = `The ${what} is not included in this recorded sample (the demo has no artifact store).`;
+  } else if (!artifact) {
     text =
       what === 'log tail'
         ? 'No log tail was kept for this attempt.'
@@ -318,7 +321,7 @@ export function CaseDrawer({ value, onClose }: { value: DrawerCase; onClose: () 
             )}
           </section>
           <Block title="Screenshot" artifact={screenshot}>
-            {screenshot?.state === 'AVAILABLE' ? (
+            {screenshot?.state === 'AVAILABLE' && !isDemo() ? (
               <Screenshot
                 artifact={screenshot}
                 alt={`Screenshot of ${result.caseKey} on ${targetName(target)} when it failed`}
@@ -328,14 +331,14 @@ export function CaseDrawer({ value, onClose }: { value: DrawerCase; onClose: () 
             )}
           </Block>
           <Block title="Trace" artifact={trace}>
-            {trace?.state === 'AVAILABLE' ? (
+            {trace?.state === 'AVAILABLE' && !isDemo() ? (
               <Trace artifact={trace} />
             ) : (
               <Unavailable artifact={trace} what="trace" />
             )}
           </Block>
           <Block title="Log tail" artifact={log}>
-            {log?.state === 'AVAILABLE' ? (
+            {log?.state === 'AVAILABLE' && !isDemo() ? (
               <LogTail artifact={log} />
             ) : (
               <Unavailable artifact={log} what="log tail" />

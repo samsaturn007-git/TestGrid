@@ -1,5 +1,6 @@
 package dev.testgrid.api.auth;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -83,6 +84,88 @@ public class ApiTokenRepository {
         .query(UUID.class)
         .optional()
         .map(id -> new Change(id, true));
+  }
+
+  /** A row as {@code GET /tokens} shows it: never the hash. */
+  public record Listed(
+      UUID id,
+      String name,
+      String kind,
+      List<String> scopes,
+      Instant expiresAt,
+      Instant lastUsedAt,
+      Instant revokedAt,
+      Instant createdAt,
+      String createdBy) {}
+
+  private static final String LISTED =
+      "SELECT id, name, kind, scopes, expires_at, last_used_at, revoked_at, created_at, created_by"
+          + " FROM api_tokens ";
+
+  private static Listed listed(java.sql.ResultSet rs) throws java.sql.SQLException {
+    return new Listed(
+        rs.getObject("id", UUID.class),
+        rs.getString("name"),
+        rs.getString("kind"),
+        List.of((String[]) rs.getArray("scopes").getArray()),
+        instant(rs, "expires_at"),
+        instant(rs, "last_used_at"),
+        instant(rs, "revoked_at"),
+        instant(rs, "created_at"),
+        rs.getString("created_by"));
+  }
+
+  private static Instant instant(java.sql.ResultSet rs, String column)
+      throws java.sql.SQLException {
+    var t = rs.getObject(column, java.time.OffsetDateTime.class);
+    return t == null ? null : t.toInstant();
+  }
+
+  /** Newest first, at most {@code limit}. */
+  public List<Listed> list(int limit) {
+    return jdbc.sql(LISTED + "ORDER BY created_at DESC, id DESC LIMIT :limit")
+        .param("limit", limit)
+        .query((rs, i) -> listed(rs))
+        .list();
+  }
+
+  public Optional<Listed> findById(UUID id) {
+    return jdbc.sql(LISTED + "WHERE id = :id")
+        .param("id", id)
+        .query((rs, i) -> listed(rs))
+        .optional();
+  }
+
+  /** A new PERSONAL row; empty when the name is taken. Expiry is the database clock + days. */
+  public Optional<Listed> insertPersonal(
+      String name, byte[] hash, List<String> scopes, int expiresInDays, String createdBy) {
+    return jdbc.sql(
+            """
+            INSERT INTO api_tokens (name, token_hash, scopes, kind, expires_at, created_by)
+            VALUES (:n, :h, CAST(:s AS text[]), 'PERSONAL', now() + make_interval(days => :d), :by)
+            ON CONFLICT (name) DO NOTHING
+            RETURNING id
+            """)
+        .param("n", name)
+        .param("h", hash)
+        .param("s", "{" + String.join(",", scopes) + "}")
+        .param("d", expiresInDays)
+        .param("by", createdBy)
+        .query(UUID.class)
+        .optional()
+        .flatMap(this::findById);
+  }
+
+  /** Revokes a PERSONAL token by id; true when this call revoked it. */
+  public boolean revokePersonal(UUID id) {
+    return jdbc.sql(
+                """
+                UPDATE api_tokens SET revoked_at = now(), version = version + 1
+                WHERE id = :id AND kind = 'PERSONAL' AND revoked_at IS NULL
+                """)
+            .param("id", id)
+            .update()
+        == 1;
   }
 
   /** Revokes the named token if it is live; its id, or empty when there was nothing to revoke. */
