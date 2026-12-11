@@ -308,7 +308,14 @@ async function scenarioKill(): Promise<Outcome> {
   say('      target RUNNING; docker compose kill -s SIGKILL worker, then start it again');
   const killedAt = Date.now();
   docker('kill', '-s', 'SIGKILL', 'worker');
-  docker('up', '-d', '--wait', 'worker');
+  // `start`, not `up`: `up` would recreate the container from .env and drop the engines `make
+  // demo` started it with, leaving Firefox and WebKit targets nobody can claim.
+  docker('start', 'worker');
+  // The worker has no healthcheck; like `up --wait`, wait until the container is running.
+  for (let i = 0; docker('ps', '--format', '{{.State}}', 'worker') !== 'running'; i++) {
+    if (i > 60) throw new Error('the worker was not running again within 60 s');
+    await sleep(1000);
+  }
   say(
     '      waiting for the lease to run out, the reaper to abandon attempt 1 and attempt 2 to run',
   );
