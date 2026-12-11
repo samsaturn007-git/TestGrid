@@ -1,0 +1,519 @@
+# REL-001 clean clone: 2026-12-11T08:43:32Z, commit 22129c9, COMPOSE_PROJECT_NAME=testgrid-release
+# no .env: absent; node_modules: absent; volumes for this project: 0
+# host: Apple M4, 16 GiB, macOS 27.2.1, node v26.13.1, docker 29.8.2 (orbstack)
+$ make demo PROFILE=obs
+created .env from .env.example (fake local values)
+ Image testgrid/web:dev Building 
+ Image testgrid/demo-shop:dev Building 
+ Image testgrid/api:dev Building 
+ Image testgrid/worker:dev Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 2.31kB done
+#1 DONE 0.0s
+
+#2 [api internal] load build definition from Dockerfile
+#2 transferring dockerfile: 4.49kB done
+#2 DONE 0.0s
+
+#3 [worker internal] load build definition from Dockerfile
+#3 transferring dockerfile: 3.01kB done
+#3 DONE 0.0s
+
+#4 [demo-shop internal] load build definition from Dockerfile
+#4 transferring dockerfile: 1.90kB done
+#4 DONE 0.0s
+
+#5 [web internal] load build definition from Dockerfile
+#5 transferring dockerfile: 1.76kB done
+#5 DONE 0.0s
+
+#6 [web] resolve image config for docker-image://docker.io/docker/dockerfile:1
+#6 DONE 1.2s
+
+#7 [web] docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+#7 resolve docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183 0.0s done
+#7 CACHED
+
+#8 [web internal] load metadata for docker.io/library/node:26.13.1-bookworm-slim
+#8 ...
+
+#9 [api context m2seed] load .dockerignore
+#9 transferring m2seed: 2B done
+#9 DONE 0.0s
+
+#8 [worker internal] load metadata for docker.io/library/node:26.13.1-bookworm-slim
+#8 ...
+
+#10 [worker internal] load metadata for mcr.microsoft.com/playwright:v1.65.1-noble
+#10 DONE 0.4s
+
+#11 [api internal] load metadata for docker.io/library/eclipse-temurin:21.0.13_9-jre-noble
+#11 DONE 1.0s
+
+#8 [demo-shop internal] load metadata for docker.io/library/node:26.13.1-bookworm-slim
+#8 DONE 1.0s
+
+#12 [web internal] load .dockerignore
+#12 transferring context: 282B done
+#12 DONE 0.0s
+
+#13 [web internal] load metadata for docker.io/nginxinc/nginx-unprivileged:1.31.7-alpine3.24
+#13 DONE 1.0s
+
+#14 [demo-shop internal] load build context
+#14 DONE 0.0s
+
+#15 [worker internal] load build context
+#15 DONE 0.0s
+
+#16 [web internal] load build context
+#16 DONE 0.0s
+
+#17 [demo-shop base 1/5] FROM docker.io/library/node:26.13.1-bookworm-slim@sha256:0042e17d232a87a2cd485be1da7900fca4d10a4ad11b29e9285da1d2e54798c9
+#17 resolve docker.io/library/node:26.13.1-bookworm-slim@sha256:0042e17d232a87a2cd485be1da7900fca4d10a4ad11b29e9285da1d2e54798c9 0.0s done
+#17 resolve docker.io/library/node:26.13.1-bookworm-slim@sha256:0042e17d232a87a2cd485be1da7900fca4d10a4ad11b29e9285da1d2e54798c9 0.0s done
+#17 DONE 0.0s
+
+#18 [worker worker-base  1/11] FROM mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
+#18 resolve mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579 0.1s done
+#18 DONE 0.1s
+
+#19 [web stage-1 1/4] FROM docker.io/nginxinc/nginx-unprivileged:1.31.7-alpine3.24@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e
+#19 resolve docker.io/nginxinc/nginx-unprivileged:1.31.7-alpine3.24@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e 0.0s done
+#19 DONE 0.1s
+
+#15 [worker internal] load build context
+#15 transferring context: 324.85kB 0.0s done
+#15 DONE 0.0s
+
+#14 [demo-shop internal] load build context
+#14 transferring context: 198.75kB 0.0s done
+#14 DONE 0.0s
+
+#16 [web internal] load build context
+#16 transferring context: 1.19MB 0.0s done
+#16 DONE 0.1s
+
+#20 [worker worker-base  9/11] COPY worker/suites worker/suites
+#20 CACHED
+
+#21 [worker deps 4/6] COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+#21 CACHED
+
+#22 [worker worker-base  3/11] WORKDIR /app
+#22 CACHED
+
+#23 [worker worker-base  8/11] COPY worker/manifest worker/manifest
+#23 CACHED
+
+#24 [worker worker-base  2/11] RUN apt-mark hold nodejs && apt-get update && apt-get upgrade -y --no-install-recommends  && rm -rf /var/lib/apt/lists/*
+#24 CACHED
+
+#25 [worker worker-base  6/11] COPY packages/contracts/schema packages/contracts/schema
+#25 CACHED
+
+#26 [worker worker-base  4/11] COPY --from=deps /repo/node_modules ./node_modules
+#26 CACHED
+
+#27 [worker worker-base  5/11] COPY --from=deps /repo/worker/node_modules ./worker/node_modules
+#27 CACHED
+
+#28 [worker deps 6/6] RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store     pnpm install --frozen-lockfile --prod --filter worker
+#28 CACHED
+
+#29 [worker worker-base 11/11] WORKDIR /app/worker
+#29 CACHED
+
+#30 [worker deps 5/6] COPY worker/package.json worker/
+#30 CACHED
+
+#31 [worker worker-base 10/11] COPY worker/src worker/src
+#31 CACHED
+
+#32 [worker worker-base  7/11] COPY worker/package.json worker/playwright.config.ts worker/
+#32 CACHED
+
+#33 [worker worker 1/1] RUN rm -rf /usr/lib/node_modules/npm /usr/bin/npm /usr/bin/npx
+#33 CACHED
+
+#34 [demo-shop prod-deps 1/1] RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store     pnpm install --frozen-lockfile --prod --filter demo-shop
+#34 CACHED
+
+#35 [demo-shop stage-3 5/9] COPY --from=prod-deps /repo/demo-shop/node_modules ./demo-shop/node_modules
+#35 CACHED
+
+#36 [demo-shop stage-3 8/9] COPY --from=build /repo/demo-shop/dist/client demo-shop/dist/client
+#36 CACHED
+
+#37 [demo-shop base 5/5] COPY demo-shop/package.json demo-shop/
+#37 CACHED
+
+#38 [demo-shop stage-3 4/9] COPY --from=prod-deps /repo/node_modules ./node_modules
+#38 CACHED
+
+#39 [demo-shop stage-3 2/9] RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*  && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack            /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
+#39 CACHED
+
+#40 [demo-shop build 1/4] RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store     pnpm install --frozen-lockfile --filter demo-shop
+#40 CACHED
+
+#41 [demo-shop build 2/4] COPY tsconfig.base.json ./
+#41 CACHED
+
+#42 [demo-shop stage-3 7/9] COPY demo-shop/src/server demo-shop/src/server
+#42 CACHED
+
+#43 [demo-shop build 4/4] RUN pnpm --filter demo-shop build
+#43 CACHED
+
+#44 [demo-shop build 3/4] COPY demo-shop/ demo-shop/
+#44 CACHED
+
+#45 [demo-shop stage-3 6/9] COPY demo-shop/package.json demo-shop/
+#45 CACHED
+
+#46 [demo-shop base 4/5] COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+#46 CACHED
+
+#47 [demo-shop stage-3 3/9] WORKDIR /app
+#47 CACHED
+
+#48 [demo-shop stage-3 9/9] WORKDIR /app/demo-shop
+#48 CACHED
+
+#49 [web base 3/5] WORKDIR /repo
+#49 CACHED
+
+#50 [web build  9/14] COPY docs/design/tokens.css docs/design/tokens.json docs/design/
+#50 CACHED
+
+#51 [web build 10/14] COPY packages/contracts/ packages/contracts/
+#51 CACHED
+
+#52 [web build  7/14] RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store     pnpm install --frozen-lockfile --filter web...
+#52 CACHED
+
+#53 [web build 12/14] COPY demo-data/ demo-data/
+#53 CACHED
+
+#54 [web build 14/14] RUN pnpm --filter web build
+#54 CACHED
+
+#55 [web base 2/5] RUN npm install -g corepack@0.36.0 && corepack enable pnpm
+#55 CACHED
+
+#56 [web build  4/14] COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+#56 CACHED
+
+#57 [web build  5/14] COPY web/package.json web/
+#57 CACHED
+
+#58 [web stage-1 3/4] COPY web/nginx.conf.template /etc/nginx/templates/default.conf.template
+#58 CACHED
+
+#59 [web build  6/14] COPY packages/contracts/package.json packages/contracts/
+#59 CACHED
+
+#60 [web build 13/14] COPY web/ web/
+#60 CACHED
+
+#61 [web stage-1 2/4] RUN apk upgrade --no-cache
+#61 CACHED
+
+#62 [web build 11/14] COPY bench/results/2026-12-09/runs.csv bench/results/2026-12-09/
+#62 CACHED
+
+#63 [web build  8/14] COPY tsconfig.base.json ./
+#63 CACHED
+
+#64 [web stage-1 4/4] COPY --from=build /repo/web/dist /usr/share/nginx/html
+#64 CACHED
+
+#65 [web] exporting to image
+#65 exporting layers done
+#65 exporting manifest sha256:2d042ecf515d9f3a8b4c108eeb7ee4c07a3d2d65e9fb3fc46ba13aee7d9bd9b5 done
+#65 exporting config sha256:f4f8d5a1d1d093854f819fb43a5dcd393d24af0d557ed626abc942ca8c40e154 done
+#65 exporting attestation manifest sha256:cc5ebade99977ed33f449423ef554f4522db321297c218a1b701f4b8c55e138f 0.0s done
+#65 exporting manifest list sha256:ee94c25f61b671ce9fce6fbe7fffea8a044e3e4521efc46a65052b66ecc60cb2 0.0s done
+#65 naming to docker.io/testgrid/web:dev done
+#65 unpacking to docker.io/testgrid/web:dev done
+#65 DONE 0.1s
+
+#66 [worker] exporting to image
+#66 exporting layers done
+#66 exporting manifest sha256:64b997433ee51f9391ebdc3869e4d687eb7d42b532aefd48d2666010fbb2f779 done
+#66 exporting config sha256:319477adf5243c416193cb70eafa631602284f58103a4b8ab7346724ba3d3e1f done
+#66 exporting attestation manifest sha256:a42aea8dd1e91e04a8f59c7480a5d9c87f08dc7d91e2cb1d431aec7d39bfa698 0.0s done
+#66 exporting manifest list sha256:7db23d186e8bfe83b4e2826d8e82ab9851434605106ad78b846c8c10b05fc4c5 0.0s done
+#66 naming to docker.io/testgrid/worker:dev 0.0s done
+#66 unpacking to docker.io/testgrid/worker:dev 0.0s done
+#66 DONE 0.1s
+
+#67 [demo-shop] exporting to image
+#67 exporting layers done
+#67 exporting manifest sha256:93f3a9513bd9cd89fe747511ee5c1dff1a18e85e60cf51c5050b94d5c1d0c183 done
+#67 exporting config sha256:e9d060be549d289b1e5a37e38dd14d4a507883f0953912dbb6ce8e0c36977a28 done
+#67 exporting attestation manifest sha256:e4ab8ee46e2a6ce5693d0562ceed9fa542a4dc7bab3c5c686789504ad3e5f0e0 0.0s done
+#67 exporting manifest list sha256:ce89775a85626b246c7718632407c2c78f40ae95d86757c65c6756bf3cc5f3c3 0.0s done
+#67 naming to docker.io/testgrid/demo-shop:dev done
+#67 unpacking to docker.io/testgrid/demo-shop:dev 0.0s done
+#67 DONE 0.1s
+
+#68 [api internal] load metadata for docker.io/library/maven:3.9.16-eclipse-temurin-21-noble
+#68 DONE 1.4s
+
+#12 [api internal] load .dockerignore
+#12 transferring context: 282B done
+#12 DONE 0.0s
+
+#69 [api build 1/8] FROM docker.io/library/maven:3.9.16-eclipse-temurin-21-noble@sha256:99e61abcff91a9b1333463bd8451fb18495d6eba9250ac66a338b518f8278320
+#69 resolve docker.io/library/maven:3.9.16-eclipse-temurin-21-noble@sha256:99e61abcff91a9b1333463bd8451fb18495d6eba9250ac66a338b518f8278320 0.1s done
+#69 DONE 0.1s
+
+#70 [api stage-1 1/8] FROM docker.io/library/eclipse-temurin:21.0.13_9-jre-noble@sha256:b4f9d2a0bc273417cf5219b7b832bbf0493ed500b7b57d5001d9f83374659060
+#70 resolve docker.io/library/eclipse-temurin:21.0.13_9-jre-noble@sha256:b4f9d2a0bc273417cf5219b7b832bbf0493ed500b7b57d5001d9f83374659060 0.1s done
+#70 DONE 0.1s
+
+#71 [api context m2seed] load from client
+#71 transferring m2seed: 200B done
+#71 DONE 0.0s
+
+#72 [worker] resolving provenance for metadata file
+#72 DONE 0.0s
+
+#73 [web] resolving provenance for metadata file
+#73 DONE 0.1s
+
+#74 [demo-shop] resolving provenance for metadata file
+#74 DONE 0.1s
+
+#75 [api internal] load build context
+#75 transferring context: 1.75MB 0.0s done
+#75 DONE 0.1s
+
+#76 [api stage-1 3/8] WORKDIR /app
+#76 CACHED
+
+#77 [api build 3/8] COPY api/pom.xml ./
+#77 CACHED
+
+#78 [api build 5/8] COPY packages/contracts/schema /src/packages/contracts/schema
+#78 CACHED
+
+#79 [api stage-1 4/8] COPY --from=build --chmod=644 /otel/opentelemetry-javaagent.jar /app/opentelemetry-javaagent.jar
+#79 CACHED
+
+#80 [api stage-1 7/8] COPY worker/suites /app/worker/suites
+#80 CACHED
+
+#81 [api stage-1 2/8] RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
+#81 CACHED
+
+#82 [api build 8/8] RUN --mount=type=cache,target=/root/.m2     for i in 1 2 3 4; do       mvn -B -q dependency:copy -Dartifact=io.opentelemetry.javaagent:opentelemetry-javaagent:2.34.0         -DoutputDirectory=/otel -Dmdep.stripVersion=true && break;       [ "$i" = 4 ] && exit 1;       echo "Maven Central unavailable (attempt $i of 4), retrying in $((i * 30)) s"; sleep $((i * 30));     done  && echo "da44154cea128257779c8a782b9651fd7c0c6aa177cd3810f9a867ac8509555d  /otel/opentelemetry-javaagent.jar"     | sha256sum -c -
+#82 CACHED
+
+#83 [api stage-1 5/8] COPY --from=build /src/api/target/api.jar app.jar
+#83 CACHED
+
+#84 [api build 6/8] COPY api/src src
+#84 CACHED
+
+#85 [api build 7/8] RUN --mount=type=cache,target=/root/.m2 mvn -B -q -DskipTests package
+#85 CACHED
+
+#86 [api stage-1 6/8] COPY worker/manifest /app/worker/manifest
+#86 CACHED
+
+#87 [api build 2/8] WORKDIR /src/api
+#87 CACHED
+
+#88 [api build 4/8] RUN --mount=type=bind,from=m2seed,target=/m2seed     --mount=type=cache,target=/root/.m2     mkdir -p /root/.m2/repository && cp -a /m2seed/. /root/.m2/repository/  && find /root/.m2/repository \( -name _remote.repositories -o -name '*.lastUpdated' \) -delete  && if mvn -o -B -q dependency:go-offline >/dev/null 2>&1; then echo "dependencies resolved offline (seed or build cache)";     else for i in 1 2 3 4; do       mvn -B -q dependency:go-offline && break;       [ "$i" = 4 ] && exit 1;       echo "Maven Central unavailable (attempt $i of 4), retrying in $((i * 30)) s"; sleep $((i * 30));     done; fi
+#88 CACHED
+
+#89 [api stage-1 8/8] RUN mkdir -p /var/lib/testgrid/artifacts && chown 1000:1000 /var/lib/testgrid/artifacts && chmod 0700 /var/lib/testgrid/artifacts
+#89 CACHED
+
+#90 [api] exporting to image
+#90 exporting layers done
+#90 exporting manifest sha256:7a5c3572ec242bf3570b3c25f83652121752227ba234dd37b41cd2f180246f84 done
+#90 exporting config sha256:4be090122b4d6e47534fccde7bc96521be0708c6cbf653a6397126da846f354e done
+#90 exporting attestation manifest sha256:6463a39a11485e00afa5b4bd89181829f8503186e142b39ab6718d0cca493f32 0.0s done
+#90 exporting manifest list sha256:073f9bfe75b101bd2223169a0403a04b3097297e52c32558dc02064020a52362 done
+#90 naming to docker.io/testgrid/api:dev done
+#90 unpacking to docker.io/testgrid/api:dev 0.0s done
+#90 DONE 0.1s
+
+#91 [api] resolving provenance for metadata file
+#91 DONE 0.0s
+ Image testgrid/api:dev Built 
+ Image testgrid/web:dev Built 
+ Image testgrid/demo-shop:dev Built 
+ Image testgrid/worker:dev Built 
+ Network testgrid-release_internal Creating 
+ Network testgrid-release_internal Creating 
+ Volume testgrid-release_pgdata Creating 
+ Volume testgrid-release_artifacts Creating 
+ Volume testgrid-release_artifacts Creating 
+ Volume testgrid-release_pgdata Creating 
+ Network testgrid-release_edge Creating 
+ Network testgrid-release_edge Creating 
+ Network testgrid-release_obs Creating 
+ Network testgrid-release_obs Creating 
+ Volume testgrid-release_mqdata Creating 
+ Volume testgrid-release_mqdata Creating 
+ Volume testgrid-release_artifacts Created 
+ Volume testgrid-release_artifacts Created 
+ Volume testgrid-release_mqdata Created 
+ Volume testgrid-release_mqdata Created 
+ Volume testgrid-release_pgdata Created 
+ Volume testgrid-release_pgdata Created 
+ Network testgrid-release_internal Created 
+ Network testgrid-release_internal Created 
+ Container testgrid-release-rabbitmq-1 Creating 
+ Container testgrid-release-postgres-1 Creating 
+ Network testgrid-release_obs Created 
+ Network testgrid-release_obs Created 
+ Container testgrid-release-grafana-1 Creating 
+ Container testgrid-release-prometheus-1 Creating 
+ Container testgrid-release-otel-collector-1 Creating 
+ Container testgrid-release-jaeger-1 Creating 
+ Network testgrid-release_edge Created 
+ Network testgrid-release_edge Created 
+ Container testgrid-release-demo-shop-1 Creating 
+ Container testgrid-release-rabbitmq-1 Created 
+ Container testgrid-release-postgres-1 Created 
+ Container testgrid-release-api-1 Creating 
+ Container testgrid-release-jaeger-1 Created 
+ Container testgrid-release-otel-collector-1 Created 
+ Container testgrid-release-demo-shop-1 Created 
+ Container testgrid-release-prometheus-1 Created 
+ Container testgrid-release-grafana-1 Created 
+ Container testgrid-release-api-1 Created 
+ Container testgrid-release-worker-1 Creating 
+ Container testgrid-release-web-1 Creating 
+ Container testgrid-release-web-1 Created 
+ Container testgrid-release-worker-1 Created 
+ Container testgrid-release-prometheus-1 Starting 
+ Container testgrid-release-rabbitmq-1 Starting 
+ Container testgrid-release-demo-shop-1 Starting 
+ Container testgrid-release-jaeger-1 Starting 
+ Container testgrid-release-otel-collector-1 Starting 
+ Container testgrid-release-grafana-1 Starting 
+ Container testgrid-release-postgres-1 Starting 
+ Container testgrid-release-prometheus-1 Started 
+ Container testgrid-release-grafana-1 Started 
+ Container testgrid-release-rabbitmq-1 Started 
+ Container testgrid-release-postgres-1 Started 
+ Container testgrid-release-rabbitmq-1 Waiting 
+ Container testgrid-release-postgres-1 Waiting 
+ Container testgrid-release-jaeger-1 Started 
+ Container testgrid-release-otel-collector-1 Started 
+ Container testgrid-release-demo-shop-1 Started 
+ Container testgrid-release-postgres-1 Healthy 
+ Container testgrid-release-rabbitmq-1 Healthy 
+ Container testgrid-release-api-1 Starting 
+ Container testgrid-release-api-1 Started 
+ Container testgrid-release-api-1 Waiting 
+ Container testgrid-release-api-1 Waiting 
+ Container testgrid-release-rabbitmq-1 Waiting 
+ Container testgrid-release-demo-shop-1 Waiting 
+ Container testgrid-release-demo-shop-1 Healthy 
+ Container testgrid-release-rabbitmq-1 Healthy 
+ Container testgrid-release-api-1 Healthy 
+ Container testgrid-release-api-1 Healthy 
+ Container testgrid-release-web-1 Starting 
+ Container testgrid-release-worker-1 Starting 
+ Container testgrid-release-web-1 Started 
+ Container testgrid-release-worker-1 Started 
+ Container testgrid-release-otel-collector-1 Waiting 
+ Container testgrid-release-web-1 Waiting 
+ Container testgrid-release-worker-1 Waiting 
+ Container testgrid-release-prometheus-1 Waiting 
+ Container testgrid-release-demo-shop-1 Waiting 
+ Container testgrid-release-rabbitmq-1 Waiting 
+ Container testgrid-release-grafana-1 Waiting 
+ Container testgrid-release-api-1 Waiting 
+ Container testgrid-release-jaeger-1 Waiting 
+ Container testgrid-release-postgres-1 Waiting 
+ Container testgrid-release-demo-shop-1 Healthy 
+ Container testgrid-release-jaeger-1 Healthy 
+ Container testgrid-release-worker-1 Healthy 
+ Container testgrid-release-postgres-1 Healthy 
+ Container testgrid-release-prometheus-1 Healthy 
+ Container testgrid-release-rabbitmq-1 Healthy 
+ Container testgrid-release-grafana-1 Healthy 
+ Container testgrid-release-otel-collector-1 Healthy 
+ Container testgrid-release-api-1 Healthy 
+ Container testgrid-release-web-1 Healthy 
+all services healthy in 24s
+health:
+  api        OK   http://127.0.0.1:8080/healthz {"status":"UP"}
+  web        OK   http://127.0.0.1:3000/healthz {"status":"ok"}
+  demo-shop  OK   http://127.0.0.1:4173/healthz {"status":"ok","fixtures":"enabled"}
+caffeinate -i node scripts/demo.ts 
+
+[1/4] pass: checkout-smoke on chromium, firefox, webkit, fixture PASS
+
+[2/4] product defect: checkout-smoke on chromium, firefox, webkit, fixture PRODUCT_DEFECT
+
+[3/4] flaky: checkout-smoke on chromium, AUTOMATION_FLAKE, seeds 9, 12, 15
+
+[4/4] worker kill: synthetic-xl (one 30 s test) on chromium; SIGKILL the worker mid-test
+      target RUNNING; docker compose kill -s SIGKILL worker, then start it again
+      waiting for the lease to run out, the reaper to abandon attempt 1 and attempt 2 to run
+      attempt 2 claimed 31 s after the kill
+
+=== make demo: results ===
+
+PASS  pass
+  ✓ run PASSED (want PASSED)
+  ✓ chromium: 6 of 6 cases PASSED
+  ✓ firefox: 6 of 6 cases PASSED
+  ✓ webkit: 6 of 6 cases PASSED
+  → run: http://127.0.0.1:3000/runs/8977e18e-8105-4bfd-bda1-405ae0d7de41
+
+PASS  product defect
+  ✓ run FAILED (want FAILED)
+  ✓ chromium: cart-total FAILED/ASSERTION (want FAILED/ASSERTION)
+  ✓ chromium: the other 5 cases passed
+  ✓ firefox: cart-total FAILED/ASSERTION (want FAILED/ASSERTION)
+  ✓ firefox: the other 5 cases passed
+  ✓ webkit: cart-total FAILED/ASSERTION (want FAILED/ASSERTION)
+  ✓ webkit: the other 5 cases passed
+  ✓ failure group PRODUCT_SUSPECTED by R5 (confidence 0.74); PRODUCT_SUSPECTED on a fresh history
+  ✓ compare with last green: cart-total passed in base, failed in head, on 3 engines
+  ✓ compare category NEW_FAILURE; NEW_FAILURE on a fresh history
+  → run: http://127.0.0.1:3000/runs/6ef26bd3-a861-4cae-8214-9ce5badd1dd9
+  → failure group: http://127.0.0.1:3000/failures/da91e29c-b954-4a8d-8bdd-cfd1887a391e
+  → compare with last green: http://127.0.0.1:3000/compare?head=6ef26bd3-a861-4cae-8214-9ce5badd1dd9&base=8977e18e-8105-4bfd-bda1-405ae0d7de41
+
+PASS  flaky
+  ✓ seed 9: run PASSED, checkout-happy-path FLAKY after 1 retry
+  ✓ seed 12: run PASSED, checkout-happy-path FLAKY after 1 retry
+  ✓ seed 15: run PASSED, checkout-happy-path FLAKY after 1 retry
+  ✓ case health FLAKY: 3 passed only on a retry (≥ 2) (window PPKKK)
+  ✓ quarantine suggested on chromium: "3 passed only on a retry (≥ 2)"
+  → run: http://127.0.0.1:3000/runs/5a58d9a6-8fc9-44d8-b899-063df0e9a8ee
+  → case history: http://127.0.0.1:3000/cases/checkout-happy-path?suiteKey=checkout-smoke
+  → quarantine suggestion: http://127.0.0.1:3000/quarantines
+
+PASS  worker kill
+  ✓ attempt 1 ABANDONED/LEASE_EXPIRED (want ABANDONED/LEASE_EXPIRED), kept
+  ✓ attempt 2 PASSED (want PASSED)
+  ✓ run PASSED after the recovery (want PASSED)
+  ✓ attempt 2 claimed 31 s after the kill
+  ✓ events: RUN_CREATED > TARGET_DISPATCHED > TARGET_CLAIMED > TARGET_STARTED > ATTEMPT_ABANDONED > TARGET_RETRY_SCHEDULED > TARGET_DISPATCHED > TARGET_CLAIMED > TARGET_STARTED > CASE_FINISHED > TARGET_FINISHED > RUN_FINISHED > QUALITY_EVALUATED
+  → run: http://127.0.0.1:3000/runs/b1e403f0-6466-467a-b2f2-25b31b307eb5
+
+Where to look
+  → dashboard: http://127.0.0.1:3000/runs
+  → workers: http://127.0.0.1:3000/workers
+  → Jaeger trace of run 8977e18e: http://127.0.0.1:16686/trace/df2c93bab5dd4ceb189765871fe8aa2c
+  → Jaeger trace of run 6ef26bd3: http://127.0.0.1:16686/trace/0a789452599594bea56877b39084be76
+  → Grafana dashboard: http://127.0.0.1:3001/d/testgrid/testgrid?orgId=1&from=now-30m&to=now
+
+4 of 4 scenarios matched in 151 s
+(✓ checked, ✗ failed, ! reported only: it depends on the history already in the database)
+# exit 0, wall clock 175 s
+$ docker compose exec -T worker printenv TESTGRID_WORKER_ENGINES   (after the kill)
+chromium,firefox,webkit

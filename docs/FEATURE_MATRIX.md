@@ -64,7 +64,7 @@ Every row links to its proof. The evidence files say which tests were live and w
 | Scoped bearer tokens on every `/api/v1` call; rate limits | Complete | [ADR-007](decisions/ADR-007-api-authentication.md), [PRD-12](evidence/PRD-12.md) |
 | Hardened containers (non-root, no capabilities, read-only, limits, no Docker socket) | Complete | `make hardening-check`, [OPERATIONS §1](OPERATIONS.md) |
 | Secret scanning, dependency and image scans, CodeQL | Complete | [SECURITY.md](../SECURITY.md), `security.yml` |
-| SBOM | Complete from v1.0.0 | Syft, per image, attached to the release ([release/](release/)) |
+| SBOM | Complete (generated); published with the release | `scripts/release-assets.sh`: Syft SPDX SBOMs of the source tree and each default image, plus `SHA256SUMS`, attached to the v1.0.0 GitHub Release ([notes](release/v1.0.0.md)) |
 | Image signing | Not implemented | No registry is published; images are built locally |
 | OpenTelemetry traces across API → AMQP → worker → Playwright; Prometheus, Grafana, alerts | Complete | [OPERATIONS §3](OPERATIONS.md), [PRD-12](evidence/PRD-12.md). Alerts show in Prometheus; nothing pages anyone. |
 | Load baseline (k6) | Complete, a baseline only | One machine, no knee found, [LOAD_BASELINE.md](benchmarks/LOAD_BASELINE.md) |
