@@ -26,7 +26,7 @@ FIXTURE_SEED ?= 42
 export TG_FIXTURE_MODE := $(FIXTURE_MODE)
 export TG_FIXTURE_SEED := $(FIXTURE_SEED)
 
-.PHONY: demo hardening-check bench bench-setup bench-analyze test-analyze bench-quick bench-workload bench-workload-check chaos chaos-all chaos-selftest help env install up down reset logs ps check format lint typecheck test test-node test-api contracts contracts-check restart-check smoke fixture-checks modes e2e dashboard-e2e kill-check crash-check eval-failures stuck-runs dlq dlq-replay sigterm-check scan-canary doctor health clean
+.PHONY: demo api-docs link-check hardening-check bench bench-setup bench-analyze test-analyze bench-quick bench-workload bench-workload-check chaos chaos-all chaos-selftest help env install up down reset logs ps check format lint typecheck test test-node test-api contracts contracts-check restart-check smoke fixture-checks modes e2e dashboard-e2e kill-check crash-check eval-failures stuck-runs dlq dlq-replay sigterm-check scan-canary doctor health clean
 
 help: ## List the available commands
 	@awk 'BEGIN {FS = ":.*## "} /^[a-z-]+:.*## / {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -155,6 +155,16 @@ demo: env ## PRD-13 FR-2: the reviewer path. Workers on all three engines, then 
 	fi; \
 	TESTGRID_WORKER_ENGINES=chromium,firefox,webkit $(MAKE) --no-print-directory up PROFILE=$$profile
 	$(KEEP_AWAKE) node scripts/demo.ts $(if $(ONLY),--only $(ONLY))
+
+REDOCLY := redocly/cli@sha256:8c134ba0428d68b3573b9b7d2637902718988f700b62e5f4638cef5049bdf196
+
+api-docs: ## PRD-13 FR-5: render api/openapi.yaml to docs/api/index.html (Redoc, pinned image, no network)
+	docker run --rm --network none --user "$$(id -u):$$(id -g)" -e HOME=/tmp \
+	  -v "$(CURDIR)/api/openapi.yaml:/spec/openapi.yaml:ro" -v "$(CURDIR)/docs/api:/out" \
+	  $(REDOCLY) build-docs /spec/openapi.yaml -o /out/index.html
+
+link-check: ## PRD-13 AC-2: every local link in the reviewer docs resolves (lychee, offline); ONLINE=1 adds external links
+	@bash scripts/link-check.sh $(if $(ONLINE),--online)
 
 eval-failures: ## Failure classifier vs labelled scenarios; needs a clean stack (make reset, then make up). PRD-07 FR-8
 	node scripts/eval-failures.ts $(EVAL_ARGS)

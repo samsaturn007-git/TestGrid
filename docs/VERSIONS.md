@@ -158,6 +158,18 @@ Images for tools run from Docker are pinned by digest as well as tag (`tag@sha25
 | Micrometer Prometheus registry | Boot 4.1.2 BOM (`micrometer-registry-prometheus`) | `/actuator/prometheus` on the management port |
 | k6 | **2.4.0** `grafana/k6@sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276` | T5 load baseline, run from Docker (not installed locally) |
 
+### 1.9 PRD-13 release and documentation tools (checked 2026-12-11)
+
+All three run from Docker images pinned by digest, so nothing is installed locally and none of them enters the pnpm workspace or the Maven build. Versions are the newest non-prerelease GitHub release that day; digests were read with `docker buildx imagetools inspect`.
+
+| Tool | Version and image | Used for |
+|---|---|---|
+| lychee | **0.24.2** (2026-05-01) `lycheeverse/lychee@sha256:e2d19e57cf6ab037026f20b8e449a1f30d9d7f81eef4194763aab2eab20bd28d` | `scripts/link-check.sh` (AC-2), offline by default |
+| Syft | **1.57.2** (2026-11-16) `anchore/syft@sha256:e97e20b6e6d1699c60296b66ab337941724f9bd06ac279d893eda89601fc4b2a` | `scripts/release-assets.sh`: SPDX SBOMs of the source tree and the four default images (FR-8) |
+| Redocly CLI | **2.90.0** (2026-12-10) `redocly/cli@sha256:8c134ba0428d68b3573b9b7d2637902718988f700b62e5f4638cef5049bdf196` | `docs/api/index.html` from `api/openapi.yaml` (`build-docs`, run with no network) |
+
+Pillow 13.0.0 (already pinned in `bench/requirements.txt` as a matplotlib dependency) assembles the README GIF (`bench/make-gif.py`).
+
 ## 2. Development machine (measured 2026-11-19)
 
 | Item | Value | How measured |
