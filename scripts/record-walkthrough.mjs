@@ -101,7 +101,9 @@ await go(
 await wait(5000);
 await page.getByRole('button', { name: 'New run' }).click();
 const dialog = page.getByRole('dialog', { name: 'New run' });
-await dialog.getByLabel('Suite').selectOption('checkout-smoke');
+// catalog-regression, so the live run doesn't add to checkout-smoke's case history, which the
+// compare and failure-group pages below read.
+await dialog.getByLabel('Suite').selectOption('catalog-regression');
 for (const engine of ['chromium', 'firefox', 'webkit']) {
   await dialog.getByRole('checkbox', { name: engine, exact: true }).check();
 }
@@ -166,18 +168,28 @@ const groupId = (await api(`/runs/${defect.id}/results`)).targets
   .flatMap((t) => t.attempts[0]?.caseResults ?? [])
   .find((c) => c.caseKey === 'cart-total')?.fingerprintId;
 if (groupId) {
+  const group = await api(`/failure-groups/${groupId}`);
   await go(
     `${WEB}/failures/${groupId}`,
     'Failures are fingerprinted and grouped. Ordered rules give a category, a confidence and the evidence; a person can override it.',
   );
-  await wait(8000);
+  await wait(5000);
+  await caption(
+    `This group: ${group.category} by rule ${group.ruleId}, confidence ${group.confidence}, from ${group.occurrenceCount} occurrences.`,
+  );
+  await wait(5000);
 }
 await page.goto(`${WEB}/runs/${defect.id}`);
 await page.getByRole('link', { name: /Compare with last green/ }).click();
 await page.getByRole('table').first().waitFor();
 await wait(1000);
+// The caption says what the comparison actually returned; the label depends on case history.
+const cmp = await api(`/runs/compare?base=last-green&head=${defect.id}`);
+const cart = cmp.rows.filter((r) => r.caseKey === 'cart-total');
+const cats = [...new Set(cart.map((r) => r.category))].join(', ');
+const still = cmp.counts.find((c) => c.category === 'STILL_PASSING')?.count ?? 0;
 await caption(
-  'Compare with the last green run: cart-total is a NEW_FAILURE on every engine; everything else still passes.',
+  `Compare with the last green run: cart-total passed there and fails here on ${cart.length} engines (${cats}); ${still} case results still pass.`,
 );
 await wait(8000);
 
@@ -247,10 +259,16 @@ await wait(8000);
 if (flag === '--github') {
   await go(
     RED_GATE,
-    'On GitHub, a red gate writes a summary table and vetoes the deploy job.',
+    'On GitHub, a red gate fails the check and the deploy job is skipped: the veto.',
     3000,
   );
-  await wait(9000);
+  await wait(5000);
+  await scroll(650);
+  await wait(1200);
+  await caption(
+    'The gate writes a summary table: outcome, the rules that failed, and the failed cases.',
+  );
+  await wait(6000);
 }
 
 // 3:05 Benchmarks, including where it didn't help.

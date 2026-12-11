@@ -205,16 +205,22 @@ async function scenarioDefect(engines: string[], greenRunId?: string): Promise<O
   } else {
     checks.push(check(false, `${DEFECT_CASE} has no failure group`));
   }
-  const base = greenRunId ? `&base=${greenRunId}` : '';
+  const base = `&base=${greenRunId ?? 'last-green'}`;
   const compare = await api<Schemas['RunComparisonView']>(`/runs/compare?head=${id}${base}`);
-  const rows = compare.rows.filter((r) => r.caseKey === DEFECT_CASE);
+  const all = compare.rows.filter((r) => r.caseKey === DEFECT_CASE);
+  // Without scenario 1 (--only defect), the last green run may not have run every engine; an
+  // engine missing there is NOT_COMPARABLE, which is reported, not failed.
+  const rows = all.filter((r) => r.baseStatus != null);
   checks.push(
     check(
-      rows.length === engines.length &&
-        rows.every((r) => r.baseStatus === 'PASSED' && r.headStatus === 'FAILED'),
+      rows.length > 0 && rows.every((r) => r.baseStatus === 'PASSED' && r.headStatus === 'FAILED'),
       `compare with last green: ${DEFECT_CASE} passed in base, failed in head, on ${rows.length} engines`,
     ),
   );
+  const missing = all.filter((r) => r.baseStatus == null).map((r) => r.engine);
+  if (missing.length) {
+    checks.push(check(false, `the last green run did not run ${missing.join(', ')}`, false));
+  }
   const categories = [...new Set(rows.map((r) => r.category))].join(', ');
   checks.push(
     check(
