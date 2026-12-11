@@ -1,7 +1,7 @@
 # Evidence — PRD-13
 
 **PRD:** `prds/PRD-13-portfolio-and-release.md`
-**Branch / commits:** `prd-13/release`, cut from `prd-12/security-obs` at `29722b0`, which includes PR #17's three PRD-12 CI fixes, still open. Commits: `a578401` (T2), `506fa84` (T5), `34636e0` (T2, T4), `c571160` (T6), `2791cf6` (T1), `b0ec31c` (T3), `dd68360` (fix), `f24f647` (T3, T7), `22129c9` (T1), `b3ebb92` (tracker), and the media and evidence commits after them.
+**Branch / commits:** `prd-13/release`, cut from `prd-12/security-obs` at `29722b0`, which includes PR #17's three PRD-12 CI fixes, still open. Commits: `a578401` (T2), `506fa84` (T5), `34636e0` (T2, T4), `c571160` (T6), `2791cf6` (T1), `b0ec31c` (T3), `dd68360` (fix), `f24f647` (T3, T7), `22129c9` (T1), `b3ebb92` (tracker), `9627a12` and `e9734dc` (fixes), `c88c1b8` (media), `c9143e7` (evidence), `2d6f9a2` (link check).
 **Reviewer:** the developer (repository owner). Not yet reviewed.
 **Date:** 2026-12-11 (UTC)
 **Outcome:** pending. Every task is implemented except the `v1.0.0` tag and GitHub Release (T7), which publish and so wait for the developer's go-ahead; the assets for them are built and checksummed. AC-1, AC-2 (local links), AC-3 and AC-4 are checked below. Still open: the developer's own timed 10-minute dry run, and the online link check once the release exists.
@@ -15,8 +15,8 @@
 
 | Criterion | Pass? | Test ID(s) | Proof (file, test and observable behaviour) |
 |---|---|---|---|
-| AC-1 | Yes, on a clean clone on the reference machine. The developer's own timed dry run is still to do. | REL-001 | **Clean clone, fresh Compose project:** `git clone` of `22129c9` into a new folder; no `.env`, no `node_modules`, `COMPOSE_PROJECT_NAME=testgrid-release` with 0 volumes, then `make demo PROFILE=obs`. **4 of 4 scenarios matched, every check ✓, exit 0, 151 s of scenarios, 175 s wall clock.** On this fresh history every history-dependent label came out as designed: the failure group `PRODUCT_SUSPECTED` by R5 (0.74), compare `NEW_FAILURE` on 3 engines, case health `FLAKY` (`PPKKK`) with a quarantine suggestion. The worker kill: attempt 1 `ABANDONED`/`LEASE_EXPIRED` (kept), attempt 2 claimed 31 s after `SIGKILL`, run `PASSED`. The worker still served `chromium,firefox,webkit` afterwards. Log: [`raw/prd-13/clean-clone-demo.txt`](raw/prd-13/clean-clone-demo.txt). Docker's image cache was warm; CI builds the stack from scratch (`make up`, amd64) in 2 min 03 s (run [48620167818](https://github.com/samsaturn007-git/TestGrid/actions/runs/48620167818), step "make up"). So a cold reviewer needs about 2 min for images plus about 3 min for the demo, plus download time. |
-| AC-2 | Yes for every local link. Online links are checked separately (below). | — | **Links:** `make link-check` (lychee 0.24.2, offline, read-only container, `--include-fragments`) over README, SECURITY, CONTRIBUTING and every Markdown file under `docs/` except the chaos iteration logs: **0 errors** (output below). **Media secrets:** every screenshot, the GIF frames and four walkthrough frames were viewed by eye. They show run ids, worker names, timings and fake shop data, and no token, password or key. The dashboard never renders the UI token (it sits in a `<meta>` tag), and every value in `.env` is a fake local one. gitleaks found nothing in the new docs, media or scripts; its 7 findings are in pre-existing files that CI's history scan covers with `.gitleaksignore`. |
+| AC-1 | Yes, on a clean clone on the reference machine. The developer's own timed dry run is still to do. | REL-001 | **Clean clone, fresh Compose project:** `git clone` of `2d6f9a2` into a new folder; no `.env`, no `node_modules`, `COMPOSE_PROJECT_NAME=testgrid-release` with 0 volumes, then `make demo PROFILE=obs`. **4 of 4 scenarios matched, every check ✓, exit 0, 151 s of scenarios, 176 s wall clock.** On this fresh history every history-dependent label came out as designed: the failure group `PRODUCT_SUSPECTED` by R5 (0.74), compare `NEW_FAILURE` on 3 engines, case health `FLAKY` (`PPKKK`) with a quarantine suggestion. The worker kill: attempt 1 `ABANDONED`/`LEASE_EXPIRED` (kept), attempt 2 claimed 31 s after `SIGKILL`, run `PASSED`. The worker still served `chromium,firefox,webkit` afterwards. Log: [`raw/prd-13/clean-clone-demo.txt`](raw/prd-13/clean-clone-demo.txt). Docker's image cache was warm; CI builds the stack from scratch (`make up`, amd64) in 2 min 03 s (run [48620167818](https://github.com/samsaturn007-git/TestGrid/actions/runs/48620167818), step "make up"). So a cold reviewer needs about 2 min for images plus about 3 min for the demo, plus download time. |
+| AC-2 | Yes | — | **Links:** `make link-check` (lychee 0.24.2, offline, read-only container, `--include-fragments`) over README, SECURITY, CONTRIBUTING and every Markdown file under `docs/` except the chaos iteration logs: **275 OK, 0 errors**. `ONLINE=1` adds external links: 397 OK, 1 error, which is the `v1.0.0` release page that exists once the release is published (output below). **Media secrets:** every screenshot, the GIF frames and four walkthrough frames were viewed by eye. They show run ids, worker names, timings and fake shop data, and no token, password or key. The dashboard never renders the UI token (it sits in a `<meta>` tag), and every value in `.env` is a fake local one. gitleaks found nothing in the new docs, media or scripts; its 7 findings are in pre-existing files that CI's history scan covers with `.gitleaksignore`. |
 | AC-3 | Yes | — | [`FEATURE_MATRIX.md`](../FEATURE_MATRIX.md) was written row by row against each PRD's evidence. **BrowserStack** is "Partial": credentials, tunnel and budget guard were seen live, but no test reached a remote browser (PRD-09 AC-3), and the README, matrix, one-pager, resume and release notes all say so. **WebKit ≠ Safari.** **Single node and single project** (`CallerScope`). **Exactly-once external execution** is listed as not guaranteed (RUNBOOK §1). **Image signing:** not built. **AI and visual regression:** not built (PRD-14, PRD-15). Accessibility claims were checked against the code, and two drafts were corrected: announcements are not throttled, and only one keyboard path is tested end to end ([`ACCESSIBILITY.md`](../ACCESSIBILITY.md)). |
 | AC-4 | Yes | — | Every number in [`README.md`](../../README.md), [`interview/RESUME.md`](../interview/RESUME.md), [`release/v1.0.0.md`](../release/v1.0.0.md) and the one-pager comes from a committed file, mapped in [`EVIDENCE_INDEX.md`](../EVIDENCE_INDEX.md) "Headline numbers": the chaos scoreboard (100/100, recovery medians), `failure-eval.md` (104 and 107 of 108), `RESULTS.md` (120.0 → 41.0 s, −41.5 %, −3 to −8 %, +48 to +279 %, 675 outcomes, 130 executions) and `LOAD_BASELINE.md` (6.5 ms, 2.2 ms, 3,001 requests). Each resume bullet names its source under it. One README miscount (3 first-sight misses instead of 4) was found and fixed before commit. |
 
@@ -26,7 +26,7 @@
 |---|---|---|
 | T1 | `2791cf6`, `22129c9` | Reviewer-first README: value line, GIF, what it demonstrates, quick start, a Mermaid architecture diagram, an ADR summary, the correctness proof, benchmarks with negative results, test health, security model, limitations, screenshots. Only the CI badge: there is no LICENSE file, so no licence badge. The planning README moved to `docs/PROJECT_KIT.md`. |
 | T2 | `a578401`, `dd68360`, `34636e0` | `make demo` (`scripts/demo.ts`): four scenarios, hard checks vs reported-only labels, URLs, and `caffeinate` on macOS. `docs/EVIDENCE_INDEX.md`. |
-| T3 | `b0ec31c`, `f24f647`, media commit | `scripts/media-shots.mjs` (15 stills plus GIF frames), `bench/make-gif.py`, `scripts/record-walkthrough.mjs`: a silent, captioned walkthrough of about 3 minutes, attached to the release, not committed. |
+| T3 | `b0ec31c`, `f24f647`, media commit | `scripts/media-shots.mjs` (15 stills plus GIF frames), `bench/make-gif.py`, `scripts/record-walkthrough.mjs`: a silent, captioned walkthrough (3:13) attached to the release, not committed. `scripts/release-assets.sh` writes the SBOMs and `SHA256SUMS`. |
 | T4 | `34636e0` | The raw data was already committed by PRD-07, PRD-10, PRD-11 and PRD-12. T4 links every CSV, scoreboard, plot, JSON and CI run from the index. |
 | T5 | `506fa84` | `docs/api/index.html` (Redoc, self-contained, no external scripts; `make api-docs`), `docs/OPERATIONS.md` §5 troubleshooting, `docs/ACCESSIBILITY.md`. |
 | T6 | `c571160` | `docs/FEATURE_MATRIX.md`, `docs/interview/ONE_PAGER.md`, `QA.md` (all 16 questions, each linked to code and evidence), `RESUME.md` (4 + 1 bullets with sources). |
@@ -44,7 +44,7 @@
 ## Actual executed commands and outputs
 
 ```text
-$ git clone <this repo> testgrid-release && cd testgrid-release        # commit 22129c9, no .env, no node_modules
+$ git clone <this repo> testgrid-release && cd testgrid-release        # commit 2d6f9a2, no .env, no node_modules
 $ COMPOSE_PROJECT_NAME=testgrid-release make demo PROFILE=obs
 …
 all services healthy in 24s
@@ -58,7 +58,7 @@ PASS  flaky            (seeds 9, 12, 15 each FLAKY after 1 retry; case health FL
                         quarantine suggested on chromium)
 PASS  worker kill      (attempt 1 ABANDONED/LEASE_EXPIRED, kept; attempt 2 PASSED; run PASSED)
 4 of 4 scenarios matched in 151 s
-# exit 0, wall clock 175 s
+# exit 0, wall clock 176 s
 $ docker compose exec -T worker printenv TESTGRID_WORKER_ENGINES   (after the kill)
 chromium,firefox,webkit
 
@@ -67,9 +67,24 @@ $ make demo        # on the developer's long-lived dev database, before and afte
   ! failure group AUTOMATION_FLAKE by R4 (confidence 0.4); PRODUCT_SUSPECTED on a fresh history
   ! compare category FLAKY_IN_HEAD; NEW_FAILURE on a fresh history
 
-$ make link-check
-🔍 397 Total 🔗 226 Unique ✅ 245 OK 🚫 5 Errors 👻 147 Excluded     (first run: the 5 were files not yet written)
-(final run: see "Link check, final" below)
+$ make link-check                         # offline, the gate
+🔍 425 Total 🔗 241 Unique ✅ 275 OK 🚫 0 Errors 👻 150 Excluded
+$ make link-check ONLINE=1                # external links too
+🔍 425 Total 🔗 241 Unique ✅ 397 OK 🚫 1 Error 👻 27 Excluded
+[404] https://github.com/samsaturn007-git/TestGrid/releases/tag/v1.0.0   (exists once the release is published)
+  (the first online run also failed 16 #artboard anchors on the private claude.ai design canvas, which
+   renders client-side behind sign-in; link-check.sh now skips that URL and says why)
+
+$ bash scripts/release-assets.sh v1.0.0   # Syft 1.57.2, no network, read-only, no Docker socket
+testgrid-v1.0.0-source.spdx.json      911 packages   1.8 MB
+testgrid-v1.0.0-api.spdx.json         251 packages   4.5 MB   (testgrid/api:dev sha256:5db8f7b8…)
+testgrid-v1.0.0-worker.spdx.json      553 packages    16 MB   (testgrid/worker:dev sha256:d889cb41…)
+testgrid-v1.0.0-web.spdx.json          72 packages   1.0 MB   (testgrid/web:dev sha256:211b6fc9…)
+testgrid-v1.0.0-demo-shop.spdx.json   159 packages   3.5 MB   (testgrid/demo-shop:dev sha256:74405141…)
+testgrid-walkthrough.webm                             17 MB   (3:13, 1280×720, silent with captions)
+$ shasum -a 256 -c SHA256SUMS             6 × OK
+  (images built from the clean clone; the image sources have not changed since. Re-run the script
+   on the tagged commit before uploading, so the source SBOM is the tag's tree.)
 
 $ pnpm format:check                       All matched files use Prettier code style!
 $ pnpm exec eslint scripts && pnpm exec tsc -p scripts/tsconfig.json     clean, exit 0
@@ -98,7 +113,7 @@ $ bash scripts/workflow-audit.sh          workflow-audit OK
 - **The `v1.0.0` tag and GitHub Release:** not created. Publishing needs the developer's go-ahead. The assets are built (below).
 - **A separate machine:** not available. REL-001 ran from a clean clone with a fresh Compose project on the reference machine, and CI's compose job is the clean-machine build.
 - **Narration:** the walkthrough is silent with captions; recording a voice-over is up to the developer.
-- **The online link check:** see below. GitHub may rate-limit bursts.
+- **The online link check** passes except for the release page, which can't exist before the release.
 
 ## Screenshots / demo / raw data links
 
