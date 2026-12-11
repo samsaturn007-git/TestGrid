@@ -112,6 +112,8 @@ async function phaseDefect() {
   }
   await page.waitForTimeout(1500);
   await snap(1800);
+  // Focus left on the skip link would draw it over the page header.
+  await page.evaluate('document.activeElement && document.activeElement.blur()');
   await shot('run-detail.png', page, { fullPage: true });
 
   const quality = page.getByRole('region', { name: /Quality/ });

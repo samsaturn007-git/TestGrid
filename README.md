@@ -24,11 +24,10 @@ TestGrid runs a registered Playwright suite on Chromium, Firefox and WebKit, in 
 
 ## Quick start (about 10 minutes, no accounts or credentials)
 
-You need Docker with at least 8 GiB of memory, `git`, `make`, Node 26 and pnpm 12 (versions in [`docs/VERSIONS.md`](docs/VERSIONS.md)).
+You need Docker with at least 8 GiB of memory, `git`, `make` and Node 26 (versions in [`docs/VERSIONS.md`](docs/VERSIONS.md)). `make demo` needs no `pnpm install`; that is only for running the tests (`make install && make test`).
 
 ```bash
 git clone https://github.com/samsaturn007-git/TestGrid.git && cd TestGrid
-make install                  # pnpm install from the lockfile
 make demo PROFILE=obs         # builds and starts the stack, then runs the four scenarios
 ```
 
@@ -39,7 +38,9 @@ make demo PROFILE=obs         # builds and starts the stack, then runs the four 
 3. **flaky:** a late order confirmation makes `checkout-happy-path` pass only on its retry. Case health labels it `FLAKY`, and the quarantine page suggests it;
 4. **worker kill:** `SIGKILL` the worker during a 30 s test. The lease runs out, the reaper abandons attempt 1 and keeps it, and attempt 2 passes on the restarted worker.
 
-It ends with the dashboard, Jaeger and Grafana URLs. Without `PROFILE=obs` it skips tracing and uses about 1.5 GiB less memory. `make down` stops everything. Measured from a clean clone: [`docs/evidence/PRD-13.md`](docs/evidence/PRD-13.md). Troubleshooting: [`docs/OPERATIONS.md` §5](docs/OPERATIONS.md).
+It ends with the dashboard, Jaeger and Grafana URLs. Without `PROFILE=obs` it skips tracing and uses about 1.5 GiB less memory. `make down` stops everything.
+
+**Timing.** From a clean clone, the scenarios took about 2.5 minutes and the whole command 3 minutes with Docker's image cache warm ([log](docs/evidence/raw/prd-13/clean-clone-demo.txt)). A first build also downloads the images, including Playwright's ~4 GiB one; CI builds the whole stack from scratch in about 2 minutes. Details: [`docs/evidence/PRD-13.md`](docs/evidence/PRD-13.md). Troubleshooting: [`docs/OPERATIONS.md` §5](docs/OPERATIONS.md).
 
 ## Architecture
 
@@ -120,6 +121,17 @@ The complete, honest list is in [`docs/FEATURE_MATRIX.md`](docs/FEATURE_MATRIX.m
 - **BrowserStack is partial.** The adapter is mock-tested end to end. Live, the credentials, the tunnel and the budget guard worked, but no test reached a remote browser yet ([PRD-09](docs/evidence/PRD-09.md)).
 - **Single node, single project.** No replication, no multi-tenancy or SSO. Every number comes from one 16 GiB laptop.
 - **Not built:** visual regression (optional PRD-14), AI failure explanations (optional PRD-15), image signing.
+
+## Screenshots and walkthrough
+
+| | | |
+|---|---|---|
+| [Run detail](docs/media/run-detail.png): matrix, quality gate, attempts, timeline | [Failed case](docs/media/failure-drawer.png): error, screenshot, trace | [Compare with last green](docs/media/compare.png) |
+| [Failure group](docs/media/failure-group.png): rule, evidence, override | [Quarantine suggestion](docs/media/quarantines.png) | [Worker kill timeline](docs/media/worker-kill-timeline.png) |
+| [Chaos scoreboard](docs/media/chaos-scoreboard.png) | [Jaeger trace](docs/media/jaeger-trace.png) | [Grafana](docs/media/grafana-dashboard.png) |
+| [Benchmarks](docs/media/benchmarks.png) | [Quality gate](docs/media/quality-gate-panel.png) | [Case history](docs/media/case-history.png) |
+
+A silent, captioned walkthrough of about 3½ minutes, recorded from live runs, is attached to the [v1.0.0 release](https://github.com/samsaturn007-git/TestGrid/releases/tag/v1.0.0). `node scripts/media-shots.mjs` and `node scripts/record-walkthrough.mjs` regenerate the media.
 
 ## Evidence and docs
 
