@@ -1,8 +1,10 @@
-# TestGrid — Codex-ready engineering project kit (v2)
+# TestGrid — how this project was planned and built (the PRD kit)
+
+> This was the README while the project was being built. The reviewer-facing README is now [`../README.md`](../README.md). Paths below are relative to the repository root.
 
 **Mission:** design, build, test and present a reliability-first, observable cross-browser test orchestration platform as a flagship SDE I portfolio project.
 
-- **Status:** PRD-00 done; PRD-01 (monorepo, local environment, demo shop) in progress. Live progress: `python3 tools/progress.py status`.
+- **Status:** live progress: `python3 tools/progress.py status`.
 - **v2 (2026-11-19):** every PRD is deepened with functional requirements, API, data and UI specs, and test-ID-linked acceptance criteria. Four showcase features are folded in: run comparison, flaky quarantine, smart sharding and an observability stack. See `CHANGES_v2.md`.
 - **Scope:** a solo developer, strong in web development and a beginner in DSA, working part-time alongside interview preparation.
 
