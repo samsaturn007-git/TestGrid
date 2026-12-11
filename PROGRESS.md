@@ -19,7 +19,7 @@
 | [PRD-10](prds/PRD-10-chaos-and-recovery.md) | done | 6/6 | 12–20 h | PRD-09 | [docs/evidence/PRD-10.md](docs/evidence/PRD-10.md) |
 | [PRD-11](prds/PRD-11-adaptive-scheduler.md) | done | 7/7 | 16–24 h | PRD-10 | [docs/evidence/PRD-11.md](docs/evidence/PRD-11.md) |
 | [PRD-12](prds/PRD-12-security-and-deploy.md) | done | 6/6 | 16–24 h | PRD-11 | [docs/evidence/PRD-12.md](docs/evidence/PRD-12.md) |
-| [PRD-13](prds/PRD-13-portfolio-and-release.md) | not_started | 0/7 | 8–12 h | PRD-12 | — |
+| [PRD-13](prds/PRD-13-portfolio-and-release.md) | in_progress | 0/7 | 8–12 h | PRD-12 | — |
 | [PRD-14 (optional)](prds/PRD-14-visual-regression-optional.md) | not_started | 0/5 | 8–14 h | PRD-13 | — |
 | [PRD-15 (optional)](prds/PRD-15-ai-assistance-optional.md) | not_started | 0/5 | 6–12 h | PRD-13 | — |
 
@@ -34,7 +34,7 @@
 - **Optional:** PRD-14 to PRD-15.
 
 ## Next action
-Start [PRD-13](prds/PRD-13-portfolio-and-release.md) and open `CODEX_PLAYBOOK.md`.
+Continue [PRD-13](prds/PRD-13-portfolio-and-release.md) (in_progress); complete unfinished checkboxes and add genuine evidence.
 
 ## Progress update commands
 

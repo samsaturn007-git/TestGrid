@@ -1,7 +1,7 @@
 {
   "project": "TestGrid",
   "version": 2,
-  "updated_at": "2026-12-10T17:19:20+00:00",
+  "updated_at": "2026-12-11T08:46:54+00:00",
   "prds": {
     "PRD-00": {
       "title": "Product definition, ADRs and delivery governance",
@@ -556,7 +556,7 @@
     "PRD-13": {
       "title": "Documentation, reproducible release, demos and resume proof",
       "filename": "prds/PRD-13-portfolio-and-release.md",
-      "status": "not_started",
+      "status": "in_progress",
       "deps": [
         "PRD-12"
       ],
