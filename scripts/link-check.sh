@@ -4,7 +4,9 @@
 #   bash scripts/link-check.sh            # local links only, no network: must be clean (the gate)
 #   bash scripts/link-check.sh --online   # also external links; GitHub may answer 429 to bursts
 # Checked: README.md, SECURITY.md, CONTRIBUTING.md and every Markdown file under docs/, except the
-# chaos iteration logs (written by the runner, no links) and the historical PRD files.
+# chaos iteration logs (written by the runner, no links). Not checked: loopback URLs, the
+# problem-type URIs (identifiers, not pages) and the private claude.ai design canvas (sign-in, and
+# its #artboard anchors are drawn client-side).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 LYCHEE=lycheeverse/lychee@sha256:e2d19e57cf6ab037026f20b8e449a1f30d9d7f81eef4194763aab2eab20bd28d
@@ -21,9 +23,10 @@ while IFS= read -r f; do files+=("$f"); done < <(
   find docs -name '*.md' -not -path 'docs/evidence/chaos/*/iterations/*' | sort
 )
 
-docker run --rm "${network[@]}" --read-only --cap-drop ALL --security-opt no-new-privileges \
+docker run --rm ${network[@]+"${network[@]}"} --read-only --cap-drop ALL --security-opt no-new-privileges \
   --user "$(id -u):$(id -g)" -v "$PWD:/input:ro" -w /input "$LYCHEE" \
   --no-progress --include-fragments --root-dir /input \
   --exclude '^https?://(127\.0\.0\.1|localhost)' \
   --exclude '^https://testgrid\.local/' \
+  --exclude '^https://claude\.ai/artifact/' \
   "${mode[@]}" "${files[@]}"
