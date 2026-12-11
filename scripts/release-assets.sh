@@ -15,11 +15,12 @@ IMAGES=(api worker web demo-shop)
 OUT="dist/release/$VERSION"
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
-mkdir -p "$OUT"
+mkdir -p "$OUT" "$WORK/tmp"  # Syft unpacks image layers here (the worker image is ~4 GiB)
 
 syft() {
   docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
-    --user "$(id -u):$(id -g)" --tmpfs /tmp:size=2g -e HOME=/tmp -e SYFT_CHECK_FOR_APP_UPDATE=false \
+    --user "$(id -u):$(id -g)" --tmpfs /tmp:size=64m,mode=1777 -e HOME=/tmp -e TMPDIR=/work/tmp \
+    -e SYFT_CHECK_FOR_APP_UPDATE=false \
     -v "$PWD:/src:ro" -v "$WORK:/work" "$SYFT" "$@"
 }
 
