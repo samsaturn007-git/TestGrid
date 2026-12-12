@@ -1,7 +1,7 @@
 {
   "project": "TestGrid",
   "version": 2,
-  "updated_at": "2026-12-10T17:19:20+00:00",
+  "updated_at": "2026-12-11T09:14:30+00:00",
   "prds": {
     "PRD-00": {
       "title": "Product definition, ADRs and delivery governance",
@@ -556,7 +556,7 @@
     "PRD-13": {
       "title": "Documentation, reproducible release, demos and resume proof",
       "filename": "prds/PRD-13-portfolio-and-release.md",
-      "status": "not_started",
+      "status": "in_progress",
       "deps": [
         "PRD-12"
       ],
@@ -567,27 +567,27 @@
       "tasks": {
         "T1": {
           "label": "Write reviewer-first README and architecture decision summary.",
-          "done": false
+          "done": true
         },
         "T2": {
           "label": "Build `make demo` reviewer path and evidence index.",
-          "done": false
+          "done": true
         },
         "T3": {
           "label": "Create screenshots, GIF and 3–4 minute demo video; redact secrets.",
-          "done": false
+          "done": true
         },
         "T4": {
           "label": "Publish raw performance, chaos and classification evidence with links.",
-          "done": false
+          "done": true
         },
         "T5": {
           "label": "Generate API docs, operations/troubleshooting page and accessibility notes.",
-          "done": false
+          "done": true
         },
         "T6": {
           "label": "Write honest feature matrix, interview one-pager/Q&A and truthful resume bullets.",
-          "done": false
+          "done": true
         },
         "T7": {
           "label": "Run from-clean-clone reviewer acceptance test and tag the release.",

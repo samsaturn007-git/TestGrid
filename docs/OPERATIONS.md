@@ -158,3 +158,26 @@ These are left untraced on purpose (CONFLICT_REGISTER N67):
 A `503` from `/readyz` names the failing dependency (`database`, `broker` or `artifactStore`). The fix is:
 - **database or broker:** bring the dependency back. The API recovers on its own (PRD-10 D7–D9).
 - **artifactStore:** check the `artifacts` volume, its owner (uid 1000) and the free space.
+
+## 5. Troubleshooting (PRD-13 FR-5)
+
+The first stop for "it doesn't work". Each row names the symptom you see, the cause, and the fix. Recovery from dispatch, lease and queue problems is in [`RUNBOOK.md`](RUNBOOK.md); first-time setup problems are in [`SETUP.md`](SETUP.md) §7.
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| `docker info` fails, or `make up` can't reach the engine | The Docker engine isn't running | Start OrbStack or Docker Desktop. On the reference Mac the engine is OrbStack, with an 8 GiB VM. |
+| `make up` times out waiting on `api` | First build: Maven downloads the API's dependencies (1–2 min), or Maven Central is rate-limiting | `make logs`, then `make up` again; the build cache keeps what it already downloaded. |
+| `make up` fails on `worker` with `required variable TESTGRID_WORKER_TOKEN` (or the UI or admin token) | An `.env` from before PRD-04 or PRD-12 | `make env` appends every missing key from `.env.example` with its fake value. |
+| Any `/api/v1` call answers `401 unauthorized` | No bearer token, or a token that isn't in `.env` | Scripts read `TESTGRID_ADMIN_TOKEN` from `.env` (`scripts/lib/api-auth.sh`); the dashboard gets the UI token from nginx. Check that the API was started with the same `.env`. |
+| `GET /readyz` answers `503` with one part `DOWN` | PostgreSQL, RabbitMQ or the artifact store is down | `make ps` shows which. `docker compose … start <service>`; running attempts recover through their leases (RUNBOOK §1). |
+| `make demo` says the workers serve only `chromium` | `make demo` starts the worker with all three engines; a later `make up` set it back to `.env`'s `TESTGRID_WORKER_ENGINES` | Run `make demo` again, or set `TESTGRID_WORKER_ENGINES=chromium,firefox,webkit` in `.env`. |
+| `make demo` reports `!` lines (reported only) | The database already holds history from earlier runs, so case health labels and failure categories differ from a fresh one (contracts §8.3, "Known effect") | Expected on a reused stack. For the exact first-run output: `make reset` (**deletes the local database volume**), then `make demo`. |
+| A run stays `QUEUED` | No worker serves that engine, the global session cap is taken, or a dispatched message is parked | `make stuck-runs`, then RUNBOOK §3. |
+| A target shows "lease expired" but stays `RUNNING` | The worker died; the reaper takes it within lease TTL + reaper interval (about 35 s) | Wait; the attempt becomes `ABANDONED` (`LEASE_EXPIRED`) and the target is retried (RUNBOOK §1). |
+| Firefox targets end `INFRA_ERROR` / `BROWSER_LAUNCH` ("Could not find profile folder") | The worker's `HOME` isn't writable | Use the Compose worker; its `HOME` is a tmpfs owned by `pwuser` (SETUP.md, engine notes). |
+| A drill, the benchmark or `make demo` fails after the laptop slept | The Docker VM froze during a run, so leases expired on wake | On macOS, `make chaos`, `make bench` and `make demo` hold `caffeinate -i`; keep the lid open, and rerun. |
+| Jaeger shows no trace for a run | The stack was started without `PROFILE=obs`, or the trace is older than Jaeger's in-memory store | `make up PROFILE=obs` (or `make demo PROFILE=obs`), then create a new run (§3). |
+| Grafana panels are empty | Prometheus has no data for the window yet; counters start at zero when the API starts | Widen the time range, or run `make demo` to create traffic. |
+| `pnpm` fails with `Cannot find module …/corepack/v1/pnpm/12.21.0/bin/pnpm.cjs` | A broken Corepack cache | Delete `~/.cache/node/corepack/v1/pnpm/12.21.0` and retry. |
+| Maven fails with an unsupported class file version | `java` is not JDK 21 | The Makefile uses Homebrew's `openjdk@21` when it exists; elsewhere set `JAVA_HOME` to a JDK 21. |
+| A port is already in use | Another service on 3000, 8080, 4173, 16686, 9090 or 3001 | Change `WEB_PORT`, `API_PORT`, `DEMO_SHOP_PORT`, `JAEGER_PORT`, `PROMETHEUS_PORT` or `GRAFANA_PORT` in `.env`. |
