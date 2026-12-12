@@ -14,9 +14,13 @@ COPY api/pom.xml ./
 # throttles busy GitHub runners with 429 (PR #16), so the network path tries four times, 30, 60
 # and 90 s apart. Maven verifies checksums when it downloads; a seeded artifact was verified when
 # CI's own Maven downloaded it, and the agent jar is checked against its pinned sha256 below.
+# The seed's origin records (_remote.repositories) and failed-download markers are removed:
+# otherwise Maven calls a seeded artifact "present, but unavailable" when the repository id it
+# recorded differs, and goes back to the network (PR #16).
 RUN --mount=type=bind,from=m2seed,target=/m2seed \
     --mount=type=cache,target=/root/.m2 \
     mkdir -p /root/.m2/repository && cp -a /m2seed/. /root/.m2/repository/ \
+ && find /root/.m2/repository \( -name _remote.repositories -o -name '*.lastUpdated' \) -delete \
  && if mvn -o -B -q dependency:go-offline >/dev/null 2>&1; then echo "dependencies resolved offline (seed or build cache)"; \
     else for i in 1 2 3 4; do \
       mvn -B -q dependency:go-offline && break; \
