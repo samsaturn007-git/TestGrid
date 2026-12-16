@@ -25,7 +25,13 @@ class EnvTokenSeeder implements InitializingBean {
 
   /** The dashboard can do what its pages do, except change the scheduler or manage tokens. */
   static final List<String> UI_SCOPES =
-      List.of("runs:read", "runs:write", "quality:read", "quarantine:write", "policy:write");
+      List.of(
+          "runs:read",
+          "runs:write",
+          "quality:read",
+          "quarantine:write",
+          "policy:write",
+          "baseline:write");
 
   static final List<String> ADMIN_SCOPES = List.of("admin");
 

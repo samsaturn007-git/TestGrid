@@ -35,6 +35,10 @@ public enum ProblemType {
       "quarantine-conflict",
       HttpStatus.CONFLICT,
       "Case already quarantined, or the quarantine cap is reached"),
+  BASELINE_CONFLICT(
+      "baseline-conflict",
+      HttpStatus.CONFLICT,
+      "Comparison already reviewed, or its baseline is no longer the active one"),
   INCOMPARABLE_RUNS(
       "incomparable-runs", HttpStatus.UNPROCESSABLE_CONTENT, "Runs of different suites"),
   ARTIFACT_EXPIRED("artifact-expired", HttpStatus.GONE, "Artifact expired"),

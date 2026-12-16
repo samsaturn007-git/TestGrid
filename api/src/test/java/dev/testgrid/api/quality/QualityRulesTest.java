@@ -161,7 +161,8 @@ class QualityRulesTest {
             "max-failed-cases",
             "max-flaky-rate",
             "duration-regression",
-            "quarantine-honored");
+            "quarantine-honored",
+            "visual-diff");
     assertThat(e.rules()).allMatch(r -> r.outcome() == QualityOutcome.PASS);
     assertThat(rule(e, "required-targets").observed()).isEqualTo(1);
     assertThat(rule(e, "required-targets").threshold()).isEqualTo(1);
@@ -636,5 +637,100 @@ class QualityRulesTest {
       }
     }
     assertThat(passes).as("the generator must reach PASS sometimes").isGreaterThan(100);
+  }
+
+  // ---- visual-diff (PRD-14 FR-5) -------------------------------------------------------------
+
+  private static QualityPolicy withVisual(Boolean blocking) {
+    QualityPolicy p = policy();
+    return new QualityPolicy(
+        p.requiredTargets(),
+        p.failOnCriticalCase(),
+        p.maxFailedCases(),
+        p.failOnInfraError(),
+        p.maxFlakyRate(),
+        p.durationRegression(),
+        p.quarantine(),
+        blocking == null ? null : new QualityPolicy.VisualDiffSettings(blocking));
+  }
+
+  private static RunFacts greenWithVisual(String... outcomes) {
+    RunFacts green = chromium(TargetStatus.PASSED, checkout(Engine.CHROMIUM));
+    List<QualityRules.VisualFact> visual = new ArrayList<>();
+    for (int i = 0; i < outcomes.length; i++) {
+      boolean compared = !outcomes[i].equals("NO_BASELINE");
+      visual.add(
+          new QualityRules.VisualFact(
+              UUID.fromString("00000000-0000-4000-8000-00000000010" + i),
+              Engine.CHROMIUM,
+              "browse-catalog",
+              "shot-" + i,
+              "1280x720",
+              outcomes[i],
+              compared ? (outcomes[i].equals("MATCH") ? 0 : 4800) : null,
+              921_600));
+    }
+    return new RunFacts(
+        green.runStatus(), green.targets(), green.cases(), green.duration(), visual);
+  }
+
+  @Test
+  void vis004AVisualDiffIsReportedButDoesNotBlockByDefault() {
+    for (QualityPolicy policy : List.of(policy(), withVisual(null), withVisual(false))) {
+      Evaluation e = QualityRules.evaluate(policy, greenWithVisual("MATCH", "DIFF"), List.of());
+      RuleResult visual = rule(e, "visual-diff");
+      assertThat(visual.outcome()).isEqualTo(QualityOutcome.FAIL);
+      assertThat(visual.blocking()).isFalse();
+      assertThat(visual.observed()).isEqualTo(1);
+      assertThat(visual.evidence())
+          .singleElement()
+          .satisfies(ev -> {
+            assertThat(ev.status()).isEqualTo("DIFF");
+            assertThat(ev.counted()).isTrue();
+            assertThat(ev.detail()).contains("4800 of 921600 pixels differ");
+          });
+      assertThat(e.outcome()).isEqualTo(QualityOutcome.PASS);
+    }
+  }
+
+  @Test
+  void vis004ABlockingPolicyFailsTheGateOnADiffOrAVersionMismatch() {
+    assertThat(
+            QualityRules.evaluate(withVisual(true), greenWithVisual("DIFF"), List.of()).outcome())
+        .isEqualTo(QualityOutcome.FAIL);
+    assertThat(
+            QualityRules.evaluate(withVisual(true), greenWithVisual("VERSION_MISMATCH"), List.of())
+                .outcome())
+        .isEqualTo(QualityOutcome.FAIL);
+  }
+
+  @Test
+  void vis004MatchesAndNewSnapshotsPassEvenWhenBlocking() {
+    Evaluation e =
+        QualityRules.evaluate(
+            withVisual(true), greenWithVisual("MATCH", "NO_BASELINE", "MATCH"), List.of());
+    RuleResult visual = rule(e, "visual-diff");
+    assertThat(visual.outcome()).isEqualTo(QualityOutcome.PASS);
+    assertThat(visual.observed()).isEqualTo(0);
+    assertThat(visual.evidence())
+        .singleElement()
+        .satisfies(ev -> {
+          assertThat(ev.status()).isEqualTo("NO_BASELINE");
+          assertThat(ev.counted()).isFalse();
+        });
+    assertThat(e.outcome()).isEqualTo(QualityOutcome.PASS);
+  }
+
+  @Test
+  void vis004ARunWithoutSnapshotsMeasuresNothing() {
+    RuleResult visual =
+        rule(
+            QualityRules.evaluate(
+                withVisual(true),
+                chromium(TargetStatus.PASSED, checkout(Engine.CHROMIUM)),
+                List.of()),
+            "visual-diff");
+    assertThat(visual.outcome()).isEqualTo(QualityOutcome.PASS);
+    assertThat(visual.observed()).isNull();
   }
 }

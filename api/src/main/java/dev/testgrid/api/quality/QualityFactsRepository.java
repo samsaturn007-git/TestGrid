@@ -7,6 +7,7 @@ import dev.testgrid.api.domain.Executor;
 import dev.testgrid.api.domain.TargetStatus;
 import dev.testgrid.api.quality.QualityRules.CaseFact;
 import dev.testgrid.api.quality.QualityRules.TargetFact;
+import dev.testgrid.api.quality.QualityRules.VisualFact;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -79,6 +80,35 @@ public class QualityFactsRepository {
                 rs.getString("case_key"),
                 CaseStatus.valueOf(rs.getString("status")),
                 rs.getBoolean("critical")))
+        .list();
+  }
+
+  /**
+   * PRD-14 FR-5: the screenshot comparisons of each target's newest attempt that has any, so a
+   * retried target is judged by its last capture, like its case results.
+   */
+  public List<VisualFact> visual(UUID runId) {
+    return jdbc.sql(
+            """
+            SELECT c.id, c.engine, c.case_key, c.snapshot_name, c.viewport, c.outcome,
+                   c.diff_pixels, c.width::bigint * c.height AS total
+            FROM visual_comparisons c
+            WHERE c.run_id = :run AND c.attempt_id IN (
+              SELECT DISTINCT ON (target_id) attempt_id FROM visual_comparisons
+              WHERE run_id = :run ORDER BY target_id, created_at DESC)
+            ORDER BY c.engine, c.case_key, c.snapshot_name
+            """)
+        .param("run", runId)
+        .query((rs, i) ->
+            new VisualFact(
+                rs.getObject("id", UUID.class),
+                Engine.fromWireName(rs.getString("engine")),
+                rs.getString("case_key"),
+                rs.getString("snapshot_name"),
+                rs.getString("viewport"),
+                rs.getString("outcome"),
+                rs.getObject("diff_pixels", Integer.class),
+                rs.getLong("total")))
         .list();
   }
 }

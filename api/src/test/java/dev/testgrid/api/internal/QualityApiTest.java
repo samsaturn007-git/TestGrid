@@ -198,7 +198,8 @@ class QualityApiTest extends WorkerApiTestBase {
             "max-failed-cases",
             "max-flaky-rate",
             "duration-regression",
-            "quarantine-honored");
+            "quarantine-honored",
+            "visual-diff");
     String again = quality(runId);
     assertThat((String) JsonPath.read(again, "$.evaluationId"))
         .isEqualTo(JsonPath.read(body, "$.evaluationId"));

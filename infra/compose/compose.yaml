@@ -213,6 +213,8 @@ services:
     environment:
       # Safe default: fixtures are off unless .env says exactly "enabled".
       DEMO_SHOP_FIXTURES: ${DEMO_SHOP_FIXTURES:-disabled}
+      # PRD-14 VIS-001 drill only: `regression` restyles the action buttons, like a bad deploy.
+      DEMO_SHOP_STYLE: ${DEMO_SHOP_STYLE:-baseline}
     ports:
       # Loopback only, for the host-side `make smoke`, `make fixture-checks` and `make modes`
       # (CONFLICT_REGISTER N9). The worker reaches the shop over `internal`, not this port.

@@ -10,6 +10,8 @@ const Env = z.object({
   DEMO_SHOP_CLIENT_DIR: z.string().optional(),
   DEMO_SHOP_FLAKE_DELAY_MS: z.coerce.number().int().min(0).max(60_000).default(8_000),
   DEMO_SHOP_ORDER_HANG_MS: z.coerce.number().int().min(0).max(600_000).default(120_000),
+  // PRD-14 VIS-001: a deliberate restyle for the visual regression drill. Exact values only.
+  DEMO_SHOP_STYLE: z.enum(['baseline', 'regression']).default('baseline'),
 });
 
 export interface ServerConfig {
@@ -28,6 +30,7 @@ export function loadConfig(env: NodeJS.ProcessEnv, defaultClientDir: string): Se
       clientDir: path.resolve(parsed.DEMO_SHOP_CLIENT_DIR ?? defaultClientDir),
       flakeDelayMs: parsed.DEMO_SHOP_FLAKE_DELAY_MS,
       orderHangMs: parsed.DEMO_SHOP_ORDER_HANG_MS,
+      style: parsed.DEMO_SHOP_STYLE,
     },
   };
 }

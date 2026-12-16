@@ -6,7 +6,7 @@ import { ApiError } from './api-client.ts';
 import type { ArtifactKind, WorkerApiClient } from './api-client.ts';
 import type { Completion } from './attempt.ts';
 import { redactLog } from './redact.ts';
-import type { CaseEvidence } from './report.ts';
+import type { CaseEvidence, SnapshotCapture } from './report.ts';
 import { scanZipForSecrets } from './zip-scan.ts';
 
 // PRD-06 FR-1: after the results are known and before `complete`, upload what explains a
@@ -26,6 +26,8 @@ export interface EvidenceBundle {
   /** The attempt's Playwright output directory; every file must resolve inside it. */
   outputDir: string;
   cases: readonly CaseEvidence[];
+  /** PRD-14: screenshots to compare, uploaded for every attempt with results (snapshots.ts). */
+  snapshots?: readonly SnapshotCapture[];
   logTail: string;
 }
 

@@ -25,6 +25,8 @@ public final class ApiAccessPolicy {
       Pattern.compile("/api/v1/projects/[^/]+/quality-policy");
   private static final Pattern OVERRIDE_PUT =
       Pattern.compile("/api/v1/failure-groups/[^/]+/override");
+  private static final Pattern VISUAL_REVIEW =
+      Pattern.compile("/api/v1/visual/comparisons/[^/]+/(approve|reject)");
   private static final Pattern TOKENS = Pattern.compile("/api/v1/tokens(/[^/]+)?");
 
   private ApiAccessPolicy() {}
@@ -51,6 +53,10 @@ public final class ApiAccessPolicy {
         }
         if (QUARANTINE_CREATE.matcher(path).matches()) {
           return Optional.of(ApiScope.QUARANTINE_WRITE);
+        }
+        // PRD-14 FR-4: a decision on a screenshot changes what every later run is compared with.
+        if (VISUAL_REVIEW.matcher(path).matches()) {
+          return Optional.of(ApiScope.BASELINE_WRITE);
         }
       }
       case "PUT" -> {

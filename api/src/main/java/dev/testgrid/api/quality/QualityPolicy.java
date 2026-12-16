@@ -1,5 +1,6 @@
 package dev.testgrid.api.quality;
 
+import dev.testgrid.api.common.ApiNullable;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
@@ -29,7 +30,55 @@ public record QualityPolicy(
     @NotNull Boolean failOnInfraError,
     @NotNull @DecimalMin("0") @DecimalMax("1") Double maxFlakyRate,
     @NotNull @Valid DurationRegression durationRegression,
-    @NotNull @Valid QuarantineSettings quarantine) {
+    @NotNull @Valid QuarantineSettings quarantine,
+    @ApiNullable @Valid VisualDiffSettings visualDiff) {
+
+  /**
+   * PRD-14 FR-5, contracts §12: optional on a write, where it defaults to non-blocking, and absent
+   * from versions stored before PRD-14, which read the same way.
+   */
+  @Schema(name = "QualityPolicyVisualDiff")
+  public record VisualDiffSettings(@NotNull Boolean blocking) {}
+
+  public static final VisualDiffSettings VISUAL_DIFF_DEFAULT = new VisualDiffSettings(false);
+
+  /** PRD-08 shape, before PRD-14 added {@code visualDiff}. */
+  public QualityPolicy(
+      List<String> requiredTargets,
+      Boolean failOnCriticalCase,
+      Integer maxFailedCases,
+      Boolean failOnInfraError,
+      Double maxFlakyRate,
+      DurationRegression durationRegression,
+      QuarantineSettings quarantine) {
+    this(
+        requiredTargets,
+        failOnCriticalCase,
+        maxFailedCases,
+        failOnInfraError,
+        maxFlakyRate,
+        durationRegression,
+        quarantine,
+        null);
+  }
+
+  /** The visual-diff settings in force: the stored ones, or the non-blocking default. */
+  public VisualDiffSettings visualDiffOrDefault() {
+    return visualDiff == null ? VISUAL_DIFF_DEFAULT : visualDiff;
+  }
+
+  /** What a new version stores: every field present, so it reads the same later. */
+  public QualityPolicy withDefaults() {
+    return new QualityPolicy(
+        requiredTargets,
+        failOnCriticalCase,
+        maxFailedCases,
+        failOnInfraError,
+        maxFlakyRate,
+        durationRegression,
+        quarantine,
+        visualDiffOrDefault());
+  }
 
   /** Contracts §8 thresholds, set per policy: slower than base × maxRatio and base + minDeltaMs. */
   @Schema(name = "QualityPolicyDurationRegression")

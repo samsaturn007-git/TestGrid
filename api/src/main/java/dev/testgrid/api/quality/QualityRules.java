@@ -33,6 +33,7 @@ public final class QualityRules {
   public static final String MAX_FLAKY_RATE = "max-flaky-rate";
   public static final String DURATION_REGRESSION = "duration-regression";
   public static final String QUARANTINE_HONORED = "quarantine-honored";
+  public static final String VISUAL_DIFF = "visual-diff";
 
   /** Reported instead of FAILED / TIMED_OUT for a failure that an active quarantine excuses. */
   public static final String QUARANTINED_FAIL = "QUARANTINED_FAIL";
@@ -94,11 +95,38 @@ public final class QualityRules {
     }
   }
 
+  /** PRD-14: one screenshot comparison of the run (a target's newest attempt with any). */
+  public record VisualFact(
+      UUID comparisonId,
+      Engine engine,
+      String caseKey,
+      String snapshotName,
+      String viewport,
+      String outcome,
+      Integer diffPixels,
+      long totalPixels) {
+
+    boolean counted() {
+      return outcome.equals("DIFF") || outcome.equals("VERSION_MISMATCH");
+    }
+  }
+
   public record RunFacts(
       RunStatus runStatus,
       List<TargetFact> targets,
       List<CaseFact> cases,
-      DurationFacts duration) {}
+      DurationFacts duration,
+      List<VisualFact> visual) {
+
+    /** A run with no screenshot comparisons, as before PRD-14. */
+    public RunFacts(
+        RunStatus runStatus,
+        List<TargetFact> targets,
+        List<CaseFact> cases,
+        DurationFacts duration) {
+      this(runStatus, targets, cases, duration, List.of());
+    }
+  }
 
   /**
    * One fact behind a rule. {@code target} is the target key, or the policy's {@code
@@ -146,7 +174,8 @@ public final class QualityRules {
             maxFailedCases(policy, facts, quarantines),
             maxFlakyRate(policy, facts, quarantines),
             durationRegression(policy, facts, quarantines),
-            quarantineHonored(policy, facts, quarantines));
+            quarantineHonored(policy, facts, quarantines),
+            visualDiff(policy, facts));
     return new Evaluation(overall(rules), rules);
   }
 
@@ -361,6 +390,58 @@ public final class QualityRules {
         0,
         counted == 0 ? QualityOutcome.PASS : QualityOutcome.FAIL,
         config.blocking(),
+        evidence);
+  }
+
+  /**
+   * PRD-14 FR-5: screenshots that differ from their approved baseline, or were compared with a
+   * baseline from another browser version. Blocking only when the policy says so (default off). A
+   * capture without a baseline is listed but not counted: there is nothing to differ from yet.
+   */
+  static RuleResult visualDiff(QualityPolicy policy, RunFacts facts) {
+    boolean blocking = policy.visualDiffOrDefault().blocking();
+    if (facts.visual().isEmpty()) {
+      return new RuleResult(
+          VISUAL_DIFF,
+          null,
+          0,
+          QualityOutcome.PASS,
+          blocking,
+          List.of(Evidence.note("no screenshot was compared in this run")));
+    }
+    List<Evidence> evidence = new ArrayList<>();
+    int counted = 0;
+    for (VisualFact v : facts.visual()) {
+      if (v.outcome().equals("MATCH")) {
+        continue;
+      }
+      counted += v.counted() ? 1 : 0;
+      String pixels =
+          v.diffPixels() == null
+              ? "no pixel comparison"
+              : v.diffPixels() + " of " + v.totalPixels() + " pixels differ";
+      evidence.add(
+          new Evidence(
+              null,
+              v.engine(),
+              v.caseKey(),
+              v.outcome(),
+              v.counted(),
+              "snapshot "
+                  + v.snapshotName()
+                  + " at "
+                  + v.viewport()
+                  + ": "
+                  + pixels
+                  + "; comparison "
+                  + v.comparisonId()));
+    }
+    return new RuleResult(
+        VISUAL_DIFF,
+        counted,
+        0,
+        counted == 0 ? QualityOutcome.PASS : QualityOutcome.FAIL,
+        blocking,
         evidence);
   }
 
