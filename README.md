@@ -1,14 +1,20 @@
 # TestGrid
 
-**Reliable, observable cross-browser test orchestration with failure-aware analytics.**
+Run Playwright suites across Chromium, Firefox and WebKit. Track each attempt from the queue to its final result, even when a worker crashes.
+
+[**Open the recorded demo**](https://samsaturn007-git.github.io/TestGrid/) · [Local setup](#quick-start) · [Architecture](#architecture) · [Recovery drills](docs/evidence/chaos/2026-12-07/scoreboard.md)
 
 [![ci](https://github.com/samsaturn007-git/TestGrid/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/samsaturn007-git/TestGrid/actions/workflows/ci.yml)
 
 ![A run on three engines fills in live, a failed case opens with its screenshot and trace, then the run is compared with the last green one](docs/media/demo.gif)
 
-TestGrid runs a registered Playwright suite on Chromium, Firefox and WebKit, in parallel and under a global session cap. It survives worker crashes, duplicate messages and broker restarts without losing or double-counting a result. It explains why each failure happened, and turns all of it into a CI exit code. Every claim in this README links to the code, test or data behind it.
+## What happens when a worker disappears?
 
-**See it without installing:** a [read-only demo](https://samsaturn007-git.github.io/TestGrid/) recorded from real local runs.
+In this run, the first Chromium worker stopped sending heartbeats. Once its lease expired, TestGrid marked the attempt `ABANDONED` and queued a retry. The next attempt finished the test. The run passed, and the timeline kept both attempts.
+
+![Chromium timeline with an abandoned attempt above a successful retry](docs/media/worker-kill-timeline.png)
+
+A retry can execute the same test twice. The database accepts only one terminal result for the target. The [recovery design](#architecture) explains how the API rejects a late result from the first worker.
 
 ## What this demonstrates
 
@@ -22,7 +28,18 @@ TestGrid runs a registered Playwright suite on Chromium, Firefox and WebKit, in 
 | Security | Manifest-only execution, scoped tokens, hardened containers, secret, dependency and image scans, CodeQL | [ADR-003](docs/decisions/ADR-003-safe-execution-boundary.md), [ADR-007](docs/decisions/ADR-007-api-authentication.md), [SECURITY.md](SECURITY.md) |
 | Product UI | React dashboard: live browser matrix over SSE, timeline, artifacts, failure groups, compare, quarantines; axe-checked | [screenshots](docs/media/), [accessibility notes](docs/ACCESSIBILITY.md) |
 
-## Quick start (about 10 minutes, no accounts or credentials)
+## Technology stack
+
+| Component | Responsibility |
+| --- | --- |
+| Java 21, Spring Boot and PostgreSQL | Store run state, grant worker leases and evaluate the CI policy |
+| RabbitMQ and TypeScript workers | Dispatch registered suites and run Playwright under a shared session limit |
+| React, Vite and TanStack Query | Stream run updates over server-sent events and display logs, traces and screenshots |
+| OpenTelemetry, Jaeger, Prometheus and Grafana | Trace a job through the API and broker and inspect worker metrics with the optional observability profile |
+
+## Quick start
+
+Allow about ten minutes for a first run. No accounts or credentials are required.
 
 You need Docker with at least 8 GiB of memory, `git`, `make` and Node 26 (versions in [`docs/VERSIONS.md`](docs/VERSIONS.md)). `make demo` needs no `pnpm install`; that is only for running the tests (`make install && make test`).
 
@@ -131,7 +148,7 @@ The complete, honest list is in [`docs/FEATURE_MATRIX.md`](docs/FEATURE_MATRIX.m
 | [Chaos scoreboard](docs/media/chaos-scoreboard.png) | [Jaeger trace](docs/media/jaeger-trace.png) | [Grafana](docs/media/grafana-dashboard.png) |
 | [Benchmarks](docs/media/benchmarks.png) | [Quality gate](docs/media/quality-gate-panel.png) | [Case history](docs/media/case-history.png) |
 
-A silent, captioned walkthrough of about 3½ minutes, recorded from live runs, is attached to the [v1.0.0 release](https://github.com/samsaturn007-git/TestGrid/releases/tag/v1.0.0). `node scripts/media-shots.mjs` and `node scripts/record-walkthrough.mjs` regenerate the media.
+[Open the read-only dashboard](https://samsaturn007-git.github.io/TestGrid/) to explore recorded runs. The [screenshot script](scripts/media-shots.mjs) and [walkthrough recorder](scripts/record-walkthrough.mjs) show how the media was captured.
 
 ## Evidence and docs
 
