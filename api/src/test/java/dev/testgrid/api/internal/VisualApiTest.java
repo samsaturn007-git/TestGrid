@@ -367,6 +367,30 @@ class VisualApiTest extends WorkerApiTestBase {
     assertThat((Object) JsonPath.read(diff, "$.diffPixels")).isNull();
   }
 
+  /** Random pixels barely compress: a real page screenshot is often well over 64 KB. */
+  static byte[] noisyPage(long seed) {
+    BufferedImage image = new BufferedImage(320, 200, BufferedImage.TYPE_INT_ARGB);
+    java.util.Random random = new java.util.Random(seed);
+    for (int y = 0; y < 200; y++) {
+      for (int x = 0; x < 320; x++) {
+        image.setRGB(x, y, 0xFF000000 | random.nextInt(0x1000000));
+      }
+    }
+    return VisualImages.encodePng(image);
+  }
+
+  @Test
+  void aSnapshotLargerThanTheJsonBodyCapIsAccepted() {
+    // Regression: the 64 KB request cap for JSON bodies first refused every snapshot over 64 KB
+    // (the live drill's catalog shot, 72 KB). Uploads stream with their own 5 MB limit.
+    byte[] large = noisyPage(1);
+    assertThat(large.length).isGreaterThan(64 * 1024);
+    String first = capture("catalog", BROWSER, large);
+    approved(id(first));
+    assertThat((String) JsonPath.read(capture("catalog", BROWSER, noisyPage(1)), "$.outcome"))
+        .isEqualTo("MATCH");
+  }
+
   @Test
   void aRetriedUploadReturnsTheSameComparison() {
     Claim claim = running();

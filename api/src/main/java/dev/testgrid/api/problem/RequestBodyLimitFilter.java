@@ -29,11 +29,12 @@ public class RequestBodyLimitFilter extends OncePerRequestFilter {
 
   public static final long MAX_BODY_BYTES = 64 * 1024;
 
-  // PRD-06 (CONFLICT_REGISTER N21): the artifact upload streams with its own per-kind limits. The
-  // internal access filter runs first, so this path is only reached on the internal port with a
-  // valid service token; every other request keeps the 64 KB cap.
+  // PRD-06 (CONFLICT_REGISTER N21): the artifact upload streams with its own per-kind limits, and
+  // so does the PRD-14 snapshot upload (5 MB, checked by the same validating stream). The internal
+  // access filter runs first, so these paths are only reached on the internal port with a valid
+  // service token; every other request keeps the 64 KB cap.
   private static final Pattern ARTIFACT_UPLOAD =
-      Pattern.compile("^/internal/v1/attempts/[^/]+/artifacts$");
+      Pattern.compile("^/internal/v1/attempts/[^/]+/(artifacts|snapshots)$");
 
   private final JsonMapper mapper;
 
