@@ -6,7 +6,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { apiSearch, type RunFilters } from '../runs/runFilters.ts';
-import { ApiError, apiDelete, apiGet, apiPost, apiPut } from './client.ts';
+import { ApiError, apiBlobUrl, apiDelete, apiGet, apiPost, apiPut } from './client.ts';
 import type {
   ChaosReport,
   ChaosReportList,
@@ -39,6 +39,10 @@ import type {
   RunQualityView,
   SchedulerUpdateRequest,
   SchedulerView,
+  VisualComparison,
+  VisualComparisonList,
+  VisualBaselineDetail,
+  VisualReviewRequest,
 } from './types.ts';
 
 export function createQueryClient(): QueryClient {
@@ -82,6 +86,10 @@ export const queryKeys = {
   runQuality: (runId: string) => ['runs', 'detail', runId, 'quality'] as const,
   policy: (projectId: string) => ['projects', projectId, 'quality-policy'] as const,
   quarantines: (projectId: string) => ['projects', projectId, 'quarantines'] as const,
+  visualLists: ['visual', 'comparisons', 'list'] as const,
+  visualComparison: (id: string) => ['visual', 'comparisons', 'detail', id] as const,
+  visualBaseline: (id: string) => ['visual', 'baselines', id] as const,
+  visualImage: (path: string) => ['visual', 'image', path] as const,
 };
 
 export function useProjects() {
@@ -540,5 +548,72 @@ export function useChaosReport(id: string, enabled: boolean) {
     queryFn: ({ signal }) =>
       apiGet<ChaosReport>(`/chaos/reports/${encodeURIComponent(id)}`, signal),
     enabled,
+  });
+}
+
+// ---- PRD-14: visual review ---------------------------------------------------------------------
+
+export interface VisualFilters {
+  review: VisualComparison['review'] | null;
+  runId: string | null;
+}
+
+export function useVisualComparisons(filters: VisualFilters) {
+  const query = new URLSearchParams();
+  if (filters.review) query.set('review', filters.review);
+  if (filters.runId) query.set('runId', filters.runId);
+  const qs = query.toString();
+  return useQuery({
+    queryKey: [...queryKeys.visualLists, filters.review, filters.runId],
+    queryFn: ({ signal }) =>
+      apiGet<VisualComparisonList>(`/visual/comparisons${qs ? `?${qs}` : ''}`, signal),
+  });
+}
+
+export function useVisualComparison(id: string) {
+  return useQuery({
+    queryKey: queryKeys.visualComparison(id),
+    queryFn: ({ signal }) =>
+      apiGet<VisualComparison>(`/visual/comparisons/${encodeURIComponent(id)}`, signal),
+  });
+}
+
+export function useVisualBaseline(id: string | null) {
+  return useQuery({
+    queryKey: queryKeys.visualBaseline(id ?? ''),
+    queryFn: ({ signal }) =>
+      apiGet<VisualBaselineDetail>(`/visual/baselines/${encodeURIComponent(id ?? '')}`, signal),
+    enabled: id !== null,
+  });
+}
+
+/**
+ * One pane's PNG as an object URL. Not kept in the cache once unused (gcTime 0), so the pane that
+ * shows it can revoke the URL when it unmounts without breaking a later mount.
+ */
+export function useVisualImage(path: string | null) {
+  return useQuery({
+    queryKey: queryKeys.visualImage(path ?? ''),
+    queryFn: ({ signal }) => apiBlobUrl(path ?? '', signal),
+    enabled: path !== null,
+    staleTime: Infinity,
+    gcTime: 0,
+  });
+}
+
+/** FR-4: approve or reject with a reason; the answer is the reviewed comparison. */
+export function useReviewComparison(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ verb, body }: { verb: 'approve' | 'reject'; body: VisualReviewRequest }) =>
+      apiPost<VisualComparison>(
+        `/visual/comparisons/${encodeURIComponent(id)}/${verb}`,
+        body,
+      ).then((r) => r.data),
+    onSuccess: async (comparison) => {
+      client.setQueryData(queryKeys.visualComparison(id), comparison);
+      await client.invalidateQueries({ queryKey: queryKeys.visualLists });
+      await client.invalidateQueries({ queryKey: ['visual', 'baselines'] });
+    },
   });
 }

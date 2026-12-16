@@ -51,12 +51,19 @@ class VisualController {
       operationId = "listVisualComparisons",
       summary = "Screenshot comparisons, newest first",
       description =
-          "Filters: runId, review (NOT_NEEDED, PENDING, APPROVED, REJECTED); limit 1-200, default"
+          "Filters: runId, review (NOT_NEEDED, UNREVIEWED, APPROVED, REJECTED); limit 1-200, default"
               + " 50. An unknown or repeated parameter is 400. Items carry no audit history.")
   @ApiResponse(
       responseCode = "400",
       description = "validation-failed",
       content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemBody.class)))
+  @ApiResponse(
+      responseCode = "200",
+      description = "Comparisons, newest first",
+      content =
+          @Content(
+              mediaType = MediaType.APPLICATION_JSON_VALUE,
+              schema = @Schema(implementation = VisualViews.ComparisonList.class)))
   public VisualViews.ComparisonList list(
       @Parameter(description = "Only this run's comparisons") @RequestParam(required = false)
           String runId,
@@ -86,7 +93,8 @@ class VisualController {
       try {
         state = VisualReview.valueOf(review);
       } catch (IllegalArgumentException e) {
-        errors.add(new FieldError("review", "must be NOT_NEEDED, PENDING, APPROVED or REJECTED"));
+        errors.add(
+            new FieldError("review", "must be NOT_NEEDED, UNREVIEWED, APPROVED or REJECTED"));
       }
     }
     int size = 50;
@@ -116,6 +124,13 @@ class VisualController {
       responseCode = "404",
       description = "not-found",
       content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemBody.class)))
+  @ApiResponse(
+      responseCode = "200",
+      description = "The comparison",
+      content =
+          @Content(
+              mediaType = MediaType.APPLICATION_JSON_VALUE,
+              schema = @Schema(implementation = VisualViews.ComparisonView.class)))
   public VisualViews.ComparisonView get(@PathVariable UUID id) {
     return visual.get(id);
   }
@@ -125,6 +140,13 @@ class VisualController {
       operationId = "getVisualComparisonImage",
       summary = "One pane's PNG: baseline, current or diff",
       description = "404 when the comparison has no such image (images says which exist).")
+  @ApiResponse(
+      responseCode = "200",
+      description = "The PNG",
+      content =
+          @Content(
+              mediaType = MediaType.IMAGE_PNG_VALUE,
+              schema = @Schema(type = "string", format = "binary")))
   public ResponseEntity<InputStreamResource> image(
       @PathVariable UUID id, @PathVariable String image) throws IOException {
     VisualReviewService.Image pane;
@@ -155,6 +177,13 @@ class VisualController {
 
   @GetMapping(path = "/baselines/{id}/image", produces = MediaType.IMAGE_PNG_VALUE)
   @Operation(operationId = "getVisualBaselineImage", summary = "One baseline version's PNG")
+  @ApiResponse(
+      responseCode = "200",
+      description = "The PNG",
+      content =
+          @Content(
+              mediaType = MediaType.IMAGE_PNG_VALUE,
+              schema = @Schema(type = "string", format = "binary")))
   public ResponseEntity<InputStreamResource> baselineImage(@PathVariable UUID id)
       throws IOException {
     return png(visual.baselineImageKey(id), "baseline-" + id);
@@ -175,6 +204,13 @@ class VisualController {
       responseCode = "409",
       description = "baseline-conflict",
       content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemBody.class)))
+  @ApiResponse(
+      responseCode = "200",
+      description = "The approved comparison",
+      content =
+          @Content(
+              mediaType = MediaType.APPLICATION_JSON_VALUE,
+              schema = @Schema(implementation = VisualViews.ComparisonView.class)))
   public VisualViews.ComparisonView approve(
       @PathVariable UUID id, @Valid @RequestBody VisualReviewRequest request) {
     return visual.approve(id, request);
@@ -194,6 +230,13 @@ class VisualController {
       responseCode = "409",
       description = "baseline-conflict",
       content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemBody.class)))
+  @ApiResponse(
+      responseCode = "200",
+      description = "The rejected comparison",
+      content =
+          @Content(
+              mediaType = MediaType.APPLICATION_JSON_VALUE,
+              schema = @Schema(implementation = VisualViews.ComparisonView.class)))
   public VisualViews.ComparisonView reject(
       @PathVariable UUID id, @Valid @RequestBody VisualReviewRequest request) {
     return visual.reject(id, request);

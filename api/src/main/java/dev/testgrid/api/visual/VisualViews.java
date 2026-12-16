@@ -81,8 +81,8 @@ public final class VisualViews {
 
   /**
    * One comparison. {@code diffRatio} is {@code diffPixels ÷ (width × height)}, or null when no
-   * pixel was compared. {@code stale} is true for a {@code PENDING} comparison whose key now has a
-   * different active baseline than the one it was compared with: approving it is {@code 409}.
+   * pixel was compared. {@code stale} is true for a {@code UNREVIEWED} comparison whose key now has
+   * a different active baseline than the one it was compared with: approving it is {@code 409}.
    */
   @Schema(name = "VisualComparison")
   public record ComparisonView(

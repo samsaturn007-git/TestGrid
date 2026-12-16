@@ -172,7 +172,7 @@ public class VisualReviewService {
   }
 
   private static void requirePending(VisualRepository.Comparison c, String verb) {
-    if (c.review() == VisualReview.PENDING) {
+    if (c.review() == VisualReview.UNREVIEWED) {
       return;
     }
     String why =
@@ -232,7 +232,8 @@ public class VisualReviewService {
         visual.activeBaseline(c.key(), false).map(VisualRepository.Baseline::id).orElse(null);
     long total = (long) c.width() * c.height();
     boolean stale =
-        c.review() == VisualReview.PENDING && !java.util.Objects.equals(activeId, c.baselineId());
+        c.review() == VisualReview.UNREVIEWED
+            && !java.util.Objects.equals(activeId, c.baselineId());
     return new VisualViews.ComparisonView(
         c.id(),
         c.runId(),

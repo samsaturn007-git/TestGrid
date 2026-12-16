@@ -2,7 +2,7 @@
 --
 -- A comparison is one snapshot a worker captured under its lease, compared on upload with the
 -- baseline active for its key at that moment. Its facts never change; only the review may be
--- written, once, from PENDING. Approving creates the next baseline version for the key and
+-- written, once, from UNREVIEWED. Approving creates the next baseline version for the key and
 -- deactivates the previous one, which is kept. Bytes live in the artifact store under
 -- server-generated keys; these tables are what the orphan sweeper checks them against.
 
@@ -36,7 +36,7 @@ CREATE TABLE visual_comparisons (
   current_sha256   text NOT NULL CHECK (current_sha256 ~ '^[0-9a-f]{64}$'),
   current_bytes    int NOT NULL CHECK (current_bytes BETWEEN 1 AND 5242880),
   diff_key         text NULL UNIQUE,
-  review           text NOT NULL CHECK (review IN ('NOT_NEEDED', 'PENDING', 'APPROVED', 'REJECTED')),
+  review           text NOT NULL CHECK (review IN ('NOT_NEEDED', 'UNREVIEWED', 'APPROVED', 'REJECTED')),
   reviewed_by      text NULL CHECK (reviewed_by ~ '^[A-Za-z0-9._@-]{1,64}$'),
   reviewed_at      timestamptz NULL,
   review_reason    text NULL CHECK (char_length(review_reason) BETWEEN 1 AND 500),
@@ -114,7 +114,7 @@ BEGIN
     RAISE EXCEPTION 'visual comparison % is immutable except for its review', OLD.id
       USING ERRCODE = 'restrict_violation';
   END IF;
-  IF OLD.review <> 'PENDING'
+  IF OLD.review <> 'UNREVIEWED'
      AND (NEW.review, NEW.reviewed_by, NEW.reviewed_at, NEW.review_reason, NEW.approved_baseline_id)
          IS DISTINCT FROM
          (OLD.review, OLD.reviewed_by, OLD.reviewed_at, OLD.review_reason, OLD.approved_baseline_id) THEN

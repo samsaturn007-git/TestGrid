@@ -26,7 +26,7 @@ FIXTURE_SEED ?= 42
 export TG_FIXTURE_MODE := $(FIXTURE_MODE)
 export TG_FIXTURE_SEED := $(FIXTURE_SEED)
 
-.PHONY: demo api-docs link-check hardening-check bench bench-setup bench-analyze test-analyze bench-quick bench-workload bench-workload-check chaos chaos-all chaos-selftest help env install up down reset logs ps check format lint typecheck test test-node test-api contracts contracts-check restart-check smoke fixture-checks modes e2e dashboard-e2e kill-check crash-check eval-failures stuck-runs dlq dlq-replay sigterm-check scan-canary doctor health clean
+.PHONY: demo visual-drill api-docs link-check hardening-check bench bench-setup bench-analyze test-analyze bench-quick bench-workload bench-workload-check chaos chaos-all chaos-selftest help env install up down reset logs ps check format lint typecheck test test-node test-api contracts contracts-check restart-check smoke fixture-checks modes e2e dashboard-e2e kill-check crash-check eval-failures stuck-runs dlq dlq-replay sigterm-check scan-canary doctor health clean
 
 help: ## List the available commands
 	@awk 'BEGIN {FS = ":.*## "} /^[a-z-]+:.*## / {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -102,6 +102,9 @@ e2e: ## Submit runs through the API and check the worker's real results (PRD-03;
 dashboard-e2e: env ## Dashboard Playwright E2E and real-browser axe; the worker serves all engines (PRD-05 T7)
 	TESTGRID_WORKER_ENGINES=chromium,firefox,webkit $(MAKE) up
 	pnpm --filter web e2e
+
+visual-drill: ## PRD-14: baseline, REPEATS matching runs, then a restyled shop shows a diff (AC-1, AC-2)
+	@bash scripts/visual-drill.sh
 
 kill-check: ## kill -9 the worker mid-run; attempt 1 ABANDONED and kept, attempt 2 runs within the bound (PRD-04 AC-4)
 	@bash scripts/kill-check.sh

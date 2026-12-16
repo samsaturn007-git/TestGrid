@@ -22,6 +22,7 @@ const NAV_ICONS = {
   quarantines: 'M8 2.5a5.5 5.5 0 1 1 0 11a5.5 5.5 0 1 1 0-11zM4.2 4.2l7.6 7.6',
   chaos: 'M9 1.5L3.5 9H8l-1 5.5L12.5 7H8z',
   benchmarks: 'M2.5 13.5h11M4.5 11V7M8 11V3.5M11.5 11V8.5',
+  visual: 'M2 3.5h5v9H2zM9 3.5h5v9H9zM7 8h2',
 };
 
 function NavItem({ to, icon, label }: { to: string; icon: string; label: string }) {
@@ -114,6 +115,7 @@ export function AppShell() {
               label="Suites"
             />
             <NavItem to="/failures" icon={NAV_ICONS.failures} label="Failures" />
+            <NavItem to="/visual" icon={NAV_ICONS.visual} label="Visual review" />
             <NavItem
               to={project ? `/projects/${project.id}/policy` : '/policy'}
               icon={NAV_ICONS.policy}

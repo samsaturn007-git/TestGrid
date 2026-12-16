@@ -1330,6 +1330,225 @@ paths:
       summary: Revoke a personal token now
       tags:
       - tokens
+  /api/v1/visual/baselines:
+    get:
+      operationId: listVisualBaselines
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VisualBaselineList"
+          description: OK
+      summary: "The active baseline of every key, at most 200"
+      tags:
+      - visual
+  /api/v1/visual/baselines/{id}:
+    get:
+      operationId: getVisualBaseline
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VisualBaselineDetail"
+          description: OK
+      summary: "One baseline version with every version of its key, newest first"
+      tags:
+      - visual
+  /api/v1/visual/baselines/{id}/image:
+    get:
+      operationId: getVisualBaselineImage
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+          description: The PNG
+      summary: One baseline version's PNG
+      tags:
+      - visual
+  /api/v1/visual/comparisons:
+    get:
+      description: "Filters: runId, review (NOT_NEEDED, UNREVIEWED, APPROVED, REJECTED);\
+        \ limit 1-200, default 50. An unknown or repeated parameter is 400. Items\
+        \ carry no audit history."
+      operationId: listVisualComparisons
+      parameters:
+      - description: Only this run's comparisons
+        in: query
+        name: runId
+        required: false
+        schema:
+          type: string
+      - description: Only comparisons in this review state
+        in: query
+        name: review
+        required: false
+        schema:
+          type: string
+      - description: "1-200, default 50"
+        in: query
+        name: limit
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VisualComparisonList"
+          description: "Comparisons, newest first"
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: validation-failed
+      summary: "Screenshot comparisons, newest first"
+      tags:
+      - visual
+  /api/v1/visual/comparisons/{id}:
+    get:
+      operationId: getVisualComparison
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VisualComparison"
+          description: The comparison
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: not-found
+      summary: "One comparison with its baseline, thresholds, review and audit history"
+      tags:
+      - visual
+  /api/v1/visual/comparisons/{id}/approve:
+    post:
+      description: "Needs baseline:write. Writes VISUAL_BASELINE_APPROVED. Approving\
+        \ an approved comparison changes nothing. 409 baseline-conflict when it matched,\
+        \ was rejected, or its key has a different active baseline than the one it\
+        \ was compared with."
+      operationId: approveVisualComparison
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VisualReviewRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VisualComparison"
+          description: The approved comparison
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: baseline-conflict
+      summary: "Make this capture the next baseline version for its key, with a reason"
+      tags:
+      - visual
+  /api/v1/visual/comparisons/{id}/images/{image}:
+    get:
+      description: 404 when the comparison has no such image (images says which exist).
+      operationId: getVisualComparisonImage
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: image
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+          description: The PNG
+      summary: "One pane's PNG: baseline, current or diff"
+      tags:
+      - visual
+  /api/v1/visual/comparisons/{id}/reject:
+    post:
+      description: Needs baseline:write. Writes VISUAL_COMPARISON_REJECTED. Rejecting
+        a rejected comparison changes nothing; 409 baseline-conflict when it matched
+        or was approved.
+      operationId: rejectVisualComparison
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VisualReviewRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VisualComparison"
+          description: The rejected comparison
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: baseline-conflict
+      summary: "Reject a capture: the baseline stays as it is"
+      tags:
+      - visual
   /api/v1/workers:
     get:
       description: "Live workers (ACTIVE, DRAINING) and those LOST in the last hour."
@@ -2348,7 +2567,7 @@ components:
           type: array
           items:
             type: string
-          maxItems: 6
+          maxItems: 7
           minItems: 0
       required:
       - expiresInDays
@@ -3061,6 +3280,10 @@ components:
             pattern: local:(chromium|firefox|webkit)
           maxItems: 3
           minItems: 1
+        visualDiff:
+          oneOf:
+          - $ref: "#/components/schemas/QualityPolicyVisualDiff"
+          - type: "null"
       required:
       - durationRegression
       - failOnCriticalCase
@@ -3173,6 +3396,13 @@ components:
       - projectId
       - version
       - versions
+    QualityPolicyVisualDiff:
+      type: object
+      properties:
+        blocking:
+          type: boolean
+      required:
+      - blocking
     QualityRuleEvidence:
       type: object
       properties:
@@ -4240,6 +4470,281 @@ components:
             $ref: "#/components/schemas/ApiToken"
       required:
       - items
+    VisualAuditEntry:
+      type: object
+      properties:
+        action:
+          type: string
+        actor:
+          type: string
+        id:
+          type: string
+          format: uuid
+        metadata:
+          type: object
+          additionalProperties: {}
+        occurredAt:
+          type: string
+          format: date-time
+      required:
+      - action
+      - actor
+      - id
+      - metadata
+      - occurredAt
+    VisualBaseline:
+      type: object
+      properties:
+        active:
+          type: boolean
+        approvedBy:
+          type: string
+        baselineVersion:
+          type: integer
+          format: int32
+        browserVersion:
+          type: string
+        byteSize:
+          type: integer
+          format: int32
+        createdAt:
+          type: string
+          format: date-time
+        height:
+          type: integer
+          format: int32
+        id:
+          type: string
+          format: uuid
+        key:
+          $ref: "#/components/schemas/VisualKey"
+        reason:
+          type: string
+        sha256:
+          type: string
+        sourceComparisonId:
+          type: string
+          format: uuid
+        width:
+          type: integer
+          format: int32
+      required:
+      - active
+      - approvedBy
+      - baselineVersion
+      - browserVersion
+      - byteSize
+      - createdAt
+      - height
+      - id
+      - key
+      - reason
+      - sha256
+      - sourceComparisonId
+      - width
+    VisualBaselineDetail:
+      type: object
+      properties:
+        baseline:
+          $ref: "#/components/schemas/VisualBaseline"
+        versions:
+          type: array
+          items:
+            $ref: "#/components/schemas/VisualBaseline"
+      required:
+      - baseline
+      - versions
+    VisualBaselineList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/VisualBaseline"
+      required:
+      - items
+    VisualComparison:
+      type: object
+      properties:
+        activeBaselineId:
+          type:
+          - string
+          - "null"
+          format: uuid
+        approvedBaselineId:
+          type:
+          - string
+          - "null"
+          format: uuid
+        attemptId:
+          type: string
+          format: uuid
+        audit:
+          type: array
+          items:
+            $ref: "#/components/schemas/VisualAuditEntry"
+        baseline:
+          oneOf:
+          - $ref: "#/components/schemas/VisualBaseline"
+          - type: "null"
+        browserVersion:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        diffPixels:
+          type:
+          - integer
+          - "null"
+          format: int32
+        diffRatio:
+          type:
+          - number
+          - "null"
+          format: double
+        height:
+          type: integer
+          format: int32
+        id:
+          type: string
+          format: uuid
+        images:
+          $ref: "#/components/schemas/VisualImages"
+        key:
+          $ref: "#/components/schemas/VisualKey"
+        maxDiffRatio:
+          type: number
+          format: double
+        outcome:
+          type: string
+          enum:
+          - MATCH
+          - DIFF
+          - NO_BASELINE
+          - VERSION_MISMATCH
+        pixelThreshold:
+          type: number
+          format: double
+        review:
+          type: string
+          enum:
+          - NOT_NEEDED
+          - UNREVIEWED
+          - APPROVED
+          - REJECTED
+        reviewReason:
+          type:
+          - string
+          - "null"
+        reviewedAt:
+          type:
+          - string
+          - "null"
+          format: date-time
+        reviewedBy:
+          type:
+          - string
+          - "null"
+        runId:
+          type: string
+          format: uuid
+        sizeMismatch:
+          type: boolean
+        stale:
+          type: boolean
+        targetId:
+          type: string
+          format: uuid
+        totalPixels:
+          type: integer
+          format: int64
+        width:
+          type: integer
+          format: int32
+      required:
+      - activeBaselineId
+      - approvedBaselineId
+      - attemptId
+      - audit
+      - baseline
+      - browserVersion
+      - createdAt
+      - diffPixels
+      - diffRatio
+      - height
+      - id
+      - images
+      - key
+      - maxDiffRatio
+      - outcome
+      - pixelThreshold
+      - review
+      - reviewReason
+      - reviewedAt
+      - reviewedBy
+      - runId
+      - sizeMismatch
+      - stale
+      - targetId
+      - totalPixels
+      - width
+    VisualComparisonList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/VisualComparison"
+      required:
+      - items
+    VisualImages:
+      type: object
+      properties:
+        baseline:
+          type: boolean
+        current:
+          type: boolean
+        diff:
+          type: boolean
+      required:
+      - baseline
+      - current
+      - diff
+    VisualKey:
+      type: object
+      properties:
+        caseKey:
+          type: string
+        engine:
+          type: string
+          enum:
+          - chromium
+          - firefox
+          - webkit
+        fixtureMode:
+          type: string
+        snapshotName:
+          type: string
+        suiteKey:
+          type: string
+        viewport:
+          type: string
+      required:
+      - caseKey
+      - engine
+      - fixtureMode
+      - snapshotName
+      - suiteKey
+      - viewport
+    VisualReviewRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+          minLength: 0
+      required:
+      - reason
     WorkerView:
       type: object
       properties:

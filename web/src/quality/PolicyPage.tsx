@@ -134,6 +134,7 @@ function Rules({ view }: { view: QualityPolicyView }) {
         <Row label="Quarantines honoured">{yes(p.quarantine.honor)}</Row>
         <Row label="Active quarantines allowed">{p.quarantine.maxActive}</Row>
         <Row label="Auto mode">{p.quarantine.autoMode}</Row>
+        <Row label="A visual diff blocks (PRD-14)">{yes(p.visualDiff?.blocking ?? false)}</Row>
       </dl>
     </section>
   );
@@ -349,6 +350,14 @@ function EditForm({
           label="A regression blocks"
           checked={p.durationRegression.blocking}
           onChange={(v) => setDuration({ blocking: v })}
+        />
+      </fieldset>
+      <fieldset className="flex flex-col gap-2.5">
+        <legend className="mb-1 text-body-sm text-text-secondary">Visual diff</legend>
+        <Toggle
+          label="A screenshot that differs from its baseline blocks"
+          checked={p.visualDiff?.blocking ?? false}
+          onChange={(v) => setP((old) => ({ ...old, visualDiff: { blocking: v } }))}
         />
       </fieldset>
       <fieldset className="flex flex-col gap-2.5">

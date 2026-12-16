@@ -202,7 +202,7 @@ public class VisualRepository {
   /** Inserts the comparison, or returns empty when a retried upload already made it. */
   public Optional<UUID> insertComparison(NewComparison c) {
     VisualReview review =
-        c.outcome() == VisualOutcome.MATCH ? VisualReview.NOT_NEEDED : VisualReview.PENDING;
+        c.outcome() == VisualOutcome.MATCH ? VisualReview.NOT_NEEDED : VisualReview.UNREVIEWED;
     return jdbc.sql(
             """
             INSERT INTO visual_comparisons (project_id, run_id, target_id, attempt_id, suite_key,
@@ -367,7 +367,7 @@ public class VisualRepository {
             UPDATE visual_comparisons
             SET review = :review, reviewed_by = :by, reviewed_at = now(), review_reason = :reason,
                 approved_baseline_id = :baseline, version = version + 1
-            WHERE id = :id AND review = 'PENDING'
+            WHERE id = :id AND review = 'UNREVIEWED'
             """)
         .param("id", comparisonId)
         .param("review", review.name())

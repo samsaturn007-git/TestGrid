@@ -198,7 +198,7 @@ class VisualApiTest extends WorkerApiTestBase {
   void vis002FirstCaptureWaitsForAnApprovalThatCreatesVersionOne() {
     String first = capture("catalog", BROWSER, baselinePage());
     assertThat((String) JsonPath.read(first, "$.outcome")).isEqualTo("NO_BASELINE");
-    assertThat((String) JsonPath.read(first, "$.review")).isEqualTo("PENDING");
+    assertThat((String) JsonPath.read(first, "$.review")).isEqualTo("UNREVIEWED");
 
     String view = approved(id(first));
     assertThat((String) JsonPath.read(view, "$.review")).isEqualTo("APPROVED");
@@ -344,7 +344,7 @@ class VisualApiTest extends WorkerApiTestBase {
     String other = capture("catalog", "150.0.7810.0", baselinePage());
     assertThat((String) JsonPath.read(other, "$.outcome")).isEqualTo("VERSION_MISMATCH");
     assertThat((Integer) JsonPath.read(other, "$.diffPixels")).isZero();
-    assertThat((String) JsonPath.read(other, "$.review")).isEqualTo("PENDING");
+    assertThat((String) JsonPath.read(other, "$.review")).isEqualTo("UNREVIEWED");
     // Approving it makes the new browser's capture the reference.
     String view = approved(id(other));
     String baseline =
@@ -449,7 +449,7 @@ class VisualApiTest extends WorkerApiTestBase {
     String first = capture("catalog", BROWSER, baselinePage());
     String runId =
         jdbc.sql("SELECT run_id::text FROM visual_comparisons").query(String.class).single();
-    var pending = call("GET", "/api/v1/visual/comparisons?review=PENDING", null, reader);
+    var pending = call("GET", "/api/v1/visual/comparisons?review=UNREVIEWED", null, reader);
     assertThat((List<String>) JsonPath.read(pending.body(), "$.items[*].id"))
         .containsExactly(id(first));
     var byRun = call("GET", "/api/v1/visual/comparisons?runId=" + runId, null, reader);

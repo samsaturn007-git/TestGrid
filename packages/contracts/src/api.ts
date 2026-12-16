@@ -607,6 +607,154 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/visual/baselines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The active baseline of every key, at most 200 */
+        get: operations["listVisualBaselines"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/visual/baselines/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One baseline version with every version of its key, newest first */
+        get: operations["getVisualBaseline"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/visual/baselines/{id}/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One baseline version's PNG */
+        get: operations["getVisualBaselineImage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/visual/comparisons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Screenshot comparisons, newest first
+         * @description Filters: runId, review (NOT_NEEDED, UNREVIEWED, APPROVED, REJECTED); limit 1-200, default 50. An unknown or repeated parameter is 400. Items carry no audit history.
+         */
+        get: operations["listVisualComparisons"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/visual/comparisons/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One comparison with its baseline, thresholds, review and audit history */
+        get: operations["getVisualComparison"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/visual/comparisons/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make this capture the next baseline version for its key, with a reason
+         * @description Needs baseline:write. Writes VISUAL_BASELINE_APPROVED. Approving an approved comparison changes nothing. 409 baseline-conflict when it matched, was rejected, or its key has a different active baseline than the one it was compared with.
+         */
+        post: operations["approveVisualComparison"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/visual/comparisons/{id}/images/{image}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One pane's PNG: baseline, current or diff
+         * @description 404 when the comparison has no such image (images says which exist).
+         */
+        get: operations["getVisualComparisonImage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/visual/comparisons/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject a capture: the baseline stays as it is
+         * @description Needs baseline:write. Writes VISUAL_COMPARISON_REJECTED. Rejecting a rejected comparison changes nothing; 409 baseline-conflict when it matched or was approved.
+         */
+        post: operations["rejectVisualComparison"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workers": {
         parameters: {
             query?: never;
@@ -1201,6 +1349,7 @@ export interface components {
             maxFlakyRate: number;
             quarantine: components["schemas"]["QualityPolicyQuarantine"];
             requiredTargets: string[];
+            visualDiff?: components["schemas"]["QualityPolicyVisualDiff"] | null;
         };
         QualityPolicyDurationRegression: {
             blocking: boolean;
@@ -1244,6 +1393,9 @@ export interface components {
             /** Format: int32 */
             version: number;
             versions: components["schemas"]["QualityPolicyVersion"][];
+        };
+        QualityPolicyVisualDiff: {
+            blocking: boolean;
         };
         QualityRuleEvidence: {
             caseKey: string | null;
@@ -1606,6 +1758,111 @@ export interface components {
         };
         TokenList: {
             items: components["schemas"]["ApiToken"][];
+        };
+        VisualAuditEntry: {
+            action: string;
+            actor: string;
+            /** Format: uuid */
+            id: string;
+            metadata: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            occurredAt: string;
+        };
+        VisualBaseline: {
+            active: boolean;
+            approvedBy: string;
+            /** Format: int32 */
+            baselineVersion: number;
+            browserVersion: string;
+            /** Format: int32 */
+            byteSize: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: int32 */
+            height: number;
+            /** Format: uuid */
+            id: string;
+            key: components["schemas"]["VisualKey"];
+            reason: string;
+            sha256: string;
+            /** Format: uuid */
+            sourceComparisonId: string;
+            /** Format: int32 */
+            width: number;
+        };
+        VisualBaselineDetail: {
+            baseline: components["schemas"]["VisualBaseline"];
+            versions: components["schemas"]["VisualBaseline"][];
+        };
+        VisualBaselineList: {
+            items: components["schemas"]["VisualBaseline"][];
+        };
+        VisualComparison: {
+            /** Format: uuid */
+            activeBaselineId: string | null;
+            /** Format: uuid */
+            approvedBaselineId: string | null;
+            /** Format: uuid */
+            attemptId: string;
+            audit: components["schemas"]["VisualAuditEntry"][];
+            baseline: components["schemas"]["VisualBaseline"] | null;
+            browserVersion: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: int32 */
+            diffPixels: number | null;
+            /** Format: double */
+            diffRatio: number | null;
+            /** Format: int32 */
+            height: number;
+            /** Format: uuid */
+            id: string;
+            images: components["schemas"]["VisualImages"];
+            key: components["schemas"]["VisualKey"];
+            /** Format: double */
+            maxDiffRatio: number;
+            /** @enum {string} */
+            outcome: "MATCH" | "DIFF" | "NO_BASELINE" | "VERSION_MISMATCH";
+            /** Format: double */
+            pixelThreshold: number;
+            /** @enum {string} */
+            review: "NOT_NEEDED" | "UNREVIEWED" | "APPROVED" | "REJECTED";
+            reviewReason: string | null;
+            /** Format: date-time */
+            reviewedAt: string | null;
+            reviewedBy: string | null;
+            /** Format: uuid */
+            runId: string;
+            sizeMismatch: boolean;
+            stale: boolean;
+            /** Format: uuid */
+            targetId: string;
+            /** Format: int64 */
+            totalPixels: number;
+            /** Format: int32 */
+            width: number;
+        };
+        VisualComparisonList: {
+            items: components["schemas"]["VisualComparison"][];
+        };
+        VisualImages: {
+            baseline: boolean;
+            current: boolean;
+            diff: boolean;
+        };
+        VisualKey: {
+            caseKey: string;
+            /** @enum {string} */
+            engine: "chromium" | "firefox" | "webkit";
+            fixtureMode: string;
+            snapshotName: string;
+            suiteKey: string;
+            viewport: string;
+        };
+        VisualReviewRequest: {
+            reason: string;
         };
         WorkerView: {
             /** Format: int32 */
@@ -3052,6 +3309,230 @@ export interface operations {
                 };
             };
             /** @description token-conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listVisualBaselines: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisualBaselineList"];
+                };
+            };
+        };
+    };
+    getVisualBaseline: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisualBaselineDetail"];
+                };
+            };
+        };
+    };
+    getVisualBaselineImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The PNG */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": string;
+                };
+            };
+        };
+    };
+    listVisualComparisons: {
+        parameters: {
+            query?: {
+                /** @description Only this run's comparisons */
+                runId?: string;
+                /** @description Only comparisons in this review state */
+                review?: string;
+                /** @description 1-200, default 50 */
+                limit?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Comparisons, newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisualComparisonList"];
+                };
+            };
+            /** @description validation-failed */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getVisualComparison: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The comparison */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisualComparison"];
+                };
+            };
+            /** @description not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    approveVisualComparison: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisualReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description The approved comparison */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisualComparison"];
+                };
+            };
+            /** @description baseline-conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getVisualComparisonImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                image: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The PNG */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": string;
+                };
+            };
+        };
+    };
+    rejectVisualComparison: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisualReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description The rejected comparison */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisualComparison"];
+                };
+            };
+            /** @description baseline-conflict */
             409: {
                 headers: {
                     [name: string]: unknown;

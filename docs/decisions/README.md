@@ -11,5 +11,6 @@ Each ADR records one decision, the options that were rejected and why, and what 
 | [ADR-005](ADR-005-artifact-storage.md) | Artifact storage and retrieval: server-keyed store behind an interface, uploads under the lease, signed links | Accepted | 2026-11-23 | ART-001…003, SEC-002 seed (PRD-06) |
 | [ADR-006](ADR-006-executors-and-cloud-targets.md) | Executors and cloud targets: the profile is the identity, the engine a launch detail; opt-in BrowserStack, SDK isolated | Accepted | 2026-12-01 | CLOUD-001, CLOUD-002 (PRD-09) |
 | [ADR-007](ADR-007-api-authentication.md) | API authentication: bearer tokens with scopes, no cookies, no CSRF tokens | Accepted | 2026-12-10 | SEC-001 (PRD-12), CodeQL exception (PR #16) |
+| [ADR-008](ADR-008-visual-regression.md) | Visual regression: the API compares captures with Playwright's colour metric, baselines are versioned rows, approval is a scoped and audited write | Accepted | 2026-12-16 | VIS-001…006 (PRD-14) |
 
 **Status values:** `Proposed` → `Accepted` → `Superseded by ADR-NNN`.
