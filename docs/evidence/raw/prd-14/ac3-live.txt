@@ -1,0 +1,34 @@
+$ POST /visual/comparisons/<chromium product DIFF>/approve with the ci token (no baseline:write)
+403
+{"status":403,"detail":"token ci lacks baseline:write"}
+$ same, no token
+401
+$ reject it with the admin token and a reason
+{"review":"REJECTED","reviewedBy":"admin","reviewReason":"PRD-14 AC-3: the orange button is the drill restyle, not an intended change","audit":[{"actor":"admin","action":"VISUAL_COMPARISON_REJECTED"}]}
+$ the baseline is unchanged: still version 1, active
+{"baseline":1,"active":true}
+$ audit_events and baseline versions (database)
+           action           | actor | count 
+----------------------------+-------+-------
+ VISUAL_BASELINE_APPROVED   | admin |     9
+ VISUAL_COMPARISON_REJECTED | admin |     1
+(2 rows)
+
+  engine  | baseline_version | active | count 
+----------+------------------+--------+-------
+ chromium |                1 | t      |     3
+ firefox  |                1 | t      |     3
+ webkit   |                1 | t      |     3
+(3 rows)
+
+   outcome   |   review   | count | images 
+-------------+------------+-------+--------
+ DIFF        | REJECTED   |     1 |      1
+ DIFF        | UNREVIEWED |     5 |      5
+ MATCH       | NOT_NEEDED |    48 |      0
+ NO_BASELINE | APPROVED   |     9 |      9
+ NO_BASELINE | UNREVIEWED |     6 |      6
+(5 rows)
+
+$ GET /runs/c736cf92-06f9-48da-8924-95164410e046/quality (the restyled-shop run)
+{"outcome":"PASS","visual":{"outcome":"FAIL","blocking":false,"observed":6,"threshold":0,"evidence":["chromium visual-checkout DIFF counted=true","chromium visual-product DIFF counted=true","firefox visual-checkout DIFF counted=true","firefox visual-product DIFF counted=true","webkit visual-checkout DIFF counted=true","webkit visual-product DIFF counted=true"]}}

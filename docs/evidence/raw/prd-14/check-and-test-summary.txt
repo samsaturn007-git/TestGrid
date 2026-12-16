@@ -1,0 +1,33 @@
+# PRD-14: make check && make test on 81837f5 plus the evidence files (2026-12-16, reference machine)
+$ make check
+  All matched files use Prettier code style!
+  cli typecheck$ tsc --noEmit -p tsconfig.json
+  chaos typecheck$ tsc --noEmit -p tsconfig.json
+  demo-shop typecheck$ tsc --noEmit -p tsconfig.json
+  bench typecheck$ tsc --noEmit -p tsconfig.json
+  packages/contracts typecheck$ tsc --noEmit -p tsconfig.json
+  worker typecheck$ tsc --noEmit -p tsconfig.json
+  web typecheck$ tsc --noEmit -p tsconfig.json
+  cd api && ./mvnw -B -q spotless:check compile
+  pnpm lint (eslint) also ran; make check stops on any failure, and the chain reached make test
+$ make test
+  chaos test: ℹ tests 15
+  chaos test: ℹ pass 15
+  chaos test: ℹ fail 0
+  bench test: ℹ tests 15
+  bench test: ℹ pass 15
+  bench test: ℹ fail 0
+  cli test: ℹ tests 40
+  cli test: ℹ pass 40
+  cli test: ℹ fail 0
+  demo-shop test: ℹ tests 47
+  demo-shop test: ℹ pass 47
+  demo-shop test: ℹ fail 0
+  web test:  Test Files  34 passed (34)
+  web test:       Tests  360 passed (360)
+  worker test: ℹ tests 203
+  worker test: ℹ pass 203
+  worker test: ℹ fail 0
+  api (./mvnw verify, -q): surefire reports: 793 tests, 0 failures, 0 errors, 0 skipped, 119 classes
+  test-analyze: Ran 6 tests in 0.001s OK
+  exit 0
