@@ -19,9 +19,7 @@ await timeline
   .first()
   .waitFor();
 await timeline.screenshot({ path: path.join(outDir, 'prd-06-ac5-timeline.png') });
-await page
-  .getByRole('button', { name: new RegExp(`^${caseKey} on ${engine}:.*Open details$`) })
-  .click();
+await page.getByRole('button', { name: `${caseKey} on ${engine}:` }).click();
 const drawer = page.getByRole('dialog');
 const shot = drawer.getByRole('img', { name: /^Screenshot of/ });
 await shot.waitFor();

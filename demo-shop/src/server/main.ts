@@ -6,14 +6,7 @@ const config = loadConfig(process.env, path.join(import.meta.dirname, '../../dis
 const { app, shutdown } = createApp(config.app);
 
 const server = app.listen(config.port, config.host, () => {
-  console.log(
-    JSON.stringify({
-      msg: 'demo-shop listening',
-      host: config.host,
-      port: config.port,
-      fixtures: config.app.fixturesEnabled ? 'enabled' : 'disabled',
-    }),
-  );
+  console.log(JSON.stringify({ msg: 'demo-shop listening' }));
 });
 
 function stop(signal: string): void {

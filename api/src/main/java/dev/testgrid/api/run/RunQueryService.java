@@ -83,7 +83,8 @@ public class RunQueryService {
             present(statuses), blankToNull(suiteKey), blankToNull(branch), present(triggers));
 
     // One extra row tells us whether another page exists without a count(*) query.
-    List<RunSummary> rows = runs.listRuns(scope.projectId(), filter, after, size + 1);
+    List<RunSummary> rows =
+        runs.listRuns(scope.projectId(), filter, after, Math.incrementExact(size));
     if (rows.size() <= size) {
       return new Page<>(rows, null);
     }

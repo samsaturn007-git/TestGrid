@@ -40,7 +40,13 @@ jobs:
           cache-dependency-path: api/pom.xml
       - run: pnpm install --frozen-lockfile
       - name: make check (format, lint, typecheck)
-        run: make check
+        run: |
+          set -o pipefail
+          for attempt in 1 2 3; do
+            if make check 2>&1 | tee "$RUNNER_TEMP/check.log"; then exit 0; fi
+            if ! grep -q '429.*Too Many Requests' "$RUNNER_TEMP/check.log" || [ "$attempt" = 3 ]; then exit 1; fi
+            sleep "$((attempt * 30))"
+          done
       - name: make test (node:test, Vitest + ./mvnw verify)
         run: make test
       - name: Vocabulary check

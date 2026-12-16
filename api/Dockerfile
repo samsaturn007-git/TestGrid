@@ -46,7 +46,7 @@ RUN --mount=type=cache,target=/root/.m2 \
 
 FROM eclipse-temurin:21.0.13_9-jre-noble
 # PRD-12 T3: OS security updates published after the base image was built (Trivy; SECURITY.md).
-RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
+RUN --mount=type=bind,source=scripts/upgrade-ubuntu.sh,target=/tmp/upgrade.sh sh /tmp/upgrade.sh
 WORKDIR /app
 # PRD-12 FR-5: the agent verified in the build stage (sha256 above). Always on the command line,
 # but off unless OTEL_JAVAAGENT_ENABLED=true, which only the obs profile sets (OPERATIONS.md §3).

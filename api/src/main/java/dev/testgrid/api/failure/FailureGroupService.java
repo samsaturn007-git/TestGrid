@@ -322,7 +322,7 @@ public class FailureGroupService {
       params.put("cid", cursor.id());
     }
     sql.append(" ORDER BY occurrence_count DESC, id DESC LIMIT :limit");
-    params.put("limit", limit + 1);
+    params.put("limit", Math.incrementExact(limit));
     List<SummaryRow> rows = jdbc.sql(sql.toString()).params(params).query(SUMMARY).list();
     boolean more = rows.size() > limit;
     List<SummaryRow> page = more ? rows.subList(0, limit) : rows;

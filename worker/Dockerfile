@@ -16,8 +16,7 @@ FROM mcr.microsoft.com/playwright:v1.65.1-noble AS worker-base
 # `node --version` in the image); the worker runs its TypeScript with Node's type stripping.
 # PRD-12 T3: OS security updates published after the base image was built (Trivy; SECURITY.md).
 # nodejs is held: an upgrade would move Node off the repo's pin (it went to 26.15.0 on 2026-12-10).
-RUN apt-mark hold nodejs && apt-get update && apt-get upgrade -y --no-install-recommends \
- && rm -rf /var/lib/apt/lists/*
+RUN --mount=type=bind,source=scripts/upgrade-ubuntu.sh,target=/tmp/upgrade.sh apt-mark hold nodejs && sh /tmp/upgrade.sh
 ENV NODE_ENV=production \
     PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 WORKDIR /app
