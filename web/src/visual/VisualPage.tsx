@@ -10,7 +10,13 @@ import { OutcomeBadge, pixelSummary, reviewLabel } from './VisualBadges.tsx';
 // PRD-14 FR-4: the review queue. Screenshots waiting for a decision come first by default; every
 // row opens the three-pane comparison. Filters live in the address, like the other lists.
 
-const REVIEWS: (VisualReview | 'ALL')[] = ['UNREVIEWED', 'ALL', 'APPROVED', 'REJECTED', 'NOT_NEEDED'];
+const REVIEWS: (VisualReview | 'ALL')[] = [
+  'UNREVIEWED',
+  'ALL',
+  'APPROVED',
+  'REJECTED',
+  'NOT_NEEDED',
+];
 
 function Row({ c }: { c: VisualComparison }) {
   return (
