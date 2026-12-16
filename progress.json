@@ -1,7 +1,7 @@
 {
   "project": "TestGrid",
   "version": 2,
-  "updated_at": "2026-12-11T09:14:30+00:00",
+  "updated_at": "2026-12-16T20:07:45+00:00",
   "prds": {
     "PRD-00": {
       "title": "Product definition, ADRs and delivery governance",
@@ -556,7 +556,7 @@
     "PRD-13": {
       "title": "Documentation, reproducible release, demos and resume proof",
       "filename": "prds/PRD-13-portfolio-and-release.md",
-      "status": "in_progress",
+      "status": "done",
       "deps": [
         "PRD-12"
       ],
@@ -591,10 +591,10 @@
         },
         "T7": {
           "label": "Run from-clean-clone reviewer acceptance test and tag the release.",
-          "done": false
+          "done": true
         }
       },
-      "evidence": null,
+      "evidence": "docs/evidence/PRD-13.md",
       "blocker": null
     },
     "PRD-14": {
