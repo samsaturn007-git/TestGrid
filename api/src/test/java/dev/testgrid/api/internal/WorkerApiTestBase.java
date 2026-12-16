@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.jayway.jsonpath.JsonPath;
 import dev.testgrid.api.project.LocalProject;
 import dev.testgrid.api.support.PostgresTestcontainer;
+import dev.testgrid.api.support.TestDb;
 import dev.testgrid.api.support.TestTokens;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -65,14 +66,14 @@ abstract class WorkerApiTestBase {
   @BeforeEach
   void clean() {
     TestTokens.ensureAdmin(jdbc);
-    jdbc.sql(
-            "TRUNCATE workers, outbox_events, quality_evaluations, external_sessions, duration_stats, target_case_assignments, artifacts, attempt_heartbeats, case_results, attempts, failure_fingerprints, audit_events, case_health, run_events, run_targets, runs")
-        .update();
+    TestDb.truncate(
+        jdbc,
+        "TRUNCATE workers, outbox_events, quality_evaluations, external_sessions, duration_stats, target_case_assignments, artifacts, attempt_heartbeats, case_results, attempts, failure_fingerprints, audit_events, case_health, run_events, run_targets, runs");
     jdbc.sql(
             "UPDATE scheduler_settings SET global_max_sessions = 3, policy = 'FIFO', aging_weight = 0")
         .update();
     // TRUNCATE skips the row-level guards; put back exactly the policy V14 seeds.
-    jdbc.sql("TRUNCATE quarantines, quality_policies CASCADE").update();
+    TestDb.truncate(jdbc, "TRUNCATE quarantines, quality_policies CASCADE");
     jdbc.sql(
             "INSERT INTO quality_policies (project_id, version, policy, active)"
                 + " VALUES (:p, 1, CAST(:policy AS jsonb), true)")

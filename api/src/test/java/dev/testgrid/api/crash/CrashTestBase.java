@@ -10,6 +10,7 @@ import dev.testgrid.api.project.LocalProject;
 import dev.testgrid.api.run.CreateRunRequest;
 import dev.testgrid.api.run.RunCreationService;
 import dev.testgrid.api.support.PostgresTestcontainer;
+import dev.testgrid.api.support.TestDb;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -67,10 +68,10 @@ abstract class CrashTestBase {
 
   @BeforeEach
   void cleanState() {
-    jdbc.sql(
-            "TRUNCATE workers, outbox_events, quality_evaluations, external_sessions, duration_stats, target_case_assignments, artifacts, attempt_heartbeats, case_results, attempts, failure_fingerprints, audit_events, case_health, run_events, run_targets,"
-                + " runs")
-        .update();
+    TestDb.truncate(
+        jdbc,
+        "TRUNCATE workers, outbox_events, quality_evaluations, external_sessions, duration_stats, target_case_assignments, artifacts, attempt_heartbeats, case_results, attempts, failure_fingerprints, audit_events, case_health, run_events, run_targets,"
+            + " runs");
     jdbc.sql(
             "UPDATE scheduler_settings SET global_max_sessions = 3, max_attempts = :m,"
                 + " lease_ttl_s = :ttl")

@@ -11,6 +11,7 @@ import dev.testgrid.api.run.CreateRunRequest;
 import dev.testgrid.api.run.RunCreationService;
 import dev.testgrid.api.support.PostgresTestcontainer;
 import dev.testgrid.api.support.RabbitTestcontainer;
+import dev.testgrid.api.support.TestDb;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
@@ -48,9 +49,9 @@ abstract class DispatchTestBase {
   @BeforeEach
   void cleanState() {
     // TRUNCATE skips the row-level guards on run_events and outbox_events.
-    jdbc.sql(
-            "TRUNCATE outbox_events, quality_evaluations, external_sessions, duration_stats, target_case_assignments, artifacts, attempt_heartbeats, case_results, attempts, failure_fingerprints, audit_events, case_health, run_events, run_targets, runs")
-        .update();
+    TestDb.truncate(
+        jdbc,
+        "TRUNCATE outbox_events, quality_evaluations, external_sessions, duration_stats, target_case_assignments, artifacts, attempt_heartbeats, case_results, attempts, failure_fingerprints, audit_events, case_health, run_events, run_targets, runs");
     jdbc.sql(
             "UPDATE scheduler_settings SET global_max_sessions = 3, max_attempts = 3, policy = 'FIFO',"
                 + " aging_weight = 0")

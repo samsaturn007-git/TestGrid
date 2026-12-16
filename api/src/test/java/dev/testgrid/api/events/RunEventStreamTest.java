@@ -6,6 +6,7 @@ import static org.awaitility.Awaitility.await;
 import com.jayway.jsonpath.JsonPath;
 import dev.testgrid.api.project.LocalProject;
 import dev.testgrid.api.support.PostgresTestcontainer;
+import dev.testgrid.api.support.TestDb;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -49,9 +50,9 @@ class RunEventStreamTest {
 
   @BeforeEach
   void setUp() {
-    jdbc.sql(
-            "TRUNCATE quality_evaluations, external_sessions, duration_stats, target_case_assignments, artifacts, attempt_heartbeats, case_results, attempts, failure_fingerprints, audit_events, case_health, run_events, run_targets, runs")
-        .update();
+    TestDb.truncate(
+        jdbc,
+        "TRUNCATE quality_evaluations, external_sessions, duration_stats, target_case_assignments, artifacts, attempt_heartbeats, case_results, attempts, failure_fingerprints, audit_events, case_health, run_events, run_targets, runs");
     runId = insertRun();
   }
 

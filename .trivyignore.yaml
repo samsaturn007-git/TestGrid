@@ -21,6 +21,9 @@ vulnerabilities:
   - id: CVE-2026-54369
     statement: 'demo-shop libacl1: needs a privileged process applying ACLs; the container runs as node with no capabilities; fix deferred by Debian.'
     expired_at: 2027-03-10
+  - id: CVE-2026-91094
+    statement: 'demo-shop dpkg: symlink traversal when dpkg-source unpacks quilt patches of a source package; the container never unpacks source packages or installs anything at run time (non-root node user, no capabilities); fix deferred by Debian. Added 2026-12-16.'
+    expired_at: 2027-03-16
   - id: CVE-2026-9538
     statement: 'demo-shop perl-base Archive::Tar: perl is never run; fix deferred by Debian.'
     expired_at: 2027-03-10
