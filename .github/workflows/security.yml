@@ -102,6 +102,9 @@ jobs:
       - uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           upload: never
+          # On a push to main the action also uploads its database by default, which needs
+          # security-events: write and fails with this workflow's read-only token.
+          upload-database: false
           output: codeql-results
           category: /language:${{ matrix.language }}
       - name: Fail on error-level or high-severity results
