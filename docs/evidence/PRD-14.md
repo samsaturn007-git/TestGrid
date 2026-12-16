@@ -1,10 +1,10 @@
 # Evidence — PRD-14
 
 **PRD:** `prds/PRD-14-visual-regression-optional.md`
-**Branch / commits:** `prd-14/visual-regression`, cut from `prd-13/ci-fixes` at `3af28d9` (PR #19, not yet merged). Commits: `9800031` (T2, T3), `afbc676` (T1, T4, T5), `29a3d25` (style), `81837f5` (fix found by the live drill), and the evidence commit that adds this file.
+**Branch / commits:** `prd-14/visual-regression`, rebased onto main at `a3ed0a0` (after PR #21 closed PRD-13 and #22 and #20 made main's CI green; `v1.0.0` is tagged on `32f6b66`). Commits: `366fc66` (T2, T3), `c7e8247` (T1, T4, T5), `8a3fa9b` (style), `a2c2c45` (fix found by the live drill), and the evidence commits.
 **Reviewer:** the developer (repository owner). Not yet reviewed.
 **Date:** 2026-12-16 (UTC)
-**Outcome:** pending review. T1–T5 are implemented, and AC-1, AC-2 and AC-3 are checked below against unit, integration and live runs. **The tracker is not updated:** PRD-14 depends on PRD-13, which is still `in_progress` until PR #19 merges and `v1.0.0` is tagged. `tools/progress.py start PRD-14` refuses until then, so no `check` has been run either.
+**Outcome:** pending review. T1–T5 are implemented, and AC-1, AC-2 and AC-3 are checked below against unit, integration and live runs. Tracker: PRD-14 started on 2026-12-16 after PRD-13 was closed, with T1–T5 checked (`tools/progress.py check`); `done` waits for the developer's review of this file.
 
 **Environment and test types.**
 - Reference machine: Apple M4, 16 GiB, macOS, OrbStack (Docker 29.8.2, VM about 8 GiB), Node 26.13.1, JDK 21.
@@ -33,11 +33,11 @@
 
 | Task | Commit(s) | Notes |
 |---|---|---|
-| T1 | `afbc676` | [ADR-008](../decisions/ADR-008-visual-regression.md). The capture is in the spec; the API compares with the YIQ metric. The coefficients were checked against `playwright-core@1.65.1/lib/coreBundle.js`. Licences checked with `npm view`: pixelmatch 8.0.0 ISC, odiff-bin 4.5.1 MIT, pngjs 7.0.0 MIT, @playwright/test Apache-2.0; none is added. Decisions the PRD left open are N69–N72. |
-| T2 | `9800031`, `afbc676` | V25: `visual_comparisons` and `visual_baselines`, with triggers, the active-per-key partial index and the `baseline:write` scope. The snapshot upload, the review API, the orphan sweeper knowing visual keys, and contracts §2.1, §3, §4, §6, §7 and §12, with the OpenAPI spec and TS types regenerated. |
-| T3 | `9800031`, `81837f5` | `VisualDiff` and `VisualImages`, which checks the header size before decoding. The thresholds come from `testgrid.visual.*` and are stored on every comparison. `81837f5` fixes what the first live drill found (below). |
-| T4 | `afbc676`, `29a3d25` | `/visual` (queue) and `/visual/{id}`: baseline, current and diff panes; a slider overlay on a native range input; approve or reject with a reason; the versions and the audit history. The policy page gets a `visualDiff.blocking` toggle, and the nav a link. |
-| T5 | `9800031`, `afbc676`, `81837f5` | The `visual-smoke` suite (3 cases); `DEMO_SHOP_STYLE=regression`; `make visual-drill`; stable, noisy and real-change images in `VisualDiffTest`; the integration and component tests above. |
+| T1 | `c7e8247` | [ADR-008](../decisions/ADR-008-visual-regression.md). The capture is in the spec; the API compares with the YIQ metric. The coefficients were checked against `playwright-core@1.65.1/lib/coreBundle.js`. Licences checked with `npm view`: pixelmatch 8.0.0 ISC, odiff-bin 4.5.1 MIT, pngjs 7.0.0 MIT, @playwright/test Apache-2.0; none is added. Decisions the PRD left open are N69–N72. |
+| T2 | `366fc66`, `c7e8247` | V25: `visual_comparisons` and `visual_baselines`, with triggers, the active-per-key partial index and the `baseline:write` scope. The snapshot upload, the review API, the orphan sweeper knowing visual keys, and contracts §2.1, §3, §4, §6, §7 and §12, with the OpenAPI spec and TS types regenerated. |
+| T3 | `366fc66`, `a2c2c45` | `VisualDiff` and `VisualImages`, which checks the header size before decoding. The thresholds come from `testgrid.visual.*` and are stored on every comparison. `a2c2c45` fixes what the first live drill found (below). |
+| T4 | `c7e8247`, `8a3fa9b` | `/visual` (queue) and `/visual/{id}`: baseline, current and diff panes; a slider overlay on a native range input; approve or reject with a reason; the versions and the audit history. The policy page gets a `visualDiff.blocking` toggle, and the nav a link. |
+| T5 | `366fc66`, `c7e8247`, `a2c2c45` | The `visual-smoke` suite (3 cases); `DEMO_SHOP_STYLE=regression`; `make visual-drill`; stable, noisy and real-change images in `VisualDiffTest`; the integration and component tests above. |
 
 ## Changed files
 
@@ -60,11 +60,11 @@
 ```text
 $ ./mvnw -o test -Dtest='VisualApiTest,QualityRulesTest,QualityApiTest,VisualDiffTest'     (before the rename)
 Tests run: 69, Failures: 0 — VisualDiffTest 11, VisualApiTest 12, QualityApiTest 13, QualityRulesTest incl. vis004 ×4
-$ ./mvnw -o test -Dtest='VisualApiTest,InputValidationApiTest,ArtifactUploadTest'          (after 81837f5)
+$ ./mvnw -o test -Dtest='VisualApiTest,InputValidationApiTest,ArtifactUploadTest'          (after a2c2c45)
 Tests run: 29, Failures: 0, Errors: 0, Skipped: 0
 $ ./mvnw -B test                                (full API suite, before the last three fixes below)
 Tests run: 779, Failures: 3   → ManifestLoaderTest, ManifestSeedingTest, ShardBalanceFixturesTest counted
-                                 the suites before visual-smoke existed; fixed in afbc676, rerun green
+                                 the suites before visual-smoke existed; fixed in c7e8247, rerun green
 $ pnpm --filter worker test         ℹ tests 196 → 203 with snapshots.test.ts; pass, fail 0
 $ pnpm --filter demo-shop test      ℹ tests 47  ℹ pass 47  ℹ fail 0
 $ pnpm --filter web exec vitest run  Test Files 34 passed (34)  Tests 360 passed (360)
@@ -97,7 +97,7 @@ GET /runs/c736cf92…/quality → outcome PASS; visual-diff FAIL, blocking false
 ```
 
 ```text
-$ make check && make test      (on 81837f5, the final code; raw/prd-14/check-and-test-summary.txt)
+$ make check && make test      (on a2c2c45, the final code; raw/prd-14/check-and-test-summary.txt)
 make check: prettier, eslint, tsc in every package and scripts, spotless:check and compile: clean
 worker 203 pass · demo-shop 47 · cli 40 · chaos 15 · bench 15 · web 360 (34 files) · test-analyze 6 OK
 api ./mvnw verify: 793 tests, 0 failures, 0 errors, 0 skipped (119 classes, surefire reports)
@@ -106,7 +106,7 @@ exit 0
 
 ## Negative / failure tests
 
-- **A real bug found by the first live drill (`81837f5`).**
+- **A real bug found by the first live drill (`a2c2c45`).**
   - **What happened:** every catalog shot was lost on all three engines; 6 of 9 comparisons arrived (`raw/prd-14/visual-drill-0-64kb-bug.txt`). The worker logged `400 validation-failed` and, as designed, the runs still `PASSED`.
   - **Diagnosis:** a replay through the real controller in a temporary test gave `"request body exceeds 64 KB"`. The PRD-02 JSON body cap ran before the upload's own 5 MB streaming limit; the catalog shot is 72 KB, the others 21 and 31 KB. Every synthetic test image had been under 64 KB.
   - **Fix:** the cap now skips `/internal/v1/attempts/{id}/snapshots`, as it skips artifact uploads; the internal access filter still runs first.
@@ -127,7 +127,6 @@ exit 0
 
 ## Skipped or mocked tests
 
-- **The tracker:** not started or checked, because PRD-13 isn't `done` yet (see the header).
 - **The web E2E (Playwright, `make dashboard-e2e`):** not extended. The pages are covered by component tests with a fake API and by the live screenshots. The keyboard path is a native `<input type="range">` and native buttons.
 - **CI:** this branch is not pushed. Nothing here has run on GitHub Actions yet.
 
