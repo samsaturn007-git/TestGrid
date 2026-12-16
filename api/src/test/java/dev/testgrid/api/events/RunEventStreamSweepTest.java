@@ -3,6 +3,7 @@ package dev.testgrid.api.events;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.testgrid.api.support.PostgresTestcontainer;
+import dev.testgrid.api.support.TestDb;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,9 +32,9 @@ class RunEventStreamSweepTest {
 
   @BeforeEach
   void setUp() {
-    jdbc.sql(
-            "TRUNCATE quality_evaluations, external_sessions, duration_stats, target_case_assignments, artifacts, attempt_heartbeats, case_results, attempts, failure_fingerprints, audit_events, case_health, run_events, run_targets, runs")
-        .update();
+    TestDb.truncate(
+        jdbc,
+        "TRUNCATE quality_evaluations, external_sessions, duration_stats, target_case_assignments, artifacts, attempt_heartbeats, case_results, attempts, failure_fingerprints, audit_events, case_health, run_events, run_targets, runs");
     runId = RunEventStreamTest.insertRun(jdbc);
   }
 
