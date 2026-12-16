@@ -133,7 +133,7 @@ public class FailureGroupController {
     if (limit != null) {
       if (limit.matches("^[0-9]{1,3}$")
           && Integer.parseInt(limit) >= 1
-          && Integer.parseInt(limit) <= 100) {
+          && Integer.parseInt(limit) <= FailureGroupService.MAX_LIMIT) {
         parsedLimit = Integer.parseInt(limit);
       } else {
         errors.add(new FieldError("limit", "must be 1-100"));
