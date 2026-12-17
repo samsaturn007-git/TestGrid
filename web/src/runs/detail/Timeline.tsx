@@ -196,7 +196,7 @@ function TargetBlock({
   return (
     <article
       aria-labelledby={headingId}
-      className="flex flex-col gap-3 rounded-panel border border-hairline bg-surface p-4"
+      className="flex flex-col gap-3 rounded-panel border border-hairline bg-surface shadow-card p-4"
     >
       <h3 id={headingId} className="flex items-center gap-2 font-mono text-mono font-medium">
         {isCloudTargetKey(target.targetKey) ? (

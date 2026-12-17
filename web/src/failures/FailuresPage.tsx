@@ -151,7 +151,7 @@ export function FailuresPage() {
         </EmptyState>
       ) : null}
       {items.length > 0 ? (
-        <div className="overflow-hidden rounded-panel border border-hairline bg-surface">
+        <div className="overflow-hidden rounded-panel border border-hairline bg-surface shadow-card">
           <ul aria-label="Failure groups">
             {items.map((g) => (
               <GroupRow key={g.id} group={g} />

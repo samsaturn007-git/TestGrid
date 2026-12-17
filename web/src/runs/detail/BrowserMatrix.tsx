@@ -36,7 +36,7 @@ export function BrowserMatrix({
       {casesLoading && rows.length === 0 ? <LoadingState label="Loading cases…" /> : null}
       <div
         hidden={casesLoading && rows.length === 0}
-        className="overflow-x-auto rounded-panel border border-hairline bg-surface"
+        className="overflow-x-auto rounded-panel border border-hairline bg-surface shadow-card"
       >
         <table className="w-full border-collapse text-left">
           <caption className="sr-only">Case results by engine, latest attempt per target</caption>

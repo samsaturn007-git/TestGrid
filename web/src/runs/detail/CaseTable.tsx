@@ -110,7 +110,7 @@ export function CaseTable({
               role="tabpanel"
               id={`${id}-tabpanel`}
               aria-labelledby={`${id}-tab-${selected}`}
-              className="overflow-x-auto rounded-panel border border-hairline bg-surface"
+              className="overflow-x-auto rounded-panel border border-hairline bg-surface shadow-card"
             >
               {!latest ? (
                 <p className="px-4 py-3 text-body text-text-muted">

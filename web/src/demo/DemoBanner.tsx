@@ -1,3 +1,4 @@
+import { IconInfoCircleFilled } from '@tabler/icons-react';
 import meta from '../../../demo-data/meta.json' with { type: 'json' };
 
 /**
@@ -10,11 +11,14 @@ export function DemoBanner() {
     <div
       role="note"
       aria-label="Recorded sample"
-      className="border-b border-hairline-soft bg-surface px-6 py-2 text-body-sm text-text-secondary"
+      className="flex items-start gap-2.5 border-b border-info-rim/60 bg-info-tint/60 px-4 py-2 text-body-sm text-text-secondary md:px-6"
     >
-      <strong className="font-semibold text-text">Recorded sample.</strong> A read-only demo of
-      TestGrid with data captured on {captured} from real runs on a local stack. There is no
-      backend: nothing can be run, changed or downloaded here.
+      <IconInfoCircleFilled size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-info" />
+      <p>
+        <strong className="font-semibold text-text">Recorded sample.</strong> A read-only demo of
+        TestGrid with data captured on {captured} from real runs on a local stack. There is no
+        backend: nothing can be run, changed or downloaded here.
+      </p>
     </div>
   );
 }

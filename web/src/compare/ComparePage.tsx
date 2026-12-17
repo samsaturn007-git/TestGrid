@@ -147,7 +147,7 @@ function Comparison({ data }: { data: RunComparisonView }) {
     <>
       <section
         aria-label="Runs compared"
-        className="grid grid-cols-1 gap-3 rounded-panel border border-hairline bg-surface p-4 sm:grid-cols-[minmax(0,1fr)_32px_minmax(0,1fr)] sm:items-center"
+        className="grid grid-cols-1 gap-3 rounded-panel border border-hairline bg-surface shadow-card p-4 sm:grid-cols-[minmax(0,1fr)_32px_minmax(0,1fr)] sm:items-center"
       >
         <RunSide label={baseLabel} run={data.base} />
         <span aria-hidden="true" className="hidden text-center text-text-muted sm:block">
@@ -163,7 +163,7 @@ function Comparison({ data }: { data: RunComparisonView }) {
       )}
       <section
         aria-label="Changes by category"
-        className="overflow-hidden rounded-panel border border-hairline bg-surface"
+        className="overflow-hidden rounded-panel border border-hairline bg-surface shadow-card"
       >
         {ORDER.map((category) => (
           <Group

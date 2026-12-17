@@ -1,3 +1,4 @@
+import { IconArrowRight, IconChevronRight } from '@tabler/icons-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import {
@@ -7,12 +8,13 @@ import {
   useRunCounts,
   useWorkers,
 } from '../api/queries.ts';
-import type { RunSummary } from '../api/types.ts';
+import type { RunCounts, RunSummary } from '../api/types.ts';
 import { primaryButton } from '../components/buttons.ts';
 import { CapacityMeter, WorkerStateCounts } from '../components/Capacity.tsx';
 import { RefreshNotice } from '../components/RefreshNotice.tsx';
 import { ErrorState, LoadingState } from '../components/States.tsx';
 import { StatusBadge } from '../components/StatusBadge.tsx';
+import { resolveStatus, type StatusRole } from '../components/status.ts';
 import { formatAbsolute, formatAgo, formatDuration, useNow } from '../lib/time.ts';
 import { useNewRun } from '../runs/newRunContext.ts';
 import { Page } from './Page.tsx';
@@ -63,6 +65,8 @@ export function OverviewPage() {
         />
       ) : null}
 
+      {counts.data && counts.data.total > 0 ? <Health counts={counts.data} /> : null}
+
       <section aria-labelledby="counts-h" className="flex flex-col gap-3">
         <h2
           id="counts-h"
@@ -78,11 +82,22 @@ export function OverviewPage() {
               <li
                 key={status}
                 aria-label={`${count} ${status} ${count === 1 ? 'run' : 'runs'} in the last ${counts.data.hours} hours`}
-                className="flex flex-col gap-3 rounded-panel border border-hairline bg-surface p-4"
+                className={[
+                  'relative flex flex-col gap-4 overflow-hidden rounded-panel border p-4 transition-colors duration-150',
+                  count === 0
+                    ? 'border-hairline-soft bg-transparent'
+                    : 'border-hairline bg-surface shadow-card hover:border-hairline-strong',
+                ].join(' ')}
               >
+                {count > 0 ? (
+                  <span
+                    aria-hidden="true"
+                    className={`absolute inset-x-0 top-0 h-[2px] ${ROLE_BAR[resolveStatus('run', status).role]}`}
+                  />
+                ) : null}
                 <StatusBadge kind="run" status={status} animate={false} />
                 <span
-                  className={`font-mono text-[32px] font-semibold leading-none ${count === 0 ? 'text-text-muted' : ''}`}
+                  className={`font-mono text-[32px] font-semibold leading-none tracking-[-0.02em] ${count === 0 ? 'text-text-muted' : ''}`}
                 >
                   {count}
                 </span>
@@ -152,16 +167,28 @@ function Panel({
   children: ReactNode;
 }) {
   return (
-    <section aria-labelledby={id} className="flex min-w-0 flex-col gap-3">
-      <div className="flex items-baseline justify-between gap-3">
+    <section
+      aria-labelledby={id}
+      className="flex min-w-0 flex-col overflow-hidden rounded-panel border border-hairline bg-surface shadow-card"
+    >
+      <div className="flex items-center justify-between gap-3 border-b border-hairline-soft px-5 py-3.5">
         <h2 id={id} className="text-heading">
           {title}
         </h2>
-        <Link to={link.to} className="text-body-sm">
-          {link.label} <span aria-hidden="true">→</span>
+        <Link
+          to={link.to}
+          className="group inline-flex items-center gap-1 text-body-sm font-medium no-underline hover:underline"
+        >
+          {link.label}
+          <IconArrowRight
+            size={14}
+            stroke={2}
+            aria-hidden="true"
+            className="transition-transform duration-150 group-hover:translate-x-0.5"
+          />
         </Link>
       </div>
-      <div className="rounded-panel border border-hairline bg-surface p-4">{children}</div>
+      <div className="p-5">{children}</div>
     </section>
   );
 }
@@ -190,10 +217,13 @@ function RecentRun({ run, now }: { run: RunSummary; now: number }) {
     .filter(Boolean)
     .join(' · ');
   return (
-    <li className="grid grid-cols-[110px_minmax(0,1fr)_auto_auto] items-center gap-3 border-b border-hairline-soft py-2 last:border-b-0">
+    <li className="group relative -mx-2 grid grid-cols-[110px_minmax(0,1fr)_auto_auto_16px] items-center gap-3 rounded-card px-2 py-2.5 transition-colors duration-150 hover:bg-raised">
       <StatusBadge kind="run" status={run.status} size="dense" />
       <span className="flex min-w-0 flex-col">
-        <Link to={`/runs/${run.id}`} className="truncate font-mono text-mono">
+        <Link
+          to={`/runs/${run.id}`}
+          className="truncate font-mono text-mono text-text no-underline after:absolute after:inset-0 after:content-[''] hover:underline"
+        >
           {run.suiteKey} <span className="text-text-muted">#{run.id.slice(0, 8)}</span>
         </Link>
         <span className="truncate text-body-sm text-text-muted">
@@ -214,6 +244,89 @@ function RecentRun({ run, now }: { run: RunSummary; now: number }) {
           ? formatDuration(Date.parse(run.finishedAt) - Date.parse(run.startedAt))
           : '—'}
       </span>
+      <IconChevronRight
+        size={16}
+        aria-hidden="true"
+        className="text-text-muted opacity-0 transition-[opacity,transform] duration-150 group-hover:translate-x-0.5 group-hover:opacity-100"
+      />
     </li>
+  );
+}
+
+// Literal class names, so Tailwind's scanner generates every one of them.
+const ROLE_BAR: Record<StatusRole, string> = {
+  neutral: 'bg-neutral',
+  info: 'bg-info',
+  success: 'bg-success',
+  danger: 'bg-danger',
+  warning: 'bg-warning',
+  infra: 'bg-infra',
+  abandoned: 'bg-abandoned',
+  flaky: 'bg-flaky',
+};
+
+const IN_FLIGHT = new Set(['QUEUED', 'RUNNING']);
+
+/**
+ * The window at a glance: pass rate over finished runs and one bar split by status. Both come
+ * straight from the counts the API returned, so they can never disagree with the tiles below.
+ */
+function Health({ counts }: { counts: RunCounts }) {
+  const finished = counts.items.filter((i) => !IN_FLIGHT.has(i.status));
+  const finishedTotal = finished.reduce((sum, i) => sum + i.count, 0);
+  const passed = counts.items.find((i) => i.status === 'PASSED')?.count ?? 0;
+  const inFlight = counts.total - finishedTotal;
+  const rate = finishedTotal > 0 ? Math.round((passed / finishedTotal) * 1000) / 10 : null;
+  const segments = counts.items.filter((i) => i.count > 0);
+  const summary = segments.map((i) => `${i.count} ${i.status}`).join(', ');
+
+  return (
+    <section
+      aria-labelledby="health-h"
+      className="grid gap-6 rounded-panel border border-hairline bg-surface p-5 shadow-card md:grid-cols-[minmax(200px,auto)_minmax(0,1fr)] md:items-center md:gap-10"
+    >
+      <h2 id="health-h" className="sr-only">
+        Health · last {counts.hours} h
+      </h2>
+      <div className="flex flex-col gap-1">
+        <span className="text-body-sm text-text-muted">Pass rate</span>
+        <span className="flex items-baseline gap-1 font-mono text-[44px] font-semibold leading-none tracking-[-0.03em]">
+          {rate === null ? '—' : rate}
+          {rate === null ? null : <span className="text-[22px] text-text-muted">%</span>}
+        </span>
+        <span className="text-body-sm text-text-muted">
+          {passed} of {finishedTotal} finished {finishedTotal === 1 ? 'run' : 'runs'} passed
+          {inFlight > 0 ? `, ${inFlight} in flight` : ''}
+        </span>
+      </div>
+      <div className="flex min-w-0 flex-col gap-3">
+        <div
+          role="img"
+          aria-label={`Runs by status in the last ${counts.hours} hours: ${summary}`}
+          className="flex h-3 w-full gap-[3px] overflow-hidden rounded-full"
+        >
+          {segments.map((i) => (
+            <span
+              key={i.status}
+              className={`h-full origin-left animate-[tg-grow_700ms_var(--tg-ease-spring)_both] first:rounded-l-full last:rounded-r-full ${ROLE_BAR[resolveStatus('run', i.status).role]}`}
+              style={{ flexGrow: i.count, flexBasis: 0 }}
+            />
+          ))}
+        </div>
+        <ul aria-hidden="true" className="flex flex-wrap gap-x-5 gap-y-1.5">
+          {segments.map((i) => (
+            <li key={i.status} className="flex items-center gap-2 text-body-sm text-text-secondary">
+              <span
+                className={`size-2 rounded-full ${ROLE_BAR[resolveStatus('run', i.status).role]}`}
+              />
+              <span className="font-mono text-mono-sm">{i.status}</span>
+              <span className="font-mono text-mono-sm text-text-muted">
+                {Math.round((i.count / counts.total) * 100)}%
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
   );
 }

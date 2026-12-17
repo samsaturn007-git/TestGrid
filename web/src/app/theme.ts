@@ -31,3 +31,20 @@ export function saveTheme(theme: Theme): void {
     // Private mode or storage disabled: the choice lasts for this page only.
   }
 }
+
+// One store for every theme control (header toggle, command palette), so they never disagree.
+const listeners = new Set<() => void>();
+
+export function subscribeTheme(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+export function setTheme(theme: Theme): void {
+  saveTheme(theme);
+  listeners.forEach((l) => l());
+}
+
+export function toggleTheme(): void {
+  setTheme(effectiveTheme() === 'dark' ? 'light' : 'dark');
+}

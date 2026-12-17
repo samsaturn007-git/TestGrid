@@ -38,7 +38,7 @@ export function ExternalSessions({
         </p>
       ) : null}
       {data && data.sessions.length > 0 ? (
-        <div className="overflow-x-auto rounded-panel border border-hairline bg-surface">
+        <div className="overflow-x-auto rounded-panel border border-hairline bg-surface shadow-card">
           <table className="w-full border-collapse text-left text-body-sm">
             <caption className="sr-only">BrowserStack sessions by target and attempt</caption>
             <thead className="bg-canvas">

@@ -72,7 +72,7 @@ function SuiteCard({ suite }: { suite: Suite }) {
   return (
     <article
       aria-labelledby={headingId}
-      className="overflow-hidden rounded-panel border border-hairline bg-surface"
+      className="overflow-hidden rounded-panel border border-hairline bg-surface shadow-card"
     >
       <div className="flex flex-wrap items-center gap-x-6 gap-y-4 px-5 py-[18px]">
         <div className="flex min-w-0 flex-[1_1_280px] flex-col gap-2">

@@ -68,6 +68,8 @@
   --shadow-*: initial;
   --shadow-popover: var(--tg-shadow-popover);
   --shadow-dialog: var(--tg-shadow-dialog);
+  --shadow-card: var(--tg-shadow-card);
+  --shadow-raised: var(--tg-shadow-raised);
 
   /* Type scale from tokens.json "type". */
   --text-*: initial;
@@ -100,11 +102,17 @@
   --text-numeral--font-weight: 600;
 
   --ease-out: var(--tg-ease-out);
+  --ease-spring: var(--tg-ease-spring);
+
+  --color-glass: var(--tg-glass);
 }
 
 @layer base {
   html {
-    background: var(--tg-canvas);
+    background:
+      var(--tg-ambient) no-repeat,
+      var(--tg-canvas);
+    min-height: 100%;
     color: var(--tg-text);
     font-family: var(--tg-font-sans);
     font-size: 14px;
@@ -122,5 +130,186 @@
 
   a {
     color: var(--tg-info);
+    text-underline-offset: 3px;
+  }
+
+  ::selection {
+    background: var(--tg-info-tint);
+    color: var(--tg-text);
+  }
+
+  /* Thin, theme-aware scrollbars instead of the platform's thick grey ones. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--tg-hairline-strong) transparent;
+  }
+
+  /* Form controls: one hover and focus treatment for every page's inputs and selects. */
+  select,
+  textarea,
+  input:not([type='checkbox'], [type='radio'], [type='range']) {
+    transition:
+      border-color 120ms var(--tg-ease-out),
+      box-shadow 120ms var(--tg-ease-out),
+      background-color 120ms var(--tg-ease-out);
+  }
+  select:hover,
+  textarea:hover,
+  input:not([type='checkbox'], [type='radio'], [type='range']):hover {
+    border-color: var(--tg-text-muted);
+  }
+  select:focus-visible,
+  textarea:focus-visible,
+  input:not([type='checkbox'], [type='radio'], [type='range']):focus-visible {
+    outline-offset: 0;
+    border-color: var(--tg-focus);
+    box-shadow: 0 0 0 3px var(--tg-info-tint);
+  }
+  input[type='checkbox'],
+  input[type='radio'] {
+    accent-color: var(--tg-info);
+  }
+
+  /* Data tables: calm header, row hover so the eye can follow a row across wide tables. */
+  main table thead {
+    background: color-mix(in srgb, var(--tg-raised) 55%, transparent);
+  }
+  main table tbody tr {
+    transition: background-color 120ms var(--tg-ease-out);
+  }
+  main table tbody tr:hover {
+    background: color-mix(in srgb, var(--tg-raised) 70%, transparent);
+  }
+
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  summary {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  /*
+   * Page content rises in, one block after another; reduced motion makes it instant. Transform
+   * only, never opacity: text is at full contrast from the first frame, for readers and for the
+   * browser axe run alike.
+   */
+  .tg-enter > * {
+    animation: tg-rise var(--tg-dur-enter) var(--tg-ease-spring) both;
+  }
+  .tg-enter > :nth-child(2) {
+    animation-delay: 40ms;
+  }
+  .tg-enter > :nth-child(3) {
+    animation-delay: 80ms;
+  }
+  .tg-enter > :nth-child(4) {
+    animation-delay: 120ms;
+  }
+  .tg-enter > :nth-child(n + 5) {
+    animation-delay: 160ms;
+  }
+
+  .tg-skeleton {
+    position: relative;
+    overflow: hidden;
+    background: var(--tg-raised);
+  }
+  .tg-skeleton::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in srgb, var(--tg-text) 6%, transparent),
+      transparent
+    );
+    animation: tg-shimmer 1.4s ease-in-out infinite;
+  }
+
+  .tg-glass {
+    background: var(--tg-glass);
+    backdrop-filter: blur(14px) saturate(160%);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .tg-glass {
+      background: var(--tg-canvas);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+  }
+
+  .tg-kbd {
+    display: inline-flex;
+    min-width: 20px;
+    height: 20px;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--tg-hairline-strong);
+    border-bottom-width: 2px;
+    border-radius: var(--tg-radius-tag);
+    background: var(--tg-surface);
+    padding: 0 5px;
+    font-family: var(--tg-font-mono);
+    font-size: 11px;
+    line-height: 1;
+    color: var(--tg-text-muted);
+  }
+}
+
+@keyframes tg-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes tg-shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes tg-rise {
+  from {
+    transform: translateY(6px);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes tg-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes tg-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tg-enter > *,
+  .tg-skeleton::after,
+  [class*='animate-['] {
+    animation: none !important;
   }
 }
