@@ -20,7 +20,7 @@
 | [PRD-11](prds/PRD-11-adaptive-scheduler.md) | done | 7/7 | 16–24 h | PRD-10 | [docs/evidence/PRD-11.md](docs/evidence/PRD-11.md) |
 | [PRD-12](prds/PRD-12-security-and-deploy.md) | done | 6/6 | 16–24 h | PRD-11 | [docs/evidence/PRD-12.md](docs/evidence/PRD-12.md) |
 | [PRD-13](prds/PRD-13-portfolio-and-release.md) | done | 7/7 | 8–12 h | PRD-12 | [docs/evidence/PRD-13.md](docs/evidence/PRD-13.md) |
-| [PRD-14 (optional)](prds/PRD-14-visual-regression-optional.md) | in_progress | 5/5 | 8–14 h | PRD-13 | — |
+| [PRD-14 (optional)](prds/PRD-14-visual-regression-optional.md) | done | 5/5 | 8–14 h | PRD-13 | [docs/evidence/PRD-14.md](docs/evidence/PRD-14.md) |
 | [PRD-15 (optional)](prds/PRD-15-ai-assistance-optional.md) | not_started | 0/5 | 6–12 h | PRD-13 | — |
 
 ## Milestones
@@ -34,7 +34,7 @@
 - **Optional:** PRD-14 to PRD-15.
 
 ## Next action
-Continue [PRD-14](prds/PRD-14-visual-regression-optional.md) (in_progress); complete unfinished checkboxes and add genuine evidence.
+All eligible core PRDs are finished or blocked. Optional: PRD-15.
 
 ## Progress update commands
 

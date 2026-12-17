@@ -1,7 +1,7 @@
 {
   "project": "TestGrid",
   "version": 2,
-  "updated_at": "2026-12-16T20:08:16+00:00",
+  "updated_at": "2026-12-17T08:57:58+00:00",
   "prds": {
     "PRD-00": {
       "title": "Product definition, ADRs and delivery governance",
@@ -600,7 +600,7 @@
     "PRD-14": {
       "title": "OPTIONAL: screenshot baselines, visual diffs and approval workflow",
       "filename": "prds/PRD-14-visual-regression-optional.md",
-      "status": "in_progress",
+      "status": "done",
       "deps": [
         "PRD-13"
       ],
@@ -630,7 +630,7 @@
           "done": true
         }
       },
-      "evidence": null,
+      "evidence": "docs/evidence/PRD-14.md",
       "blocker": null
     },
     "PRD-15": {

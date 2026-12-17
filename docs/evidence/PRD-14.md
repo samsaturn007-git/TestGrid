@@ -2,9 +2,9 @@
 
 **PRD:** `prds/PRD-14-visual-regression-optional.md`
 **Branch / commits:** `prd-14/visual-regression`, rebased onto main at `a3ed0a0` (after PR #21 closed PRD-13 and #22 and #20 made main's CI green; `v1.0.0` is tagged on `32f6b66`). Commits: `366fc66` (T2, T3), `c7e8247` (T1, T4, T5), `8a3fa9b` (style), `a2c2c45` (fix found by the live drill), and the evidence commits.
-**Reviewer:** the developer (repository owner). Not yet reviewed.
-**Date:** 2026-12-16 (UTC)
-**Outcome:** pending review. T1–T5 are implemented, and AC-1, AC-2 and AC-3 are checked below against unit, integration and live runs. Tracker: PRD-14 started on 2026-12-16 after PRD-13 was closed, with T1–T5 checked (`tools/progress.py check`); `done` waits for the developer's review of this file.
+**Reviewer:** the developer (repository owner): signed off in chat on 2026-12-17 and asked for the merge of PR #23 once green.
+**Date:** 2026-12-16 (UTC); signed off 2026-12-17
+**Outcome:** pass. T1–T5 are implemented and AC-1, AC-2 and AC-3 are checked below against unit, integration and live runs; CI is green on PR #23. Closed with `tools/progress.py done PRD-14` on the developer's sign-off; N69–N72 are accepted with it.
 
 **Environment and test types.**
 - Reference machine: Apple M4, 16 GiB, macOS, OrbStack (Docker 29.8.2, VM about 8 GiB), Node 26.13.1, JDK 21.
@@ -128,7 +128,7 @@ exit 0
 ## Skipped or mocked tests
 
 - **The web E2E (Playwright, `make dashboard-e2e`):** not extended. The pages are covered by component tests with a fake API and by the live screenshots. The keyboard path is a native `<input type="range">` and native buttons.
-- **CI:** this branch is not pushed. Nothing here has run on GitHub Actions yet.
+- **CI:** none skipped. PR #23 on `19fef83` (the code as reviewed): ci [50007445750](https://github.com/samsaturn007-git/TestGrid/actions/runs/50007445750), security [50007445787](https://github.com/samsaturn007-git/TestGrid/actions/runs/50007445787) (CodeQL on both languages, Trivy, gitleaks), testgrid-gate [50007445587](https://github.com/samsaturn007-git/TestGrid/actions/runs/50007445587): 9 of 9 checks green.
 
 ## Screenshots / demo / raw data links
 
