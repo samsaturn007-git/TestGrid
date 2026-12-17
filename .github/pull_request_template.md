@@ -1,6 +1,6 @@
 ## PRD and scope
 
-- **Active PRD:** PRD-XX — <!-- exactly one PRD per PR (AGENTS.md rule 1) -->
+- **Active PRD:** PRD-XX — <!-- exactly one PRD per PR -->
 - **Tasks covered:** T?
 - **Branch:** `prd-XX/<topic>`
 

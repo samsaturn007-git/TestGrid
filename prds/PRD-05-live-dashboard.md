@@ -73,7 +73,7 @@ Three engines filling in live. Unplug the network in DevTools, plug it back in: 
 Charts beyond counts, flakiness intelligence, artifacts (PRD-06), comparison (PRD-07).
 
 ## Handoff and definition of done
-- Implement **PRD-05 only**. Follow AGENTS.md: inspect the repository, list the files to change, implement T1–T7 with tests, then write `docs/evidence/PRD-05.md` with proof for every AC.
+- Implement **PRD-05 only**. Inspect the repository, list the files to change, implement T1–T7 with tests, then write `docs/evidence/PRD-05.md` with proof for every AC.
 - The PRD is done only when:
   - every task is implemented, not simulated;
   - every AC has been checked against observable output;

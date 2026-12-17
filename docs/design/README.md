@@ -1,14 +1,11 @@
 # TestGrid dashboard design: handoff
 
-The visual design for the dashboard, from PRD-05 onward. The full design lives on a Claude Design canvas. This folder is the versioned copy that the frontend build reads from.
+The dashboard uses the versioned design tokens below. See the [dashboard requirements](../../prds/PRD-05-live-dashboard.md) for the screens, interaction states and accessibility criteria.
 
 | File | What it is |
 |---|---|
-| [`CLAUDE_DESIGN_BRIEF.md`](CLAUDE_DESIGN_BRIEF.md) | The brief the design was made from: users, principles, status vocabulary, screens and constraints. |
 | [`tokens.css`](tokens.css) | Every token as a CSS variable (`--tg-*`). Dark by default; light with `[data-theme="light"]` or the OS setting. |
 | [`tokens.json`](tokens.json) | The same tokens in machine-readable form, plus `statusMap` (enum value → colour role + icon) and the icon paths. |
-
-**Canvas:** https://claude.ai/artifact/JNMzxqEGt753do4U4FGMw8 (private until it is shared from its Share menu). Add `#artboard-<Name>` to the URL to open a single board. To read a board from a Claude session, use the Artifact tool's `read` action with `path: "project/<Name>.dc.html"`.
 
 ## Chosen direction: A · Signal
 

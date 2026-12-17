@@ -46,5 +46,5 @@ Add an opt-in, clearly labelled AI summary of a failure group. It must cite its 
 Autonomous agents, automatic code fixes, auto-merged changes.
 
 ## Handoff and definition of done
-- Implement **PRD-15 only**, and only after PRD-13 is done. Follow AGENTS.md and write `docs/evidence/PRD-15.md` with proof for every AC.
+- Implement **PRD-15 only**, and only after PRD-13 is done. Write `docs/evidence/PRD-15.md` with proof for every AC.
 - The tracker is updated only after human review.

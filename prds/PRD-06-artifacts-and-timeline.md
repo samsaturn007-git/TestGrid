@@ -70,7 +70,7 @@ Click the failed `@cart-total` cell → screenshot of the wrong total → open t
 Video recording, a public CDN, embedding the trace viewer (a stretch goal only if the pinned Playwright version supports self-hosting it).
 
 ## Handoff and definition of done
-- Implement **PRD-06 only**. Follow AGENTS.md: inspect the repository, list the files to change, implement T1–T6 with tests, then write `docs/evidence/PRD-06.md` with proof for every AC.
+- Implement **PRD-06 only**. Inspect the repository, list the files to change, implement T1–T6 with tests, then write `docs/evidence/PRD-06.md` with proof for every AC.
 - The PRD is done only when:
   - every task is implemented, not simulated;
   - every AC has been checked against observable output;

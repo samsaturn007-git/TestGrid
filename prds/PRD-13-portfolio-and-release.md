@@ -58,7 +58,7 @@ The whole video. It follows the PORTFOLIO_PLAYBOOK script.
 New engineering features; only blocker bugs get fixed.
 
 ## Handoff and definition of done
-- Implement **PRD-13 only**. Follow AGENTS.md: inspect the repository, list the files to change, implement T1–T7, then write `docs/evidence/PRD-13.md` with proof for every AC.
+- Implement **PRD-13 only**. Inspect the repository, list the files to change, implement T1–T7, then write `docs/evidence/PRD-13.md` with proof for every AC.
 - The PRD is done only when:
   - every task is implemented, not simulated;
   - every AC has been checked against observable output;

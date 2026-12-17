@@ -86,7 +86,7 @@ Start a run, then open its trace in Jaeger: one waterfall from the click to each
 Enterprise SSO, Kubernetes, claims of multi-tenant security, production compliance claims.
 
 ## Handoff and definition of done
-- Implement **PRD-12 only**. Follow AGENTS.md: inspect the repository, list the files to change, implement T1–T6 with tests, then write `docs/evidence/PRD-12.md` with proof for every AC.
+- Implement **PRD-12 only**. Inspect the repository, list the files to change, implement T1–T6 with tests, then write `docs/evidence/PRD-12.md` with proof for every AC.
 - The PRD is done only when:
   - every task is implemented, not simulated;
   - every AC has been checked against observable output;

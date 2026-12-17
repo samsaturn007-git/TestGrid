@@ -3,7 +3,7 @@ SHELL := /bin/bash
 .SHELLFLAGS := -eu -o pipefail -c
 .DEFAULT_GOAL := help
 
-# The repo needs JDK 21; on the reference Mac the default `java` is 26 (CLAUDE.md §3).
+# TestGrid requires JDK 21.
 # Use Homebrew's openjdk@21 when it exists; elsewhere (CI, Linux) keep JAVA_HOME as set.
 BREW_JDK21 := /opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
 ifneq ($(wildcard $(BREW_JDK21)),)
