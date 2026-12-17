@@ -141,7 +141,7 @@ vulnerabilities:
     expired_at: 2027-03-10
   - id: CVE-2026-150246
     purls:
-      - "pkg:deb/ubuntu/login"
-      - "pkg:deb/ubuntu/passwd"
-    statement: "Ubuntu lists the Noble fix in 1:4.13+dfsg1-4ubuntu3.4. scripts/upgrade-ubuntu.sh enforces this minimum for both packages. Trivy still flagged that exact version on 2026-12-17."
+      - 'pkg:deb/ubuntu/login'
+      - 'pkg:deb/ubuntu/passwd'
+    statement: 'Ubuntu lists the Noble fix in 1:4.13+dfsg1-4ubuntu3.4. scripts/upgrade-ubuntu.sh enforces this minimum for both packages. Trivy still flagged that exact version on 2026-12-17.'
     expired_at: 2026-12-24
