@@ -70,7 +70,7 @@ public class QualityPolicyService {
           "Request validation failed",
           List.of(new FieldError("policy.requiredTargets", "must not repeat a target")));
     }
-    var replaced = policies.replaceActive(projectId, request.policy());
+    var replaced = policies.replaceActive(projectId, request.policy().withDefaults());
     Map<String, Object> metadata = new LinkedHashMap<>();
     metadata.put(
         "fromVersion", replaced.previousVersion() == 0 ? null : replaced.previousVersion());

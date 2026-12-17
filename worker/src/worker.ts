@@ -8,6 +8,7 @@ import type { Claim } from './claim.ts';
 import { parseDispatchMessage, traceIdOf } from './dispatch-message.ts';
 import type { DispatchMessage } from './dispatch-message.ts';
 import { uploadEvidence } from './evidence.ts';
+import { uploadSnapshots } from './snapshots.ts';
 import { pickExecutor, targetOf, unsupported } from './executor.ts';
 import type { Executor } from './executor.ts';
 import { LocalPlaywrightExecutor } from './local-executor.ts';
@@ -18,7 +19,10 @@ import { annotate, contextFrom, inSpan, SpanKind } from './telemetry.ts';
 // (ack, retry queue, dead letter) is decided here and carried out by the consumer.
 
 export interface DeliveryDeps {
-  api: Pick<WorkerApiClient, 'claim' | 'start' | 'heartbeat' | 'complete' | 'uploadArtifact'>;
+  api: Pick<
+    WorkerApiClient,
+    'claim' | 'start' | 'heartbeat' | 'complete' | 'uploadArtifact' | 'uploadSnapshot'
+  >;
   log: Logger;
   workerId: string;
   attemptDeps: AttemptDeps;
@@ -232,6 +236,15 @@ async function attempt(deps: DeliveryDeps, claim: Claim, traceId: string): Promi
       result,
     );
     if (summary.uploaded + summary.skipped + summary.failed > 0) log.info(summary, 'evidence');
+    if (abort.signal.reason === 'lease-lost') return;
+    // PRD-14: screenshots go up for passing attempts too; a passing page is what a baseline is.
+    const shots = await uploadSnapshots(
+      { api: deps.api, attemptId: claim.attemptId, leaseToken: claim.leaseToken, traceId, log },
+      bundle.outputDir,
+      bundle.snapshots ?? [],
+      result,
+    );
+    if (shots.compared + shots.skipped + shots.failed > 0) log.info(shots, 'snapshots');
   };
 
   let completion: Completion;

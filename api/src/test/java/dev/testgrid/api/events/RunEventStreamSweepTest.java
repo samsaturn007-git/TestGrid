@@ -34,7 +34,7 @@ class RunEventStreamSweepTest {
   void setUp() {
     TestDb.truncate(
         jdbc,
-        "TRUNCATE quality_evaluations, external_sessions, duration_stats, target_case_assignments, artifacts, attempt_heartbeats, case_results, attempts, failure_fingerprints, audit_events, case_health, run_events, run_targets, runs");
+        "TRUNCATE visual_baselines, visual_comparisons, quality_evaluations, external_sessions, duration_stats, target_case_assignments, artifacts, attempt_heartbeats, case_results, attempts, failure_fingerprints, audit_events, case_health, run_events, run_targets, runs");
     runId = RunEventStreamTest.insertRun(jdbc);
   }
 

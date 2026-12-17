@@ -45,7 +45,7 @@ Every row links to its proof. The evidence files say which tests were live and w
 | Versioned quality policy, audited and expiring quarantine, SUGGEST and AUTO modes | Complete | [PRD-08](evidence/PRD-08.md) |
 | GitHub Actions gate with a deployment veto | Complete | The deploy job is simulated: it prints what it would deploy. Red-gate run [45467626156](https://github.com/samsaturn007-git/TestGrid/actions/runs/45467626156) |
 | AI failure explanations | Not implemented | Optional PRD-15, not started |
-| Visual regression (screenshot baselines) | Not implemented | Optional PRD-14, not started |
+| Visual regression (screenshot baselines, three-pane review, audited approval) | Complete for the `visual-smoke` suite (optional PRD-14) | Captures compared by the API with Playwright's colour metric, versioned baselines, `baseline:write` approvals, a non-blocking `visual-diff` gate rule ([ADR-008](decisions/ADR-008-visual-regression.md), [PRD-14](evidence/PRD-14.md)). Baselines are per browser build and per engine image: not pixel equality across operating systems, and not a Percy or Argos equivalent. |
 
 ## Dashboard
 

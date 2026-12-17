@@ -51,7 +51,7 @@ abstract class DispatchTestBase {
     // TRUNCATE skips the row-level guards on run_events and outbox_events.
     TestDb.truncate(
         jdbc,
-        "TRUNCATE outbox_events, quality_evaluations, external_sessions, duration_stats, target_case_assignments, artifacts, attempt_heartbeats, case_results, attempts, failure_fingerprints, audit_events, case_health, run_events, run_targets, runs");
+        "TRUNCATE visual_baselines, visual_comparisons, outbox_events, quality_evaluations, external_sessions, duration_stats, target_case_assignments, artifacts, attempt_heartbeats, case_results, attempts, failure_fingerprints, audit_events, case_health, run_events, run_targets, runs");
     jdbc.sql(
             "UPDATE scheduler_settings SET global_max_sessions = 3, max_attempts = 3, policy = 'FIFO',"
                 + " aging_weight = 0")

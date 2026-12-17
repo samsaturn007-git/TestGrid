@@ -99,3 +99,13 @@ button {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* PRD-14 VIS-001: the deliberate change, served only when DEMO_SHOP_STYLE=regression. */
+html[data-style='regression'] [data-testid='add-to-cart-button'],
+html[data-style='regression'] [data-testid='place-order-button'] {
+  background: #c2410c;
+  color: #fff;
+  border: 0;
+  border-radius: 6px;
+  padding: 12px 28px;
+}

@@ -38,6 +38,7 @@ All numbers are from one machine (Apple M4, 16 GiB, Docker in OrbStack's VM). No
 | 11 Scheduling, sharding | [PRD-11](evidence/PRD-11.md) | [results and verdict](benchmarks/RESULTS.md), [runs.csv](../bench/results/2026-12-09/runs.csv), [cases.csv](../bench/results/2026-12-09/cases.csv), [cold run](../bench/results/2026-12-10-cold/), [run log](evidence/raw/prd-11/bench-full-2026-12-09.txt) | [48409442527](https://github.com/samsaturn007-git/TestGrid/actions/runs/48409442527) |
 | 12 Security, observability, load | [PRD-12](evidence/PRD-12.md) | [load baseline](benchmarks/LOAD_BASELINE.md), [Jaeger trace](evidence/prd-12/prd-12-jaeger-trace.png), [trace tree](evidence/prd-12/trace-tree.txt), [Grafana](evidence/prd-12/prd-12-grafana-dashboard.png), [static demo](evidence/prd-12/prd-12-demo-pages.png) | ci [48620167818](https://github.com/samsaturn007-git/TestGrid/actions/runs/48620167818), security [48620167792](https://github.com/samsaturn007-git/TestGrid/actions/runs/48620167792) |
 | 13 Release | [PRD-13](evidence/PRD-13.md) | [clean-clone run](evidence/raw/prd-13/), [media](media/) | — |
+| 14 Visual regression (optional) | [PRD-14](evidence/PRD-14.md) | [live drill](evidence/raw/prd-14/visual-drill-1.txt), [AC-3 checks](evidence/raw/prd-14/ac3-live.txt), [comparison page](media/visual-comparison.png), [review queue](media/visual-queue.png) | ci [50007445750](https://github.com/samsaturn007-git/TestGrid/actions/runs/50007445750), security [50007445787](https://github.com/samsaturn007-git/TestGrid/actions/runs/50007445787) |
 
 ## Benchmark plots
 

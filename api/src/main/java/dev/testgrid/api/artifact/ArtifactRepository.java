@@ -207,7 +207,14 @@ public class ArtifactRepository {
       return Set.of();
     }
     return new HashSet<>(
-        jdbc.sql("SELECT storage_key FROM artifacts WHERE storage_key IN (:keys)")
+        // PRD-14: baselines and comparison images share the store; their keys are known too.
+        jdbc.sql(
+                """
+                SELECT storage_key FROM artifacts WHERE storage_key IN (:keys)
+                UNION SELECT storage_key FROM visual_baselines WHERE storage_key IN (:keys)
+                UNION SELECT current_key FROM visual_comparisons WHERE current_key IN (:keys)
+                UNION SELECT diff_key FROM visual_comparisons WHERE diff_key IN (:keys)
+                """)
             .param("keys", keys)
             .query(String.class)
             .list());

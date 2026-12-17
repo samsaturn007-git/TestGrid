@@ -14,5 +14,5 @@ import java.util.List;
  */
 public record CreateTokenRequest(
     @NotNull @Pattern(regexp = "[a-z][a-z0-9-]{0,63}") String name,
-    @NotEmpty @Size(max = 6) List<@NotNull String> scopes,
+    @NotEmpty @Size(max = 7) List<@NotNull String> scopes,
     @NotNull @Min(1) @Max(365) Integer expiresInDays) {}

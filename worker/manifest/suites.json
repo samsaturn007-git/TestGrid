@@ -134,6 +134,36 @@
       ]
     },
     {
+      "suiteKey": "visual-smoke",
+      "displayName": "Visual smoke",
+      "specFiles": ["suites/visual-smoke.spec.ts"],
+      "allowedEngines": ["chromium", "firefox", "webkit"],
+      "timeoutMs": 120000,
+      "playwrightRetries": 0,
+      "baseUrlRef": "DEMO_SHOP_INTERNAL",
+      "fixtureModes": ["PASS"],
+      "cases": [
+        {
+          "caseKey": "visual-catalog",
+          "title": "catalog page matches its approved screenshot",
+          "tag": "@visual-catalog",
+          "critical": false
+        },
+        {
+          "caseKey": "visual-product",
+          "title": "product page matches its approved screenshot",
+          "tag": "@visual-product",
+          "critical": false
+        },
+        {
+          "caseKey": "visual-checkout",
+          "title": "checkout form matches its approved screenshot",
+          "tag": "@visual-checkout",
+          "critical": false
+        }
+      ]
+    },
+    {
       "suiteKey": "synthetic-s",
       "displayName": "Synthetic S (1 s)",
       "specFiles": ["suites/synthetic/synthetic-s.spec.ts"],

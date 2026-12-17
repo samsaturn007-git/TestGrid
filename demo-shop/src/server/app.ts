@@ -18,6 +18,11 @@ export interface AppConfig {
   flakeDelayMs: number;
   /** TIMEOUT: how long the order API holds a request. Must exceed the test timeout. */
   orderHangMs: number;
+  /**
+   * PRD-14 VIS-001: `regression` ships a deliberate restyle of the action buttons, the way a real
+   * deploy would, so a visual comparison has a real change to find. Set at startup only.
+   */
+  style?: 'baseline' | 'regression';
 }
 
 export interface ShopApp {
@@ -306,7 +311,11 @@ export function createApp(config: AppConfig): ShopApp {
     // PRD-12 (CodeQL js/missing-rate-limiting): the SPA shell is read once at startup, so a
     // client route costs no file system access per request.
     const indexFile = path.join(clientDir, 'index.html');
-    const shell = existsSync(indexFile) ? readFileSync(indexFile) : null;
+    const raw = existsSync(indexFile) ? readFileSync(indexFile, 'utf8') : null;
+    const shell =
+      raw !== null && config.style === 'regression'
+        ? raw.replace('<html lang="en">', '<html lang="en" data-style="regression">')
+        : raw;
     app.get(/^\/(?!api\/|__fixture\/|__fixture$|healthz).*/, (_req, res) => {
       if (!shell) {
         res.status(404).json({ error: 'not_found' });

@@ -185,9 +185,40 @@ function evidenceOf(caseKey: string, test: z.infer<typeof ReportTest>): CaseEvid
   return evidence.screenshot || evidence.trace ? evidence : null;
 }
 
+/**
+ * PRD-14: a screenshot a spec captured with captureSnapshot (suites/support/visual.ts), from the
+ * case's last try. The path is not trusted yet; the uploader checks it like evidence files.
+ */
+export interface SnapshotCapture {
+  caseKey: string;
+  name: string;
+  viewport: string;
+  browserVersion: string;
+  path: string;
+}
+
+const SNAPSHOT =
+  /^tg-snapshot:([a-z0-9]+(?:-[a-z0-9]+)*):([1-9][0-9]{1,3}x[1-9][0-9]{1,3}):([0-9]+(?:\.[0-9]+){0,3})$/;
+
+/** The last try's snapshots, one per name. Names that don't parse are not snapshots. */
+function snapshotsOf(caseKey: string, test: z.infer<typeof ReportTest>): SnapshotCapture[] {
+  const last = test.results.at(-1);
+  const byName = new Map<string, SnapshotCapture>();
+  for (const a of last?.attachments ?? []) {
+    const m = SNAPSHOT.exec(a.name);
+    if (!m || a.contentType !== 'image/png' || !a.path) continue;
+    const [, name, viewport, browserVersion] = m as unknown as [string, string, string, string];
+    if (name.length > 64) continue;
+    byName.set(name, { caseKey, name, viewport, browserVersion, path: a.path });
+  }
+  return [...byName.values()];
+}
+
 export interface MappedResults {
   /** Non-passing cases with at least one kept file, in claim order. */
   evidence: CaseEvidence[];
+  /** PRD-14: screenshots to compare, in claim order. */
+  snapshots: SnapshotCapture[];
   cases: CaseResult[];
   /** Claimed keys the report never mentioned (reported as SKIPPED). */
   missing: string[];
@@ -218,6 +249,7 @@ export function mapReport(
   const found = new Map<string, Omit<CaseResult, 'startOffsetMs'>>();
   const started = new Map<string, number>();
   const files = new Map<string, CaseEvidence>();
+  const shots = new Map<string, SnapshotCapture[]>();
   const visit = (node: SuiteNode): void => {
     for (const spec of node.specs ?? []) {
       const all = spec.tags.map((t) => t.replace(/^@/, ''));
@@ -232,6 +264,8 @@ export function mapReport(
           if (Number.isFinite(first)) started.set(key, first);
           const evidence = evidenceOf(key, test);
           if (evidence) files.set(key, evidence);
+          const snapshots = snapshotsOf(key, test);
+          if (snapshots.length > 0) shots.set(key, snapshots);
         }
       }
     }
@@ -263,5 +297,6 @@ export function mapReport(
     .map((e) => shortMessage(e.message))
     .filter((m): m is string => m !== null);
   const evidence = caseKeys.flatMap((k) => files.get(k) ?? []);
-  return { cases, missing, globalErrors, evidence, unclaimed: [...unclaimed].sort() };
+  const snapshots = caseKeys.flatMap((k) => shots.get(k) ?? []);
+  return { cases, missing, globalErrors, evidence, snapshots, unclaimed: [...unclaimed].sort() };
 }

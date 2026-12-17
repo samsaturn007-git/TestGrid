@@ -84,6 +84,11 @@
 | OBS-002 | Grafana during a run | Queue wait, sessions vs cap, outcomes and outbox lag show live data | 12 |
 | REL-001 | Fresh clone, no BrowserStack credentials | `make demo` reproduces pass, fail and recovery | 13 |
 | VIS-001 | Deliberate button style change (optional) | Visual diff fails with a visible diff | 14 |
+| VIS-002 | Approve a first capture, then a change (optional) | Each approval creates the next baseline version, keeps the old one, writes an audit row; a capture compared with a replaced baseline is `409` | 14 |
+| VIS-003 | Same fixture captured repeatedly; rendering noise (optional) | 5 of 5 `MATCH`; sub-threshold noise and a few stray pixels stay within the thresholds | 14 |
+| VIS-004 | `visual-diff` gate rule (optional) | Reported, non-blocking by default; blocks only when the policy says so | 14 |
+| VIS-005 | Approve or reject without `baseline:write` (optional) | `401` without a token, `403` without the scope, `400` without a reason | 14 |
+| VIS-006 | Baseline from another browser version (optional) | `VERSION_MISMATCH`, never a `MATCH`, until re-approved | 14 |
 | AI-001 | AI suggestion vs gate (optional) | Outcome and category unchanged by AI text | 15 |
 
 ## Required benchmark CSV fields (PRD-11)

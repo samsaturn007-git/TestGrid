@@ -68,8 +68,9 @@ class ShardBalanceFixturesTest {
         compared++;
       }
     }
-    // checkout-smoke, catalog-regression and synthetic-duration, at 2, 3 and 4 shards each.
-    assertThat(compared).isEqualTo(9);
+    // checkout-smoke, catalog-regression and synthetic-duration at 2, 3 and 4 shards each, and
+    // visual-smoke (3 cases) at 2 and 3.
+    assertThat(compared).isEqualTo(11);
   }
 
   @Test

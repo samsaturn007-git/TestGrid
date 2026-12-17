@@ -78,7 +78,8 @@ public class QualityEvaluator {
             run.status(),
             facts.targets(runId),
             facts.cases(runId, run.suiteId()),
-            duration(run, policy.policy()));
+            duration(run, policy.policy()),
+            facts.visual(runId));
     QualityRules.Evaluation evaluation =
         QualityRules.evaluate(policy.policy(), runFacts, quarantines.activeFacts(run.projectId()));
     if (evaluations.insert(runId, policy.id(), policy.version(), evaluation)) {

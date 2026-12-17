@@ -55,6 +55,15 @@ const UPLOAD_TIMEOUT_MS = 60_000;
 
 export type ArtifactKind = 'SCREENSHOT' | 'TRACE' | 'LOG';
 const Uploaded = z.looseObject({ id: z.uuid(), byteSize: z.number().int().positive() });
+// PRD-14: what the API's comparison found (contracts §7).
+const Compared = z.looseObject({
+  id: z.uuid(),
+  outcome: z.enum(['MATCH', 'DIFF', 'NO_BASELINE', 'VERSION_MISMATCH']),
+  review: z.string(),
+  diffPixels: z.number().int().nonnegative().nullable(),
+  totalPixels: z.number().int().positive(),
+});
+export type ComparedSnapshot = z.infer<typeof Compared>;
 
 export function newTraceId(): string {
   return randomBytes(16).toString('hex');
@@ -207,6 +216,36 @@ export class WorkerApiClient {
       UPLOAD_TIMEOUT_MS,
     );
     return Uploaded.parse(await r.json());
+  }
+
+  async uploadSnapshot(
+    attemptId: string,
+    leaseToken: string,
+    snapshot: {
+      caseKey: string;
+      name: string;
+      viewport: string;
+      browserVersion: string;
+      file: Blob;
+    },
+    traceId: string,
+  ): Promise<ComparedSnapshot> {
+    const form = new FormData();
+    form.append('file', snapshot.file, 'snapshot.png');
+    const query = new URLSearchParams({
+      caseKey: snapshot.caseKey,
+      name: snapshot.name,
+      viewport: snapshot.viewport,
+      browserVersion: snapshot.browserVersion,
+    });
+    const r = await this.send(
+      `/internal/v1/attempts/${encodeURIComponent(attemptId)}/snapshots?${query.toString()}`,
+      { 'x-testgrid-lease-token': leaseToken },
+      form,
+      traceId,
+      UPLOAD_TIMEOUT_MS,
+    );
+    return Compared.parse(await r.json());
   }
 
   async complete(

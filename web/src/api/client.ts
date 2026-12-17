@@ -63,6 +63,29 @@ async function send(
   return { response, body };
 }
 
+/**
+ * PRD-14: an image the API serves only with the bearer token (no signed link), as an object URL
+ * the caller must revoke. The static demo has no images.
+ */
+export async function apiBlobUrl(path: string, signal?: AbortSignal): Promise<string> {
+  if (import.meta.env.VITE_TESTGRID_DEMO === '1') throw new ApiError(404, null);
+  let response: Response;
+  try {
+    response = await fetch(API_BASE + path, {
+      headers: { Accept: 'image/png', ...authHeaders() },
+      ...(signal ? { signal } : {}),
+    });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') throw error;
+    throw new ApiError(0, null);
+  }
+  if (!response.ok) {
+    const body: unknown = await response.json().catch(() => null);
+    throw new ApiError(response.status, isProblem(body) ? body : null);
+  }
+  return URL.createObjectURL(await response.blob());
+}
+
 export async function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> {
   const { body } = await send(path, {
     headers: { Accept: 'application/json' },

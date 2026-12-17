@@ -1,0 +1,56 @@
+engines: chromium,firefox,webkit
+demo shop: DEMO_SHOP_STYLE=baseline
+ Container testgrid-demo-shop-1 Running 
+ Container testgrid-demo-shop-1 Waiting 
+ Container testgrid-demo-shop-1 Healthy 
+[1/3] first run: approve any capture without a baseline
+  chromium	visual-catalog	NO_BASELINE	- px	UNREVIEWED	328b271f-063a-4b26-91b8-d321e0588c17
+  chromium	visual-checkout	NO_BASELINE	- px	UNREVIEWED	5d8856ca-2f8e-4755-ba0a-9d23362df82f
+  chromium	visual-product	NO_BASELINE	- px	UNREVIEWED	5c8abd21-6a53-4f9f-8921-6b52fe79bf3c
+  firefox	visual-catalog	NO_BASELINE	- px	UNREVIEWED	4e5d0e5e-aff4-49f3-a866-ea5104be8e38
+  firefox	visual-checkout	NO_BASELINE	- px	UNREVIEWED	359f42bd-8b83-45e9-856b-93f5089fd8b5
+  firefox	visual-product	NO_BASELINE	- px	UNREVIEWED	68a73c0d-0397-4a4d-b878-e293554bd11e
+  webkit	visual-catalog	NO_BASELINE	- px	UNREVIEWED	93e79b9d-02f8-43c4-bbe1-53bcc53a584b
+  webkit	visual-checkout	NO_BASELINE	- px	UNREVIEWED	ac6c20e8-2dfb-453f-a6cf-f22112cab4f0
+  webkit	visual-product	NO_BASELINE	- px	UNREVIEWED	df18668b-1bbb-4e5b-a1ea-864accef58d2
+  approved chromium visual-product -> baseline 48cf64c6-134c-48d4-89b5-e0ede53d1a35
+  approved chromium visual-checkout -> baseline e2b539cc-2188-4c6a-89fa-a6255150c8e0
+  approved chromium visual-catalog -> baseline ceab98f1-78b2-498d-8cf4-dc698afeb690
+  approved webkit visual-product -> baseline 0dc9e569-a118-4aa9-ab3f-a66fc4306998
+  approved webkit visual-checkout -> baseline ff9aa617-9a8d-4b90-983b-980ccc8d4364
+  approved webkit visual-catalog -> baseline b1f34f39-a6de-4c96-9138-5a86a5b0caef
+  approved firefox visual-product -> baseline 074adfae-b88e-4b03-bf8d-4b8749ce7876
+  approved firefox visual-checkout -> baseline 3efddcc1-c3fc-4db9-a092-6cc114e27692
+  approved firefox visual-catalog -> baseline 06818521-97fb-4134-ac72-78f24dbcd315
+[2/3] 5 runs of the unchanged shop: every comparison must match (AC-1)
+  run 1 027467a1-a09d-4cfc-b3fb-d6c24d792dd2: MATCH×9
+  run 2 28deb00d-5c0a-414f-a334-91d47e4fe37e: MATCH×9
+  run 3 1d221ab6-8b3f-4aa8-bf85-66e0bdfcf6b9: MATCH×9
+  run 4 76260c59-2236-4168-a814-9fcdb95ffc26: MATCH×9
+  run 5 73e372cd-ed48-44f0-b775-ef1efbfbd53a: MATCH×9
+[3/3] the shop restyled: the buttons must show up as a diff (AC-2, VIS-001)
+demo shop: DEMO_SHOP_STYLE=regression
+ Container testgrid-demo-shop-1 Recreate 
+ Container testgrid-demo-shop-1 Recreated 
+ Container testgrid-demo-shop-1 Starting 
+ Container testgrid-demo-shop-1 Started 
+ Container testgrid-demo-shop-1 Waiting 
+ Container testgrid-demo-shop-1 Healthy 
+  chromium	visual-catalog	MATCH	0 px	NOT_NEEDED	2b9899d5-914f-4ea0-b5b2-776208cfb230
+  chromium	visual-checkout	DIFF	20002 px	UNREVIEWED	ef1aa70c-472f-41c6-b300-7ffcb54fb4a1
+  chromium	visual-product	DIFF	6148 px	UNREVIEWED	939e0857-05d1-4979-a8d7-7feb29330258
+  firefox	visual-catalog	MATCH	0 px	NOT_NEEDED	6e9f2e99-9143-4be2-9a9e-282b484d1965
+  firefox	visual-checkout	DIFF	20018 px	UNREVIEWED	8f8dceee-89f6-40a8-b899-5ae0df1c9716
+  firefox	visual-product	DIFF	6158 px	UNREVIEWED	d09ad194-01b2-4ba4-a907-e658d69ee702
+  webkit	visual-catalog	MATCH	0 px	NOT_NEEDED	5c654bb5-3378-41f0-ac22-b30598f49c0a
+  webkit	visual-checkout	DIFF	20004 px	UNREVIEWED	0c823744-5f73-46d2-9e6b-13143e11d6e1
+  webkit	visual-product	DIFF	6157 px	UNREVIEWED	19066105-c830-49f2-b0e8-314fa8b31739
+PASS  baseline matched 5 of 5 runs; the restyle is a DIFF; review it at http://127.0.0.1:3000/visual/ef1aa70c-472f-41c6-b300-7ffcb54fb4a1
+demo shop: DEMO_SHOP_STYLE=baseline
+ Container testgrid-demo-shop-1 Recreate 
+ Container testgrid-demo-shop-1 Recreated 
+ Container testgrid-demo-shop-1 Starting 
+ Container testgrid-demo-shop-1 Started 
+ Container testgrid-demo-shop-1 Waiting 
+ Container testgrid-demo-shop-1 Healthy 
+exit 0

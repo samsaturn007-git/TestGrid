@@ -1,7 +1,7 @@
 {
   "project": "TestGrid",
   "version": 2,
-  "updated_at": "2026-12-16T20:07:45+00:00",
+  "updated_at": "2026-12-17T08:57:58+00:00",
   "prds": {
     "PRD-00": {
       "title": "Product definition, ADRs and delivery governance",
@@ -600,7 +600,7 @@
     "PRD-14": {
       "title": "OPTIONAL: screenshot baselines, visual diffs and approval workflow",
       "filename": "prds/PRD-14-visual-regression-optional.md",
-      "status": "not_started",
+      "status": "done",
       "deps": [
         "PRD-13"
       ],
@@ -611,26 +611,26 @@
       "tasks": {
         "T1": {
           "label": "Choose and document image-diff approach and licenses.",
-          "done": false
+          "done": true
         },
         "T2": {
           "label": "Implement baseline schema, versioning and storage.",
-          "done": false
+          "done": true
         },
         "T3": {
           "label": "Implement deterministic diff evaluation and thresholds.",
-          "done": false
+          "done": true
         },
         "T4": {
           "label": "Build 3-pane UI with permissioned approval and audit log.",
-          "done": false
+          "done": true
         },
         "T5": {
           "label": "Test stable, noisy and real-regression fixtures.",
-          "done": false
+          "done": true
         }
       },
-      "evidence": null,
+      "evidence": "docs/evidence/PRD-14.md",
       "blocker": null
     },
     "PRD-15": {

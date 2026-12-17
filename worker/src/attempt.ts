@@ -9,7 +9,7 @@ import { suiteByKey } from './manifest.ts';
 import { buildPlaywrightArgs } from './playwright-args.ts';
 import { redact } from './redact.ts';
 import { mapReport, parseReport, ReportError } from './report.ts';
-import type { CaseEvidence, CaseResult } from './report.ts';
+import type { CaseEvidence, CaseResult, SnapshotCapture } from './report.ts';
 import { childEnv, runPlaywright } from './run-playwright.ts';
 import { activeTraceparent, inSpan, telemetryEnabled } from './telemetry.ts';
 import type { RunOutcome, StopReason } from './run-playwright.ts';
@@ -191,8 +191,8 @@ export async function executeAttempt(
         }),
     );
     const outputDir = path.join(dir, 'output');
-    const { completion, cases } = outcome.stoppedBy
-      ? { completion: STOPPED[outcome.stoppedBy](claim.timeoutMs), cases: [] }
+    const { completion, cases, snapshots } = outcome.stoppedBy
+      ? { completion: STOPPED[outcome.stoppedBy](claim.timeoutMs), cases: [], snapshots: [] }
       : fromReport(
           claim,
           outcome,
@@ -203,7 +203,7 @@ export async function executeAttempt(
         );
     if (onEvidence) {
       try {
-        await onEvidence({ outputDir, cases, logTail: outcome.logTail }, completion);
+        await onEvidence({ outputDir, cases, snapshots, logTail: outcome.logTail }, completion);
       } catch {
         // The hook logs its own failures; evidence never changes the result.
       }
@@ -221,10 +221,10 @@ function fromReport(
   secrets: readonly string[],
   workerRoot: string,
   suiteCaseKeys: readonly string[],
-): { completion: Completion; cases: CaseEvidence[] } {
+): { completion: Completion; cases: CaseEvidence[]; snapshots: SnapshotCapture[] } {
   const read = readReport(claim, outcome, reportFile, secrets, workerRoot, suiteCaseKeys);
   // Early exits (no report, unreadable report, nothing ran) are a bare completion with no files.
-  return 'completion' in read ? read : { completion: read, cases: [] };
+  return 'completion' in read ? read : { completion: read, cases: [], snapshots: [] };
 }
 
 function readReport(
@@ -234,7 +234,7 @@ function readReport(
   secrets: readonly string[],
   workerRoot: string,
   suiteCaseKeys: readonly string[],
-): Completion | { completion: Completion; cases: CaseEvidence[] } {
+): Completion | { completion: Completion; cases: CaseEvidence[]; snapshots: SnapshotCapture[] } {
   let text: string;
   try {
     text = readFileSync(reportFile, 'utf8');
@@ -290,5 +290,6 @@ function readReport(
       workerError: null,
     },
     cases: mapped.evidence,
+    snapshots: mapped.snapshots,
   };
 }

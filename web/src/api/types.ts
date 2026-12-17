@@ -104,3 +104,12 @@ export type SchedulerPolicy = Schemas['SchedulerView']['policy'];
 export type PredictionSource = NonNullable<Schemas['RunTarget']['predictionSource']>;
 export type Sharding = Schemas['Sharding'];
 export type ShardingMode = Schemas['Sharding']['mode'];
+
+// PRD-14
+export type VisualComparison = Schemas['VisualComparison'];
+export type VisualComparisonList = Schemas['VisualComparisonList'];
+export type VisualBaseline = Schemas['VisualBaseline'];
+export type VisualBaselineDetail = Schemas['VisualBaselineDetail'];
+export type VisualOutcome = Schemas['VisualComparison']['outcome'];
+export type VisualReview = Schemas['VisualComparison']['review'];
+export type VisualReviewRequest = Schemas['VisualReviewRequest'];
