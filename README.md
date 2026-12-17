@@ -175,3 +175,7 @@ The complete, honest list is in [`docs/FEATURE_MATRIX.md`](docs/FEATURE_MATRIX.m
 | `demo-shop/` | The owned shop under test, with per-session fixture modes |
 | `infra/` | Docker Compose, the observability configuration |
 | `packages/contracts/` | Generated TypeScript types from the OpenAPI spec |
+
+## License
+
+Released under the [MIT License](LICENSE).
