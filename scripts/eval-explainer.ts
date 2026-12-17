@@ -56,16 +56,44 @@ interface Label {
   rule: string;
 }
 
+/** One CSV line, RFC 4180 quoting (eval-failures quotes fields with commas or quotes). */
+function fields(line: string): string[] {
+  const out: string[] = [];
+  let cur = '';
+  let quoted = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i]!;
+    if (quoted) {
+      if (c === '"' && line[i + 1] === '"') {
+        cur += '"';
+        i++;
+      } else if (c === '"') {
+        quoted = false;
+      } else {
+        cur += c;
+      }
+    } else if (c === '"') {
+      quoted = true;
+    } else if (c === ',') {
+      out.push(cur);
+      cur = '';
+    } else {
+      cur += c;
+    }
+  }
+  out.push(cur);
+  return out;
+}
+
 function labels(): Map<string, Label> {
   const [header, ...lines] = readFileSync(path.join(DIR, 'failure-eval.csv'), 'utf8')
     .trim()
     .split('\n');
-  const cols = header!.split(',');
+  const cols = fields(header!);
   const at = (name: string) => cols.indexOf(name);
   const out = new Map<string, Label>();
   for (const line of lines) {
-    // The columns we read never contain commas (ids, enum names).
-    const f = line.split(',');
+    const f = fields(line);
     const group = f[at('group_id')];
     if (!group) continue;
     out.set(group, {
