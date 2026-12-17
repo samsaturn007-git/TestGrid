@@ -1,10 +1,10 @@
 # Evidence — PRD-15
 
 **PRD:** `prds/PRD-15-ai-assistance-optional.md`
-**Branch / commits:** `prd-15/explainer`, from `main` at `44de2ed` (PRD-14 merged). Commits: `5cedc1b` (tracker start), `7befc1d` (T1–T3: API, V26, tests), `639ab98` (T4, T5: dashboard and live eval script), `ae022f1` (docs: ADR-009, privacy and threat review, contracts), `4302469` (eval script CSV fix, found by the first live pass), then the evidence commit. Not pushed; no PR and no CI run yet.
-**Reviewer:** the developer (repository owner); review pending.
-**Date:** 2026-12-17 (UTC)
-**Outcome:** pass, pending the developer's review. T1–T5 are implemented. AC-1 to AC-4 are checked below with unit, integration and live runs. CONFLICT_REGISTER N73–N77 are proposed and await sign-off. The tracker is not marked `done`.
+**Branch / commits:** `prd-15/explainer`, from `main` at `44de2ed` (PRD-14 merged). Commits: `5cedc1b` (tracker start), `7befc1d` (T1–T3: API, V26, tests), `639ab98` (T4, T5: dashboard and live eval script), `ae022f1` (docs: ADR-009, privacy and threat review, contracts), `4302469` (eval script CSV fix, found by the first live pass), `d74fa52` (evidence), `11fc8d3` (gitleaks: the AC-2 test's fake JWT marked as a reviewed false positive), and the sign-off commit. PR #24; CI green on `11fc8d3`: ci [50028225901](https://github.com/samsaturn007-git/TestGrid/actions/runs/50028225901), security [50028225941](https://github.com/samsaturn007-git/TestGrid/actions/runs/50028225941), testgrid-gate [50028225867](https://github.com/samsaturn007-git/TestGrid/actions/runs/50028225867).
+**Reviewer:** the developer (repository owner): signed off in chat on 2026-12-17.
+**Date:** 2026-12-17 (UTC); signed off 2026-12-17
+**Outcome:** pass. T1–T5 are implemented and AC-1 to AC-4 are checked below with unit, integration and live runs; CI is green on PR #24. Closed with `tools/progress.py done PRD-15` on the developer's sign-off; N73–N77 are accepted with it. No live language-model run was made (it needs the owner's key and budget).
 
 **Environment and test types.**
 - Reference machine: Apple M4, 16 GiB, macOS, OrbStack (Docker 29.8.2), Node 26.13.1, JDK 21.
@@ -134,7 +134,7 @@ saved explainer-suggestion.png, explainer-settings.png for group 8958daa1-6042-4
 - **Secret leak scan:** AC-2's captured request, built from a message with a bearer token and a log with a JWT, contains neither. The live stack had no canary set; SEC-002's canary scan (`make scan-canary`) was not re-run for PRD-15.
 - **New attack surface, and its mitigation:**
   - An outbound call to Anthropic, only with `provider=anthropic`, a key, and a project's admin-audited opt-in. The API already had egress through the `edge` network for BrowserStack metadata.
-  - A new dependency tree (OkHttp 4.12.0, Okio 3.6.0, Kotlin stdlib 2.3.21, Jackson 2.21.7 runtime modules, victools 4.38.0). Trivy and the dependency audit run on it in CI, which has not run yet for this branch.
+  - A new dependency tree (OkHttp 4.12.0, Okio 3.6.0, Kotlin stdlib 2.3.21, Jackson 2.21.7 runtime modules, victools 4.38.0). Trivy and the dependency audit passed on it in CI (security run 50028225941).
   - Stored suggestion text: immutable, redacted, never read by the gate.
   - Full table: [`docs/integrations/explainer.md`](../integrations/explainer.md) §2.
 
@@ -143,7 +143,7 @@ saved explainer-suggestion.png, explainer-settings.png for group 8958daa1-6042-4
 - **A live language-model run:** skipped. It needs the developer's `ANTHROPIC_API_KEY` and spends money (AGENTS rule 10). The provider path is tested with the real SDK against a loopback mock only. To run it: set the key, set `TESTGRID_EXPLAINER_PROVIDER=anthropic`, then `make up` and `make eval-explainer` on a fresh stack.
 - **The mock evaluation** is a keyword heuristic, not a model (N77).
 - **The web tests** use a fake API (mocked). The screenshots are from the live stack.
-- **CI:** not run. The branch is not pushed.
+- **CI:** green on PR #24 at `11fc8d3` (runs above). The first run's gitleaks check failed on the AC-2 test's fake JWT; it is now a reviewed entry in `.gitleaksignore`.
 
 ## Screenshots / demo / raw data links
 

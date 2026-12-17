@@ -1,6 +1,6 @@
 # ADR-009: Failure explainer: a cited, schema-checked suggestion that nothing reads to decide
 
-**Date:** 2026-12-17 | **Status:** Proposed (PRD-15; accepted at the developer's sign-off)
+**Date:** 2026-12-17 | **Status:** Accepted (PRD-15 sign-off, 2026-12-17)
 
 ## Context
 
