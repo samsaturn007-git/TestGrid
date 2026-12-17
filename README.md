@@ -139,7 +139,7 @@ The complete, honest list is in [`docs/FEATURE_MATRIX.md`](docs/FEATURE_MATRIX.m
 - **Single node, single project.** No replication, no multi-tenancy or SSO. Every number comes from one 16 GiB laptop.
 - **Visual regression is modest** (optional PRD-14): one suite of screenshots per engine, compared within one pinned image; a Playwright upgrade needs every baseline re-approved ([ADR-008](docs/decisions/ADR-008-visual-regression.md)).
 - **The AI explainer is optional and unproven on a real model** (optional PRD-15): off by default, offline mock by default; its evaluation measures the pipeline, not a model's accuracy ([ADR-009](docs/decisions/ADR-009-failure-explainer.md)).
-- **Not built:** AI failure explanations (optional PRD-15), image signing.
+- **Not built:** image signing. Images are built locally, not published.
 
 ## Screenshots and walkthrough
 

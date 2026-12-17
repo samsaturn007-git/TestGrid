@@ -1,6 +1,6 @@
 # Resume bullets (PRD-13 FR-7, AC-4)
 
-Every number below traces to a committed file, named after the bullet. Rules from [`PORTFOLIO_PLAYBOOK.md`](../PORTFOLIO_PLAYBOOK.md): no number that wasn't measured, the BrowserStack path is described as partial, and no AI claim (PRD-15 was not built).
+Every number below traces to a committed file, named after the bullet. Rules from [`PORTFOLIO_PLAYBOOK.md`](../PORTFOLIO_PLAYBOOK.md): no number that wasn't measured, the BrowserStack path is described as partial, and no AI accuracy claim (PRD-15's explainer is built, but no live model run is recorded).
 
 **TestGrid: cross-browser test orchestration platform** | Java 21, Spring Boot, TypeScript, React, PostgreSQL, RabbitMQ, Playwright, OpenTelemetry, Docker, GitHub Actions
 
