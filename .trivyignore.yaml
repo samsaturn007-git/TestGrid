@@ -1,7 +1,7 @@
 # PRD-12 FR-4: dated, justified exceptions to the Trivy scan (scripts/security-scan.sh). Each
 # entry needs a statement and an expired_at date; SECURITY.md explains each group. After its date an
 # exception stops applying and the scan fails again until someone re-reviews it.
-# Reviewed 2026-12-10; every entry below had no fix that the image could take on that day.
+# See SECURITY.md for review dates and the scope of each exception.
 vulnerabilities:
   - id: CVE-2023-45853
     statement: 'demo-shop zlib1g: the flaw is in minizip, which Debian does not ship in zlib1g and the Node server never loads; Debian will not fix it in bookworm.'
@@ -139,3 +139,9 @@ vulnerabilities:
     paths: ['usr/lib/node_modules/npm/node_modules/undici/package.json']
     statement: "worker-cloud only: npm's own bundled copy (the latest npm, 12.2.3, still bundles it). The BrowserStack SDK uses npx only to start the locally installed Playwright, which extracts no tarballs and fetches nothing. The local worker and demo-shop images ship without npm."
     expired_at: 2027-03-10
+  - id: CVE-2026-150246
+    purls:
+      - 'pkg:deb/ubuntu/login'
+      - 'pkg:deb/ubuntu/passwd'
+    statement: 'Ubuntu lists the Noble fix in 1:4.13+dfsg1-4ubuntu3.4. scripts/upgrade-ubuntu.sh enforces this minimum for both packages. Trivy still flagged that exact version on 2026-12-17.'
+    expired_at: 2026-12-24

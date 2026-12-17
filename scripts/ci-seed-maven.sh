@@ -9,7 +9,7 @@ cd "$(dirname "$0")/.."
 MVN=(mvn)
 command -v mvn >/dev/null || MVN=(./mvnw)
 seed() {
-  (cd api && "${MVN[@]}" -B -q dependency:go-offline) &&
+  (cd api && "${MVN[@]}" -B -q -DskipTests package) &&
     (cd api && "${MVN[@]}" -B -q dependency:get -Dtransitive=false \
       -Dartifact=io.opentelemetry.javaagent:opentelemetry-javaagent:2.34.0)
 }
