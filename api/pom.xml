@@ -21,6 +21,9 @@
 		<json-schema-validator.version>3.0.9</json-schema-validator.version>
 		<springdoc.version>3.2.0</springdoc.version>
 		<bucket4j.version>8.23.0</bucket4j.version>
+		<!-- PRD-15 FR-4: the opt-in explainer provider (Anthropic's official Java SDK); newest on
+		     Maven Central on 2026-12-17 (docs/VERSIONS.md). -->
+		<anthropic-java.version>3.24.0</anthropic-java.version>
 		<!-- PRD-12 T3: Boot 4.1.2 manages 5.30.0, which has four HIGH CVEs (fixed by 5.34.0); the
 		     newest 5.x on 2026-12-10. Remove once the Boot BOM catches up. -->
 		<rabbit-amqp-client.version>5.38.0</rabbit-amqp-client.version>
@@ -90,6 +93,11 @@
 			<groupId>org.springdoc</groupId>
 			<artifactId>springdoc-openapi-starter-webmvc-api</artifactId>
 			<version>${springdoc.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>com.anthropic</groupId>
+			<artifactId>anthropic-java</artifactId>
+			<version>${anthropic-java.version}</version>
 		</dependency>
 		<dependency>
 			<groupId>com.networknt</groupId>

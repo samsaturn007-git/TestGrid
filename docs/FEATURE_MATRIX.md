@@ -44,7 +44,7 @@ Every row links to its proof. The evidence files say which tests were live and w
 | CLI with exit codes 0 / 1 / 2 / 3 | Complete | [PRD-08](evidence/PRD-08.md), gate scenarios |
 | Versioned quality policy, audited and expiring quarantine, SUGGEST and AUTO modes | Complete | [PRD-08](evidence/PRD-08.md) |
 | GitHub Actions gate with a deployment veto | Complete | The deploy job is simulated: it prints what it would deploy. Red-gate run [45467626156](https://github.com/samsaturn007-git/TestGrid/actions/runs/45467626156) |
-| AI failure explanations | Not implemented | Optional PRD-15, not started |
+| AI failure explanations | Optional PRD-15: off by default, offline mock evaluated; no live model run recorded | Opt-in per project (`admin`), redacted and bounded evidence, cited and schema-checked answers, invalid ones discarded, daily caps; never changes a status, category or gate ([ADR-009](decisions/ADR-009-failure-explainer.md), [review](integrations/explainer.md), [PRD-15](evidence/PRD-15.md)). Its agreement with labels is the mock heuristic's, not a model's. |
 | Visual regression (screenshot baselines, three-pane review, audited approval) | Complete for the `visual-smoke` suite (optional PRD-14) | Captures compared by the API with Playwright's colour metric, versioned baselines, `baseline:write` approvals, a non-blocking `visual-diff` gate rule ([ADR-008](decisions/ADR-008-visual-regression.md), [PRD-14](evidence/PRD-14.md)). Baselines are per browser build and per engine image: not pixel equality across operating systems, and not a Percy or Argos equivalent. |
 
 ## Dashboard

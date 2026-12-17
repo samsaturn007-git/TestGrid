@@ -14,3 +14,6 @@ ea41bb89a34e952885991f3761f81ad1a356ff55:worker/test/config.test.ts:generic-api-
 be4873ca2a5ba00566c544911c0033053397d18f:.gitleaksignore:generic-api-key:7
 # PRD-09 T3: the deliberately wrong fake access key in the BrowserStack 401 contract test.
 a3a09114fc3ad7a3a82595e0d3e70fc1242656ef:worker/test/contract/browserstack.contract.test.ts:generic-api-key:111
+# PRD-15 AC-2: the fake JWT planted in a test log to prove the explainer redacts it before sending
+# (payload {"sub":"test-only"}, signature "signature-test-only"; never a real token).
+7befc1d72855bf5b4f6274c489f050608150a53f:api/src/test/java/dev/testgrid/api/internal/ExplainerTestSupport.java:jwt:22

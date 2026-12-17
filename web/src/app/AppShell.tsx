@@ -23,6 +23,7 @@ const NAV_ICONS = {
   chaos: 'M9 1.5L3.5 9H8l-1 5.5L12.5 7H8z',
   benchmarks: 'M2.5 13.5h11M4.5 11V7M8 11V3.5M11.5 11V8.5',
   visual: 'M2 3.5h5v9H2zM9 3.5h5v9H9zM7 8h2',
+  explainer: 'M3 3h10v7H8l-3 3v-3H3zM6 6.5h4',
 };
 
 function NavItem({ to, icon, label }: { to: string; icon: string; label: string }) {
@@ -122,6 +123,14 @@ export function AppShell() {
               label="Quality policy"
             />
             <NavItem to="/quarantines" icon={NAV_ICONS.quarantines} label="Quarantines" />
+            {/* PRD-15: the static demo has no backend to explain with. */}
+            {isDemo() ? null : (
+              <NavItem
+                to={project ? `/projects/${project.id}/explainer` : '/explainer'}
+                icon={NAV_ICONS.explainer}
+                label="AI explainer"
+              />
+            )}
             <NavItem to="/workers" icon={NAV_ICONS.workers} label="Workers" />
             <NavItem to="/benchmarks" icon={NAV_ICONS.benchmarks} label="Benchmarks" />
             {/* PRD-10: only where the chaos reports are served (local profile, chaos enabled). */}

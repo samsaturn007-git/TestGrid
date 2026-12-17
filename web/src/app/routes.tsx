@@ -15,6 +15,7 @@ import { ChaosPage, ChaosReportPage } from '../chaos/ChaosPage.tsx';
 import { BenchmarksPage } from '../bench/BenchmarksPage.tsx';
 import { ComparisonPage } from '../visual/ComparisonPage.tsx';
 import { VisualPage } from '../visual/VisualPage.tsx';
+import { ExplainerRedirect, ExplainerSettingsPage } from '../explainer/ExplainerSettingsPage.tsx';
 import { AppShell } from './AppShell.tsx';
 
 // One route table for the browser router and for tests (createMemoryRouter).
@@ -35,6 +36,8 @@ export const routes: RouteObject[] = [
       { path: 'policy', element: <PolicyRedirect /> },
       { path: 'projects/:projectId/policy', element: <PolicyPage /> },
       { path: 'quarantines', element: <QuarantinesPage /> },
+      { path: 'explainer', element: <ExplainerRedirect /> },
+      { path: 'projects/:projectId/explainer', element: <ExplainerSettingsPage /> },
       { path: 'visual', element: <VisualPage /> },
       { path: 'visual/:comparisonId', element: <ComparisonPage /> },
       { path: 'benchmarks', element: <BenchmarksPage /> },

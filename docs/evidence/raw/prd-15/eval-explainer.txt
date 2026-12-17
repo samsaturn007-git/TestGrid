@@ -1,0 +1,17 @@
+# PRD-15 FR-6 / AI-001, live, on the eval stack (Compose project testgrid-prd15) after eval-failures.
+# A first pass of this script (5 explanations) parsed the label CSV wrongly (quoted commas) and was rerun after the fix; its rows stay in the database.
+# Core-table digests (first 12 hex of md5 over every row) before and after the explanations:
+before: attempts=cc4c600dc3b4 case_health=2b2d0d40405b case_results=e9216eb22f57 failure_fingerprints=d3e332cca069 quality_evaluations=1e8af326f3e3 runs=3bf582d248c8 run_targets=e4b7a0e935b1
+$ node scripts/eval-explainer.ts --labels docs/evidence/data/prd-15
+explainer MOCK mock-ex-v1, 5 labelled groups
+PRODUCT_DEFECT    ACCEPTED  PRODUCT_SUSPECTED  expected PRODUCT_SUSPECTED
+AUTOMATION_FLAKE  ACCEPTED  AUTOMATION_FLAKE   expected AUTOMATION_FLAKE
+SELECTOR_DRIFT    ACCEPTED  AUTOMATION_FLAKE   expected TEST_BROKEN
+TIMEOUT           ACCEPTED  TIMEOUT            expected TIMEOUT
+BROWSER_LAUNCH    ACCEPTED  ENVIRONMENT        expected ENVIRONMENT
+wrote docs/evidence/data/prd-15/explainer-eval.csv and explainer-eval.md
+exit=0
+after:  attempts=cc4c600dc3b4 case_health=2b2d0d40405b case_results=e9216eb22f57 failure_fingerprints=d3e332cca069 quality_evaluations=1e8af326f3e3 runs=3bf582d248c8 run_targets=e4b7a0e935b1
+failure_explanations by outcome: ACCEPTED 10
+usage today: 10 requests, 0 micro-USD
+audit: admin EXPLAINER_SETTINGS_CHANGED {"to": true, "from": false, "reason": "PRD-15 T5 live evaluation (scripts/eval-explainer.ts)", "provider": "MOCK"}

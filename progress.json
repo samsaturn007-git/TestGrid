@@ -1,7 +1,7 @@
 {
   "project": "TestGrid",
   "version": 2,
-  "updated_at": "2026-12-17T08:57:58+00:00",
+  "updated_at": "2026-12-17T10:34:35+00:00",
   "prds": {
     "PRD-00": {
       "title": "Product definition, ADRs and delivery governance",
@@ -636,7 +636,7 @@
     "PRD-15": {
       "title": "OPTIONAL: evidence-grounded failure explainer",
       "filename": "prds/PRD-15-ai-assistance-optional.md",
-      "status": "not_started",
+      "status": "done",
       "deps": [
         "PRD-13"
       ],
@@ -647,26 +647,26 @@
       "tasks": {
         "T1": {
           "label": "Write threat/privacy review and consent/settings.",
-          "done": false
+          "done": true
         },
         "T2": {
           "label": "Build redaction and evidence-bounded prompt/response schema.",
-          "done": false
+          "done": true
         },
         "T3": {
           "label": "Implement offline mock and opt-in provider adapter with cost caps.",
-          "done": false
+          "done": true
         },
         "T4": {
           "label": "Show linked sources/confidence and feedback controls.",
-          "done": false
+          "done": true
         },
         "T5": {
           "label": "Evaluate cases incl. prompt injection and document unsupported conclusions.",
-          "done": false
+          "done": true
         }
       },
-      "evidence": null,
+      "evidence": "docs/evidence/PRD-15.md",
       "blocker": null
     }
   }

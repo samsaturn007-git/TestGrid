@@ -135,6 +135,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/explanations/{id}/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Thumbs up or down on an accepted explanation
+         * @description runs:write. One vote per caller; a new vote replaces it.
+         */
+        put: operations["rateExplanation"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/failure-groups": {
         parameters: {
             query?: never;
@@ -175,6 +195,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/failure-groups/{id}/explanations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A failure group's explanations, newest first (at most 20) */
+        get: operations["listFailureExplanations"];
+        put?: never;
+        /**
+         * Ask for an AI suggestion about a failure group
+         * @description runs:write. Sends redacted, bounded evidence (never screenshots or traces) to the configured explainer and stores its answer: ACCEPTED when it passes the schema and cites only sources that were sent, DISCARDED (no text kept) otherwise, FAILED when no answer came. Never changes the group's category, a run or a quality evaluation.
+         */
+        post: operations["explainFailureGroup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/failure-groups/{id}/override": {
         parameters: {
             query?: never;
@@ -205,6 +246,27 @@ export interface paths {
         /** Projects the caller can see */
         get: operations["listProjects"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{projectId}/explainer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether the AI explainer is enabled for a project, available, and its caps */
+        get: operations["getExplainerSettings"];
+        /**
+         * Turn the AI explainer on or off for a project, with a reason
+         * @description admin scope. Off by default. Audited (EXPLAINER_SETTINGS_CHANGED); repeating the current value changes nothing.
+         */
+        put: operations["updateExplainerSettings"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1118,6 +1180,97 @@ export interface components {
             secret: string;
             token: components["schemas"]["ApiToken"];
         };
+        ExplainerSettings: {
+            available: boolean;
+            dailyCostCapUsd: number;
+            /** Format: int32 */
+            dailyRequestCap: number;
+            enabled: boolean;
+            estimatedCostTodayUsd: number;
+            /** Format: int32 */
+            maxEvidenceBytes: number;
+            model: string | null;
+            /** Format: uuid */
+            projectId: string;
+            /** @enum {string|null} */
+            provider: "MOCK" | "ANTHROPIC" | null;
+            /** Format: int32 */
+            requestsToday: number;
+            unavailableReason: string | null;
+            /** Format: date-time */
+            updatedAt: string | null;
+            updatedBy: string | null;
+            /** Format: int32 */
+            version: number;
+        };
+        ExplainerSettingsRequest: {
+            enabled: boolean;
+            reason: string;
+        };
+        ExplanationEvidence: {
+            /** Format: int32 */
+            bytes: number;
+            sha256: string;
+            sources: components["schemas"]["ExplanationSource"][];
+        };
+        ExplanationFacts: {
+            /** Format: int32 */
+            attempts: number;
+            casesLabelledFlaky: string[];
+            /** Format: int32 */
+            engines: number;
+            errorClass: string;
+            /** Format: int32 */
+            occurrences: number;
+            /** Format: int32 */
+            passedOnRetry: number;
+            /** Format: int32 */
+            runs: number;
+            statusesSeen: string[];
+        };
+        ExplanationFeedback: {
+            /** Format: int32 */
+            helpful: number;
+            mine: boolean | null;
+            /** Format: int32 */
+            unhelpful: number;
+        };
+        ExplanationList: {
+            items: components["schemas"]["FailureExplanation"][];
+        };
+        ExplanationSource: {
+            /** Format: uuid */
+            artifactId: string | null;
+            /** Format: uuid */
+            attemptId: string | null;
+            /** Format: int32 */
+            attemptNo: number | null;
+            caseKey: string | null;
+            /** @enum {string|null} */
+            engine: "chromium" | "firefox" | "webkit" | null;
+            facts: components["schemas"]["ExplanationFacts"] | null;
+            /** Format: int32 */
+            firstLine: number | null;
+            id: string;
+            /** @enum {string} */
+            kind: "GROUP" | "OCCURRENCE" | "LOG";
+            /** Format: int32 */
+            lastLine: number | null;
+            /** Format: uuid */
+            runId: string | null;
+            status: string | null;
+            suiteKey: string | null;
+            text: string;
+        };
+        ExplanationUsage: {
+            estimatedCostUsd: number;
+            /** Format: int32 */
+            inputTokens: number | null;
+            /** Format: int32 */
+            latencyMs: number;
+            /** Format: int32 */
+            outputTokens: number | null;
+        };
         ExternalSession: {
             /** Format: uuid */
             attemptId: string;
@@ -1159,6 +1312,32 @@ export interface components {
             ruleId: string;
             ruleName: string;
             rulesTried: components["schemas"]["FailureRuleCheck"][];
+        };
+        FailureExplanation: {
+            citations: components["schemas"]["ExplanationSource"][];
+            confidence: number | null;
+            /** Format: date-time */
+            createdAt: string;
+            evidence: components["schemas"]["ExplanationEvidence"];
+            /** Format: uuid */
+            failureGroupId: string;
+            feedback: components["schemas"]["ExplanationFeedback"];
+            /** Format: uuid */
+            id: string;
+            model: string;
+            notice: string;
+            /** @enum {string} */
+            outcome: "ACCEPTED" | "DISCARDED" | "FAILED";
+            outcomeReason: string | null;
+            promptVersion: string;
+            /** @enum {string} */
+            provider: "MOCK" | "ANTHROPIC";
+            requestedBy: string;
+            summary: string | null;
+            /** @enum {string|null} */
+            suspectedCategory: "PRODUCT_SUSPECTED" | "TEST_BROKEN" | "AUTOMATION_FLAKE" | "TIMEOUT" | "ENVIRONMENT" | "UNKNOWN" | null;
+            uncertainty: string | null;
+            usage: components["schemas"]["ExplanationUsage"];
         };
         FailureFacts: {
             /** Format: int32 */
@@ -1266,6 +1445,9 @@ export interface components {
             name: string;
             reason: string;
             ruleId: string;
+        };
+        FeedbackRequest: {
+            helpful: boolean;
         };
         FieldError: {
             field: string;
@@ -2164,6 +2346,50 @@ export interface operations {
             };
         };
     };
+    rateExplanation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackRequest"];
+            };
+        };
+        responses: {
+            /** @description The explanation with its feedback */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FailureExplanation"];
+                };
+            };
+            /** @description validation-failed (also: the explanation was not ACCEPTED) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     listFailureGroups: {
         parameters: {
             query?: {
@@ -2248,6 +2474,86 @@ export interface operations {
             };
         };
     };
+    listFailureExplanations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The explanations */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExplanationList"];
+                };
+            };
+            /** @description not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    explainFailureGroup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The stored explanation */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FailureExplanation"];
+                };
+            };
+            /** @description not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description explainer-disabled: off for this project, or no provider on this server */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description rate-limited: a daily request or cost cap is reached; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     overrideFailureGroup: {
         parameters: {
             query?: never;
@@ -2308,6 +2614,81 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PageProject"];
+                };
+            };
+        };
+    };
+    getExplainerSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExplainerSettings"];
+                };
+            };
+            /** @description not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateExplainerSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExplainerSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description The settings after the change */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExplainerSettings"];
+                };
+            };
+            /** @description validation-failed */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };

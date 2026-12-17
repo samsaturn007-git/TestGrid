@@ -26,7 +26,7 @@ FIXTURE_SEED ?= 42
 export TG_FIXTURE_MODE := $(FIXTURE_MODE)
 export TG_FIXTURE_SEED := $(FIXTURE_SEED)
 
-.PHONY: demo visual-drill api-docs link-check hardening-check bench bench-setup bench-analyze test-analyze bench-quick bench-workload bench-workload-check chaos chaos-all chaos-selftest help env install up down reset logs ps check format lint typecheck test test-node test-api contracts contracts-check restart-check smoke fixture-checks modes e2e dashboard-e2e kill-check crash-check eval-failures stuck-runs dlq dlq-replay sigterm-check scan-canary doctor health clean
+.PHONY: demo visual-drill api-docs link-check hardening-check bench bench-setup bench-analyze test-analyze bench-quick bench-workload bench-workload-check chaos chaos-all chaos-selftest help env install up down reset logs ps check format lint typecheck test test-node test-api contracts contracts-check restart-check smoke fixture-checks modes e2e dashboard-e2e kill-check crash-check eval-failures eval-explainer stuck-runs dlq dlq-replay sigterm-check scan-canary doctor health clean
 
 help: ## List the available commands
 	@awk 'BEGIN {FS = ":.*## "} /^[a-z-]+:.*## / {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -171,6 +171,10 @@ link-check: ## PRD-13 AC-2: every local link in the reviewer docs resolves (lych
 
 eval-failures: ## Failure classifier vs labelled scenarios; needs a clean stack (make reset, then make up). PRD-07 FR-8
 	node scripts/eval-failures.ts $(EVAL_ARGS)
+
+eval-explainer: ## PRD-15 FR-6: the explainer vs a fresh eval-failures dataset (make reset, make up first; writes docs/evidence/data/prd-15)
+	node scripts/eval-failures.ts --out docs/evidence/data/prd-15 $(EVAL_ARGS)
+	node scripts/eval-explainer.ts --labels docs/evidence/data/prd-15
 
 stuck-runs: ## Targets that should have moved but did not (I8; docs/RUNBOOK.md §3). Read-only
 	@bash scripts/stuck-runs.sh

@@ -113,3 +113,12 @@ export type VisualBaselineDetail = Schemas['VisualBaselineDetail'];
 export type VisualOutcome = Schemas['VisualComparison']['outcome'];
 export type VisualReview = Schemas['VisualComparison']['review'];
 export type VisualReviewRequest = Schemas['VisualReviewRequest'];
+
+// PRD-15
+export type ExplainerSettings = Schemas['ExplainerSettings'];
+export type ExplainerSettingsRequest = Schemas['ExplainerSettingsRequest'];
+export type FailureExplanation = Schemas['FailureExplanation'];
+export type ExplanationList = Schemas['ExplanationList'];
+export type ExplanationSource = Schemas['ExplanationSource'];
+export type ExplanationOutcome = Schemas['FailureExplanation']['outcome'];
+export type ExplainerProvider = Schemas['FailureExplanation']['provider'];

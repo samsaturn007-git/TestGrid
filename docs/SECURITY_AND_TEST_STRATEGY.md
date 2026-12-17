@@ -31,6 +31,7 @@
 | Fork PR attack | Malicious PR reading secrets | `pull_request` trigger only, `contents: read`, no secrets needed, SHA-pinned actions |
 | Resource exhaustion | Job floods, SSE floods | Rate limits, global session cap, emitter cap, bounded artifacts and timeouts |
 | Chaos misuse | Fault hooks enabled outside local | One gate for every fault hook, `TESTGRID_PROFILE=local` and `TESTGRID_CHAOS=enabled` (N46); the API and the worker refuse to start otherwise (`ChaosStartupTest`, worker `config.test.ts`, CHAOS-004); chaos endpoints are internal-only and `404` when off |
+| AI explainer (optional, PRD-15) | Secrets in failure text sent to a provider; prompt injection in logs; AI text treated as a verdict; runaway cost | Off per project until an admin opts in; double redaction and an 8 KB cap, no screenshots or traces; strict schema with sent-only citations and no links; a leaf package whose table nothing reads (AI-001…005, [ADR-009](decisions/ADR-009-failure-explainer.md), [review](integrations/explainer.md)) |
 | Supply chain | npm, Maven or image changes | Lockfiles, pinned images, Dependabot, Trivy, dependency audit, SBOM |
 
 ## Fixture and fault scenarios (ground truth for PRD-07)

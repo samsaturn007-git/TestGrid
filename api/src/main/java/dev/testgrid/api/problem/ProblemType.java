@@ -39,6 +39,10 @@ public enum ProblemType {
       "baseline-conflict",
       HttpStatus.CONFLICT,
       "Comparison already reviewed, or its baseline is no longer the active one"),
+  EXPLAINER_DISABLED(
+      "explainer-disabled",
+      HttpStatus.CONFLICT,
+      "The explainer is not enabled for this project or not available on this server"),
   INCOMPARABLE_RUNS(
       "incomparable-runs", HttpStatus.UNPROCESSABLE_CONTENT, "Runs of different suites"),
   ARTIFACT_EXPIRED("artifact-expired", HttpStatus.GONE, "Artifact expired"),
