@@ -8,6 +8,10 @@ import {
 import { apiSearch, type RunFilters } from '../runs/runFilters.ts';
 import { ApiError, apiBlobUrl, apiDelete, apiGet, apiPost, apiPut } from './client.ts';
 import type {
+  ExplainerSettings,
+  ExplainerSettingsRequest,
+  ExplanationList,
+  FailureExplanation,
   ChaosReport,
   ChaosReportList,
   RunExternalSessions,
@@ -90,6 +94,8 @@ export const queryKeys = {
   visualComparison: (id: string) => ['visual', 'comparisons', 'detail', id] as const,
   visualBaseline: (id: string) => ['visual', 'baselines', id] as const,
   visualImage: (path: string) => ['visual', 'image', path] as const,
+  explainer: (projectId: string) => ['projects', projectId, 'explainer'] as const,
+  explanations: (groupId: string) => ['failure-groups', 'detail', groupId, 'explanations'] as const,
 };
 
 export function useProjects() {
@@ -606,14 +612,75 @@ export function useReviewComparison(id: string) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: ({ verb, body }: { verb: 'approve' | 'reject'; body: VisualReviewRequest }) =>
-      apiPost<VisualComparison>(
-        `/visual/comparisons/${encodeURIComponent(id)}/${verb}`,
-        body,
-      ).then((r) => r.data),
+      apiPost<VisualComparison>(`/visual/comparisons/${encodeURIComponent(id)}/${verb}`, body).then(
+        (r) => r.data,
+      ),
     onSuccess: async (comparison) => {
       client.setQueryData(queryKeys.visualComparison(id), comparison);
       await client.invalidateQueries({ queryKey: queryKeys.visualLists });
       await client.invalidateQueries({ queryKey: ['visual', 'baselines'] });
+    },
+  });
+}
+
+// PRD-15: the opt-in explainer.
+
+export function useExplainerSettings(projectId: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.explainer(projectId ?? ''),
+    queryFn: ({ signal }) =>
+      apiGet<ExplainerSettings>(
+        `/projects/${encodeURIComponent(projectId ?? '')}/explainer`,
+        signal,
+      ),
+    enabled: projectId !== undefined,
+  });
+}
+
+export function useUpdateExplainerSettings(projectId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (request: ExplainerSettingsRequest) =>
+      apiPut<ExplainerSettings>(`/projects/${encodeURIComponent(projectId)}/explainer`, request),
+    onSuccess: (settings) => client.setQueryData(queryKeys.explainer(projectId), settings),
+  });
+}
+
+export function useExplanations(groupId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.explanations(groupId),
+    queryFn: ({ signal }) =>
+      apiGet<ExplanationList>(
+        `/failure-groups/${encodeURIComponent(groupId)}/explanations`,
+        signal,
+      ),
+    enabled,
+  });
+}
+
+export function useExplain(groupId: string, projectId: string | undefined) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      apiPost<FailureExplanation>(
+        `/failure-groups/${encodeURIComponent(groupId)}/explanations`,
+        undefined,
+      ),
+    onSettled: async () => {
+      // Today's usage moved whether or not an answer came back.
+      await client.invalidateQueries({ queryKey: queryKeys.explanations(groupId) });
+      if (projectId) await client.invalidateQueries({ queryKey: queryKeys.explainer(projectId) });
+    },
+  });
+}
+
+export function useRateExplanation(groupId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, helpful }: { id: string; helpful: boolean }) =>
+      apiPut<FailureExplanation>(`/explanations/${encodeURIComponent(id)}/feedback`, { helpful }),
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: queryKeys.explanations(groupId) });
     },
   });
 }

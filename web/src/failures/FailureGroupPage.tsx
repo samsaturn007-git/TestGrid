@@ -1,63 +1,22 @@
 import { useId, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router';
 import { ApiError } from '../api/client.ts';
-import { freshArtifactLink, useFailureGroup, useOverrideFailureGroup } from '../api/queries.ts';
-import type {
-  ArtifactView,
-  FailureCategory,
-  FailureGroupView,
-  FailureOccurrence,
-} from '../api/types.ts';
+import { useFailureGroup, useOverrideFailureGroup } from '../api/queries.ts';
+import type { FailureCategory, FailureGroupView, FailureOccurrence } from '../api/types.ts';
 import { primaryButton, secondaryButton } from '../components/buttons.ts';
 import { ErrorState, LoadingState } from '../components/States.tsx';
 import { formatAbsolute } from '../lib/time.ts';
 import { Page } from '../pages/Page.tsx';
 import { CATEGORIES, FailureCategoryBadge } from './FailureCategoryBadge.tsx';
 import { isDemo } from '../demo/mode.ts';
+import { ExplainPanel } from '../explainer/ExplainPanel.tsx';
+import { ArtifactButton } from './ArtifactButton.tsx';
 
 // PRD-07 FR-7: one failure group. The rule's explanation sits next to the label (never a bare
 // label), the occurrences link to their runs, cases and artifacts, and a human can override the
 // category with a reason that lands in the audit log (FR-3).
 
 const heading = 'font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-text-muted';
-
-const ARTIFACT_LABEL: Record<ArtifactView['kind'], string> = {
-  SCREENSHOT: 'screenshot',
-  TRACE: 'trace',
-  LOG: 'log',
-};
-
-function ArtifactButton({ artifact }: { artifact: ArtifactView }) {
-  const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle');
-  const label = ARTIFACT_LABEL[artifact.kind];
-  if (artifact.state !== 'AVAILABLE') {
-    return (
-      <span className="font-mono text-[11px] text-text-muted">
-        {label} {artifact.state}
-      </span>
-    );
-  }
-  return (
-    <button
-      type="button"
-      className="whitespace-nowrap font-mono text-[11px] text-info underline-offset-2 hover:underline aria-busy:opacity-70"
-      aria-busy={state === 'busy'}
-      onClick={() => {
-        setState('busy');
-        freshArtifactLink(artifact.id).then(
-          (link) => {
-            setState('idle');
-            // Content-Disposition: attachment, so the page stays and the file downloads.
-            window.location.assign(link.url);
-          },
-          () => setState('failed'),
-        );
-      }}
-    >
-      {state === 'failed' ? `${label}: link failed, retry` : `download ${label}`}
-    </button>
-  );
-}
 
 function Evidence({ group }: { group: FailureGroupView }) {
   const e = group.evidence;
@@ -275,6 +234,7 @@ function Group({ group }: { group: FailureGroupView }) {
         <Evidence group={group} />
         {isDemo() ? null : <OverrideForm group={group} />}
       </div>
+      {isDemo() ? null : <ExplainPanel group={group} />}
       <section aria-labelledby="occurrences" className="flex flex-col gap-1.5">
         <h2 id="occurrences" className={heading}>
           Occurrences · newest first
