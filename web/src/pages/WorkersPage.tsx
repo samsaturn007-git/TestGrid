@@ -84,7 +84,7 @@ export function WorkersPage() {
               does.
             </EmptyState>
           ) : (
-            <div className="overflow-x-auto rounded-panel border border-hairline bg-surface">
+            <div className="overflow-x-auto rounded-panel border border-hairline bg-surface shadow-card">
               <table className="w-full min-w-[960px] border-collapse text-left">
                 <caption className="sr-only">
                   Workers, live first, then LOST in the last hour
@@ -148,7 +148,7 @@ export function WorkersPage() {
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-3 rounded-panel border border-hairline bg-surface p-4">
+    <div className="flex flex-col gap-3 rounded-panel border border-hairline bg-surface shadow-card p-4">
       <h2 className="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-text-muted">
         {title}
       </h2>

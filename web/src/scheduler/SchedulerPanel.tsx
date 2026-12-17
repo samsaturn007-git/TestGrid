@@ -43,7 +43,7 @@ export function SchedulerPanel() {
   return (
     <section
       aria-labelledby="scheduler-h"
-      className="flex flex-col gap-4 rounded-panel border border-hairline bg-surface p-4"
+      className="flex flex-col gap-4 rounded-panel border border-hairline bg-surface shadow-card p-4"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="scheduler-h" className="text-heading">

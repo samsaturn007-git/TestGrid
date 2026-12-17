@@ -62,6 +62,15 @@
   /* Elevation: hairlines first, shadows only for things that float */
   --tg-shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.45);
   --tg-shadow-dialog: 0 24px 64px rgba(0, 0, 0, 0.6);
+  --tg-shadow-card: 0 1px 0 rgba(255, 255, 255, 0.035) inset, 0 1px 2px rgba(0, 0, 0, 0.35);
+  --tg-shadow-raised: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 6px 20px rgba(0, 0, 0, 0.35);
+  /* Faint wash at the top of the canvas; decoration only, never behind text that needs it. */
+  --tg-ambient: radial-gradient(
+    1200px 420px at 18% -120px,
+    rgba(108, 182, 255, 0.07),
+    transparent 70%
+  );
+  --tg-glass: rgba(11, 13, 16, 0.72);
   --tg-scrim: rgba(7, 8, 10, 0.55);
 
   /* Type */
@@ -82,6 +91,8 @@
   --tg-dur-status: 160ms;
   --tg-dur-arrival: 1200ms;
   --tg-dur-pulse: 1600ms;
+  --tg-dur-enter: 420ms;
+  --tg-ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
   --tg-ease-out: cubic-bezier(0.2, 0, 0, 1);
 }
 
@@ -126,6 +137,14 @@
   --tg-neutral-rim: #c3c6ca; /* 6.8 / 5.9 */
   --tg-shadow-popover: 0 4px 16px rgba(18, 21, 26, 0.08);
   --tg-shadow-dialog: 0 16px 48px rgba(18, 21, 26, 0.16);
+  --tg-shadow-card: 0 1px 2px rgba(18, 21, 26, 0.04), 0 1px 3px rgba(18, 21, 26, 0.05);
+  --tg-shadow-raised: 0 1px 2px rgba(18, 21, 26, 0.05), 0 8px 24px rgba(18, 21, 26, 0.08);
+  --tg-ambient: radial-gradient(
+    1200px 420px at 18% -120px,
+    rgba(11, 99, 199, 0.06),
+    transparent 70%
+  );
+  --tg-glass: rgba(246, 247, 249, 0.78);
   --tg-scrim: rgba(18, 21, 26, 0.35);
 }
 
@@ -171,6 +190,14 @@
     --tg-neutral-rim: #c3c6ca;
     --tg-shadow-popover: 0 4px 16px rgba(18, 21, 26, 0.08);
     --tg-shadow-dialog: 0 16px 48px rgba(18, 21, 26, 0.16);
+    --tg-shadow-card: 0 1px 2px rgba(18, 21, 26, 0.04), 0 1px 3px rgba(18, 21, 26, 0.05);
+    --tg-shadow-raised: 0 1px 2px rgba(18, 21, 26, 0.05), 0 8px 24px rgba(18, 21, 26, 0.08);
+    --tg-ambient: radial-gradient(
+      1200px 420px at 18% -120px,
+      rgba(11, 99, 199, 0.06),
+      transparent 70%
+    );
+    --tg-glass: rgba(246, 247, 249, 0.78);
     --tg-scrim: rgba(18, 21, 26, 0.35);
   }
 }
@@ -195,6 +222,7 @@
     --tg-dur-status: 0ms;
     --tg-dur-arrival: 0ms;
     --tg-dur-pulse: 0ms;
+    --tg-dur-enter: 0ms;
   }
   .tg-pulse {
     animation: none;

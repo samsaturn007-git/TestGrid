@@ -109,7 +109,7 @@ export function VisualPage() {
         </EmptyState>
       ) : null}
       {list.data && list.data.items.length > 0 ? (
-        <div className="overflow-x-auto rounded-panel border border-hairline bg-surface">
+        <div className="overflow-x-auto rounded-panel border border-hairline bg-surface shadow-card">
           <table className="w-full text-left text-body-sm">
             <caption className="sr-only">Screenshot comparisons, newest first</caption>
             <thead className="border-b border-hairline text-text-muted">

@@ -50,7 +50,7 @@ export function RunHeader({
         {isDemo() ? null : terminal ? <RerunActions run={run} /> : <CancelAction run={run} />}
       </div>
 
-      <dl className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-x-6 gap-y-3 rounded-panel border border-hairline bg-surface px-5 py-4">
+      <dl className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-x-6 gap-y-3 rounded-panel border border-hairline bg-surface shadow-card px-5 py-4">
         <Meta term="Trigger" value={run.trigger} mono />
         <Meta
           term="Fixture"

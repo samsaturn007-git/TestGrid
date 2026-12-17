@@ -41,7 +41,7 @@ function ShardTable({ group, live }: { group: ShardGroup; live: boolean }) {
   const maxPredicted = Math.max(1, ...group.rows.map((r) => r.target.predictedMs ?? 0));
   const first = group.rows[0]?.target;
   return (
-    <div className="overflow-x-auto rounded-panel border border-hairline bg-surface">
+    <div className="overflow-x-auto rounded-panel border border-hairline bg-surface shadow-card">
       <table className="w-full min-w-[720px] border-collapse text-left">
         <caption className="px-4 pt-3 text-left text-body-sm text-text-muted">
           <span className="inline-flex items-center gap-2 font-mono text-mono font-medium text-text">

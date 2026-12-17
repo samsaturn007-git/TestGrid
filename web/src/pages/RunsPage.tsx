@@ -397,7 +397,7 @@ function RunTable({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="overflow-x-auto rounded-panel border border-hairline bg-surface">
+      <div className="overflow-x-auto rounded-panel border border-hairline bg-surface shadow-card">
         <table ref={tableRef} className="w-full min-w-[960px] border-collapse text-left">
           <caption className="sr-only">Runs, newest first</caption>
           <thead className="bg-canvas">

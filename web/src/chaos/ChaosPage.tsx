@@ -45,7 +45,7 @@ export function ChaosPage() {
         </EmptyState>
       ) : null}
       {reports.data && reports.data.items.length > 0 ? (
-        <div className="overflow-x-auto rounded-panel border border-hairline bg-surface">
+        <div className="overflow-x-auto rounded-panel border border-hairline bg-surface shadow-card">
           <table className="w-full border-collapse text-left text-body">
             <caption className="sr-only">Chaos reports, newest first</caption>
             <thead className="bg-canvas">
@@ -135,7 +135,7 @@ function ReportBody({ report }: { report: ChaosReport }) {
         <h2 id="scoreboard-h" className="text-heading">
           Scoreboard
         </h2>
-        <div className="overflow-x-auto rounded-panel border border-hairline bg-surface">
+        <div className="overflow-x-auto rounded-panel border border-hairline bg-surface shadow-card">
           <table className="w-full border-collapse text-left text-body">
             <caption className="sr-only">Passes, invariants and recovery time per drill</caption>
             <thead className="bg-canvas">
@@ -245,7 +245,7 @@ function ReportBody({ report }: { report: ChaosReport }) {
 
 function Iterations({ drill, iterations }: { drill: string; iterations: ChaosIteration[] }) {
   return (
-    <details className="rounded-panel border border-hairline bg-surface">
+    <details className="rounded-panel border border-hairline bg-surface shadow-card">
       <summary className="cursor-pointer px-4 py-2.5 font-mono text-mono">
         {drill}{' '}
         <span className="font-sans text-body-sm text-text-muted">

@@ -242,7 +242,7 @@ function Group({ group }: { group: FailureGroupView }) {
             ? ` · ${group.occurrences.length} of ${group.occurrenceCount}`
             : ''}
         </h2>
-        <div className="overflow-x-auto rounded-panel border border-hairline bg-surface">
+        <div className="overflow-x-auto rounded-panel border border-hairline bg-surface shadow-card">
           <table className="w-full text-left text-body-sm">
             <caption className="sr-only">Occurrences of this failure, newest first</caption>
             <thead className="border-b border-hairline text-text-muted">

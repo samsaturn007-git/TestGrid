@@ -32,7 +32,7 @@ export function AttemptsList({
             <article
               key={target.id}
               aria-labelledby={headingId}
-              className="flex flex-col gap-3 rounded-panel border border-hairline bg-surface p-4"
+              className="flex flex-col gap-3 rounded-panel border border-hairline bg-surface shadow-card p-4"
             >
               <div className="flex items-baseline justify-between gap-2">
                 <h3

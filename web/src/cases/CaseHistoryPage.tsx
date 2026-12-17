@@ -138,7 +138,7 @@ function EngineRow({ row }: { row: EngineHistory }) {
   return (
     <section
       aria-label={`${row.engine} history`}
-      className="flex flex-col gap-3 rounded-panel border border-hairline bg-surface p-4"
+      className="flex flex-col gap-3 rounded-panel border border-hairline bg-surface shadow-card p-4"
     >
       <div className="flex flex-wrap items-center gap-3">
         <EngineChip engine={row.engine} />
