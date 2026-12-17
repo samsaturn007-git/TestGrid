@@ -1,0 +1,36 @@
+PASS #1 (seed 506952114) PASSED in 5 s: -:NONE
+PASS #2 (seed 1013904228) PASSED in 3 s: -:NONE
+PASS #3 (seed 1520856342) PASSED in 3 s: -:NONE
+PASS #4 (seed 2027808456) PASSED in 4 s: -:NONE
+PASS #5 (seed 387276923) PASSED in 4 s: -:NONE
+PRODUCT_DEFECT #1 (seed 506952114) FAILED in 13 s: cart-total:AUTOMATION_FLAKE
+PRODUCT_DEFECT #2 (seed 1013904228) FAILED in 15 s: cart-total:PRODUCT_SUSPECTED
+PRODUCT_DEFECT #3 (seed 1520856342) FAILED in 16 s: cart-total:PRODUCT_SUSPECTED
+PRODUCT_DEFECT #4 (seed 2027808456) FAILED in 13 s: cart-total:PRODUCT_SUSPECTED
+PRODUCT_DEFECT #5 (seed 387276923) FAILED in 13 s: cart-total:PRODUCT_SUSPECTED
+AUTOMATION_FLAKE #1 (seed 506952114) PASSED in 8 s: checkout-happy-path:AUTOMATION_FLAKE
+AUTOMATION_FLAKE #2 (seed 1013904228) PASSED in 8 s: checkout-happy-path:AUTOMATION_FLAKE
+AUTOMATION_FLAKE #3 (seed 1520856342) PASSED in 3 s: -:NONE
+AUTOMATION_FLAKE #4 (seed 2027808456) FAILED in 14 s: checkout-happy-path:AUTOMATION_FLAKE
+AUTOMATION_FLAKE #5 (seed 387276923) FAILED in 14 s: checkout-happy-path:AUTOMATION_FLAKE
+SELECTOR_DRIFT #1 (seed 506952114) FAILED in 14 s: card-declined:TEST_BROKEN checkout-happy-path:TEST_BROKEN
+SELECTOR_DRIFT #2 (seed 1013904228) FAILED in 14 s: card-declined:TEST_BROKEN checkout-happy-path:TEST_BROKEN
+SELECTOR_DRIFT #3 (seed 1520856342) FAILED in 14 s: card-declined:TEST_BROKEN checkout-happy-path:TEST_BROKEN
+SELECTOR_DRIFT #4 (seed 2027808456) FAILED in 14 s: card-declined:TEST_BROKEN checkout-happy-path:TEST_BROKEN
+SELECTOR_DRIFT #5 (seed 387276923) FAILED in 14 s: card-declined:TEST_BROKEN checkout-happy-path:TEST_BROKEN
+TIMEOUT #1 (seed 506952114) TIMED_OUT in 44 s: card-declined:TIMEOUT checkout-happy-path:TIMEOUT
+TIMEOUT #2 (seed 1013904228) TIMED_OUT in 43 s: card-declined:TIMEOUT checkout-happy-path:TIMEOUT
+TIMEOUT #3 (seed 1520856342) TIMED_OUT in 44 s: card-declined:TIMEOUT checkout-happy-path:TIMEOUT
+TIMEOUT #4 (seed 2027808456) TIMED_OUT in 43 s: card-declined:TIMEOUT checkout-happy-path:TIMEOUT
+TIMEOUT #5 (seed 387276923) TIMED_OUT in 43 s: card-declined:TIMEOUT checkout-happy-path:TIMEOUT
+BROWSER_LAUNCH: recreating the worker with TG_FAULT_WORKER=browser_launch
+BROWSER_LAUNCH #1 (seed 506952114) INFRA_ERROR in 3 s: (whole target):ENVIRONMENT
+BROWSER_LAUNCH #2 (seed 1013904228) INFRA_ERROR in 3 s: (whole target):ENVIRONMENT
+BROWSER_LAUNCH #3 (seed 1520856342) INFRA_ERROR in 3 s: (whole target):ENVIRONMENT
+BROWSER_LAUNCH #4 (seed 2027808456) INFRA_ERROR in 4 s: (whole target):ENVIRONMENT
+BROWSER_LAUNCH #5 (seed 387276923) INFRA_ERROR in 3 s: (whole target):ENVIRONMENT
+BROWSER_LAUNCH: putting the worker back without a fault
+
+wrote docs/evidence/data/prd-15/failure-eval.csv and failure-eval.md
+correct after run 38/40, final 39/40
+exit=0

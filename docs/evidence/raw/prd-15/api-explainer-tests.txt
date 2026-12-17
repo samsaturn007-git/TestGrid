@@ -1,0 +1,23 @@
+$ cd api && ./mvnw -B test -Dtest='dev.testgrid.api.explainer.*Test,ExplainerApiTest,ExplainerProviderApiTest'
+[INFO] Running dev.testgrid.api.internal.ExplainerProviderApiTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 12.46 s -- in dev.testgrid.api.internal.ExplainerProviderApiTest
+[INFO] Running dev.testgrid.api.internal.ExplainerApiTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.549 s -- in dev.testgrid.api.internal.ExplainerApiTest
+[INFO] Running dev.testgrid.api.explainer.EvidencePackTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.294 s -- in dev.testgrid.api.explainer.EvidencePackTest
+[INFO] Running dev.testgrid.api.explainer.ExplainerConfigTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.005 s -- in dev.testgrid.api.explainer.ExplainerConfigTest
+[INFO] Running dev.testgrid.api.explainer.LogTailTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.003 s -- in dev.testgrid.api.explainer.LogTailTest
+[INFO] Running dev.testgrid.api.explainer.ExplanationValidatorTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.005 s -- in dev.testgrid.api.explainer.ExplanationValidatorTest
+[INFO] Running dev.testgrid.api.explainer.ExplainerIsolationTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.068 s -- in dev.testgrid.api.explainer.ExplainerIsolationTest
+[INFO] Running dev.testgrid.api.explainer.ClaimCheckTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.007 s -- in dev.testgrid.api.explainer.ClaimCheckTest
+[INFO] Running dev.testgrid.api.explainer.ExplainerEvaluationTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.015 s -- in dev.testgrid.api.explainer.ExplainerEvaluationTest
+[INFO] Results:
+[INFO] Tests run: 30, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+exit=0
