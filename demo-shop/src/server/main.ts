@@ -6,7 +6,17 @@ const config = loadConfig(process.env, path.join(import.meta.dirname, '../../dis
 const { app, shutdown } = createApp(config.app);
 
 const server = app.listen(config.port, config.host, () => {
-  console.log(JSON.stringify({ msg: 'demo-shop listening' }));
+  // The address the socket actually bound, not values copied from the environment
+  // (CodeQL js/clear-text-logging treats every environment value as possibly secret).
+  const bound = server.address();
+  console.log(
+    JSON.stringify({
+      msg: 'demo-shop listening',
+      address:
+        typeof bound === 'object' && bound !== null ? `${bound.address}:${bound.port}` : bound,
+      fixtures: config.app.fixturesEnabled ? 'enabled' : 'disabled',
+    }),
+  );
 });
 
 function stop(signal: string): void {

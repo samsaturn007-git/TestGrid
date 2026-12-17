@@ -6,6 +6,7 @@ import dev.testgrid.api.artifact.ArtifactView;
 import dev.testgrid.api.audit.AuditRepository;
 import dev.testgrid.api.auth.ApiPrincipal;
 import dev.testgrid.api.common.Page;
+import dev.testgrid.api.common.Paging;
 import dev.testgrid.api.common.Redactor;
 import dev.testgrid.api.domain.Engine;
 import dev.testgrid.api.domain.ErrorClass;
@@ -47,6 +48,9 @@ public class FailureGroupService {
   static final int OCCURRENCE_LIMIT = 50;
   static final int AUDIT_LIMIT = 100;
   static final int MAX_REASON = 500;
+
+  /** The list endpoint's largest page (contracts §4 failure groups: limit 1-100). */
+  static final int MAX_LIMIT = 100;
 
   private static final Logger log = LoggerFactory.getLogger(FailureGroupService.class);
 
@@ -322,7 +326,7 @@ public class FailureGroupService {
       params.put("cid", cursor.id());
     }
     sql.append(" ORDER BY occurrence_count DESC, id DESC LIMIT :limit");
-    params.put("limit", Math.incrementExact(limit));
+    params.put("limit", Paging.lookahead(limit, MAX_LIMIT));
     List<SummaryRow> rows = jdbc.sql(sql.toString()).params(params).query(SUMMARY).list();
     boolean more = rows.size() > limit;
     List<SummaryRow> page = more ? rows.subList(0, limit) : rows;

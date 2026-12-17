@@ -6,6 +6,9 @@ import path from 'node:path';
 const require = createRequire(new URL('../worker/package.json', import.meta.url));
 const { chromium } = require('@playwright/test');
 
+// Command-line values are matched literally, never as regex syntax (CodeQL js/regex-injection).
+const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 const [base, runId, caseKey, engine, outDir] = process.argv.slice(2);
 const browser = await chromium.launch();
 const page = await browser.newPage({
@@ -19,7 +22,11 @@ await timeline
   .first()
   .waitFor();
 await timeline.screenshot({ path: path.join(outDir, 'prd-06-ac5-timeline.png') });
-await page.getByRole('button', { name: `${caseKey} on ${engine}:` }).click();
+await page
+  .getByRole('button', {
+    name: new RegExp(`^${escapeRegExp(caseKey)} on ${escapeRegExp(engine)}:.*Open details$`),
+  })
+  .click();
 const drawer = page.getByRole('dialog');
 const shot = drawer.getByRole('img', { name: /^Screenshot of/ });
 await shot.waitFor();
