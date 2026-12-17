@@ -189,9 +189,13 @@
 }
 
 @layer components {
-  /* Page content rises in, one block after another; reduced motion makes it instant. */
+  /*
+   * Page content rises in, one block after another; reduced motion makes it instant. Transform
+   * only, never opacity: text is at full contrast from the first frame, for readers and for the
+   * browser axe run alike.
+   */
   .tg-enter > * {
-    animation: tg-enter var(--tg-dur-enter) var(--tg-ease-spring) both;
+    animation: tg-rise var(--tg-dur-enter) var(--tg-ease-spring) both;
   }
   .tg-enter > :nth-child(2) {
     animation-delay: 40ms;
@@ -270,6 +274,15 @@
 @keyframes tg-shimmer {
   to {
     transform: translateX(100%);
+  }
+}
+
+@keyframes tg-rise {
+  from {
+    transform: translateY(6px);
+  }
+  to {
+    transform: none;
   }
 }
 

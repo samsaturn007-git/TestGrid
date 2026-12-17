@@ -375,13 +375,13 @@ export function AppShell() {
                   <div className="ml-auto flex items-center gap-2">
                     <button
                       type="button"
-                      aria-label="Search and commands"
                       aria-haspopup="dialog"
                       onClick={() => setPaletteOpen(true)}
                       className="inline-flex h-[34px] items-center gap-2 rounded-chip border border-hairline bg-surface px-2.5 text-body text-text-muted shadow-card transition-colors duration-150 hover:border-hairline-strong hover:text-text sm:w-56"
                     >
                       <IconSearch size={16} stroke={1.75} aria-hidden="true" />
-                      <span className="hidden flex-1 text-left sm:inline">Search…</span>
+                      {/* Named by its own visible text (WCAG 2.5.3 label in name), not an aria-label. */}
+                      <span className="sr-only sm:not-sr-only sm:flex-1 sm:text-left">Search</span>
                       <span className="hidden gap-0.5 sm:flex" aria-hidden="true">
                         <kbd className="tg-kbd">⌘</kbd>
                         <kbd className="tg-kbd">K</kbd>
