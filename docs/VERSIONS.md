@@ -170,6 +170,13 @@ All three run from Docker images pinned by digest, so nothing is installed local
 
 Pillow 13.0.0 (already pinned in `bench/requirements.txt` as a matplotlib dependency) assembles the README GIF (`bench/make-gif.py`).
 
+### 1.10 PRD-15 explainer provider (checked 2026-12-17)
+
+| Component | Pin | Source and note |
+|---|---|---|
+| `com.anthropic:anthropic-java` | **3.24.0** | [Maven Central metadata](https://repo1.maven.org/maven2/com/anthropic/anthropic-java/maven-metadata.xml): `latest` and `release` 3.24.0 (last updated 2026-12-16). Anthropic's official Java SDK for the opt-in `anthropic` provider (ADR-009). Brings `anthropic-java-core`, `anthropic-java-client-okhttp`, OkHttp 4.12.0, Okio 3.6.0, Kotlin stdlib 2.3.21 (Boot BOM), Jackson 2.21.7 runtime modules (Boot BOM, beside Jackson 3) and victools `jsonschema-generator` 4.38.0 (`mvn dependency:tree`, 2026-12-17). Used only with an explicit key and base URL, never `fromEnv()`. |
+| Default model | `claude-opus-5-5` | Anthropic's current default model ($4 / $20 per million tokens on 2026-12-17). The cost cap estimates at $5 / $25 (ceiling, covers a refusal fallback). `TESTGRID_EXPLAINER_MODEL` overrides it. |
+
 ## 2. Development machine (measured 2026-11-19)
 
 | Item | Value | How measured |

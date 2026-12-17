@@ -89,7 +89,11 @@
 | VIS-004 | `visual-diff` gate rule (optional) | Reported, non-blocking by default; blocks only when the policy says so | 14 |
 | VIS-005 | Approve or reject without `baseline:write` (optional) | `401` without a token, `403` without the scope, `400` without a reason | 14 |
 | VIS-006 | Baseline from another browser version (optional) | `VERSION_MISMATCH`, never a `MATCH`, until re-approved | 14 |
-| AI-001 | AI suggestion vs gate (optional) | Outcome and category unchanged by AI text | 15 |
+| AI-001 | AI suggestion vs gate (optional) | Outcome and category unchanged by AI text: core-table digests and quality evaluations equal before and after a well-formed answer that disagrees with the rule | 15 |
+| AI-002 | Explainer without consent or key (optional) | Off by default (`409 explainer-disabled`, nothing stored); `anthropic` without a key is unavailable and the API starts | 15 |
+| AI-003 | Outgoing explainer request (optional) | Captured request is ≤ 8 KB of evidence, redacted (no bearer token, JWT or key), names no screenshot or trace | 15 |
+| AI-004 | Invalid answer or prompt injection (optional) | A citation not sent, a link or an unknown field is `DISCARDED` and its text not kept; the mock ignores an injected log line | 15 |
+| AI-005 | Explainer caps and provider failures (optional) | Daily cap → `429` with `Retry-After`, no call; timeout, HTTP error, refusal, truncation → `FAILED`, one attempt each | 15 |
 
 ## Required benchmark CSV fields (PRD-11)
 
