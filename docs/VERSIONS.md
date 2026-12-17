@@ -177,6 +177,19 @@ Pillow 13.0.0 (already pinned in `bench/requirements.txt` as a matplotlib depend
 | `com.anthropic:anthropic-java` | **3.24.0** | [Maven Central metadata](https://repo1.maven.org/maven2/com/anthropic/anthropic-java/maven-metadata.xml): `latest` and `release` 3.24.0 (last updated 2026-12-16). Anthropic's official Java SDK for the opt-in `anthropic` provider (ADR-009). Brings `anthropic-java-core`, `anthropic-java-client-okhttp`, OkHttp 4.12.0, Okio 3.6.0, Kotlin stdlib 2.3.21 (Boot BOM), Jackson 2.21.7 runtime modules (Boot BOM, beside Jackson 3) and victools `jsonschema-generator` 4.38.0 (`mvn dependency:tree`, 2026-12-17). Used only with an explicit key and base URL, never `fromEnv()`. |
 | Default model | `claude-opus-5-5` | Anthropic's current default model ($4 / $20 per million tokens on 2026-12-17). The cost cap estimates at $5 / $25 (ceiling, covers a refusal fallback). `TESTGRID_EXPLAINER_MODEL` overrides it. |
 
+### 1.11 Dashboard UI overhaul libraries (checked 2026-12-17)
+
+Source: `https://registry.npmjs.org/<name>` (`pnpm view <name> version time peerDependencies`). Exact versions in `web/package.json`, no `^`. All accept the pinned React 19.3.1; `pnpm peers check` shows only the existing `openapi-typescript` / TypeScript 6 notice.
+
+| Component | Pin | Note |
+|---|---|---|
+| `@tabler/icons-react` | **3.59.0** (MIT) | Icon set for the shell, palette and states (stroke icons, matching the Signal look). Tree-shaken per icon. `@phosphor-icons/react` 2.1.10 was tried first and dropped: its `exports` map lists `import` before `types`, so TypeScript's `NodeNext` resolution finds no declarations. |
+| `motion` | **15.0.3** (MIT) | The sliding active indicator in the sidebar (`layoutId`). Loaded through `LazyMotion` (`web/src/app/motionFeatures.ts`), so its layout engine (~44 kB gzip) is a separate chunk after first paint. `MotionConfig reducedMotion="user"` honours the OS setting. |
+| `cmdk` | **1.1.1** (MIT) | The ⌘K command palette (`web/src/app/CommandPalette.tsx`); Radix Dialog underneath, so focus is trapped and Escape closes it. Lazy chunk, prefetched 1.5 s after load. |
+| `@radix-ui/react-tooltip` | **1.4.4** (2026-12-07, MIT) | Labels for the collapsed sidebar's icon-only links. 1.5.0 (2026-12-16) is newer but inside pnpm's minimum-release-age window; `pnpm add` offered to write `minimumReleaseAgeExclude` entries into `pnpm-workspace.yaml`, which was refused so the policy stays intact. Re-check after the window passes. |
+
+Initial JS on `vite build`: 719 kB / 206.7 kB gzip, against 632 kB / 176.1 kB gzip on `main` before the overhaul (the >500 kB chunk warning already existed there).
+
 ## 2. Development machine (measured 2026-11-19)
 
 | Item | Value | How measured |
