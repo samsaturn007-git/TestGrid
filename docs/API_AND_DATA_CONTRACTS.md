@@ -1,6 +1,6 @@
 # API and Data Contracts — v2 (planning baseline)
 
-**Status:** Proposed. This is the single source of truth for the project's vocabulary: statuses, error types, events and table names. PRD-02 publishes `api/openapi.yaml` from the implemented code. Any change to a shape updates this file, the OpenAPI spec, the generated client types and the tests in the same PR (AGENTS.md rule 5).
+**Status:** Proposed. This is the single source of truth for the project's vocabulary: statuses, error types, events and table names. PRD-02 publishes `api/openapi.yaml` from the implemented code. Any change to a shape updates this file, the OpenAPI spec, the generated client types and the tests in the same PR.
 
 Each section names the PRD that introduces it. Codex implements only the parts owned by the active PRD.
 

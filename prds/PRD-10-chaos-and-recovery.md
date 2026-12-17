@@ -65,7 +65,7 @@ Run D7 live: freeze a worker, watch the reaper reassign its target, unfreeze it,
 Public fault injection, unbounded chaos campaigns, network-partition tooling beyond Compose.
 
 ## Handoff and definition of done
-- Implement **PRD-10 only**. Follow AGENTS.md: inspect the repository, list the files to change, implement T1–T6 with tests, then write `docs/evidence/PRD-10.md` with proof for every AC.
+- Implement **PRD-10 only**. Inspect the repository, list the files to change, implement T1–T6 with tests, then write `docs/evidence/PRD-10.md` with proof for every AC.
 - The PRD is done only when:
   - every task is implemented, not simulated;
   - every AC has been checked against observable output;

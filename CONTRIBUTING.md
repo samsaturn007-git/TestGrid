@@ -1,6 +1,6 @@
 # Contributing to TestGrid
 
-Solo project, but run like a team repository so every PRD can be reviewed against evidence. Standing agent rules live in `AGENTS.md`; this file holds the git conventions.
+Keep each pull request focused on a single PRD and include the evidence needed to review it. Verify dependency versions against official sources, keep changes to contracts and generated types together, and record any checks you skipped.
 
 ## One PRD at a time
 

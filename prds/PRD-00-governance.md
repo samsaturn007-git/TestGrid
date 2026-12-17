@@ -60,7 +60,7 @@ None. This is the "why" slide in the final README.
 Any application code, Compose files or CI workflows (those start in PRD-01).
 
 ## Handoff and definition of done
-- Implement **PRD-00 only**. Follow AGENTS.md: inspect the repository, list the files to change, implement T1–T6, then write `docs/evidence/PRD-00.md` with proof for every AC.
+- Implement **PRD-00 only**. Inspect the repository, list the files to change, implement T1–T6, then write `docs/evidence/PRD-00.md` with proof for every AC.
 - The PRD is done only when:
   - every task is implemented, not simulated;
   - every AC has been checked against observable output;

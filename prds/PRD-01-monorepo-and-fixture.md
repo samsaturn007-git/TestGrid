@@ -87,7 +87,7 @@ Flip the shop between `PASS` and `PRODUCT_DEFECT` and show the cart total change
 Queue, dashboard features, the worker orchestration loop, cloud integrations.
 
 ## Handoff and definition of done
-- Implement **PRD-01 only**. Follow AGENTS.md: inspect the repository, list the files to change, implement T1–T7 with tests, then write `docs/evidence/PRD-01.md` with proof for every AC.
+- Implement **PRD-01 only**. Inspect the repository, list the files to change, implement T1–T7 with tests, then write `docs/evidence/PRD-01.md` with proof for every AC.
 - The PRD is done only when:
   - every task is implemented, not simulated;
   - every AC has been checked against observable output;

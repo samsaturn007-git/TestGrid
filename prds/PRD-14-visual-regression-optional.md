@@ -45,5 +45,5 @@ Add a modest visual-regression workflow on top of Playwright's own screenshot co
 Pixel-perfect equivalence across operating systems, AI visual reasoning.
 
 ## Handoff and definition of done
-- Implement **PRD-14 only**, and only after PRD-13 is done. Follow AGENTS.md and write `docs/evidence/PRD-14.md` with proof for every AC.
+- Implement **PRD-14 only**, and only after PRD-13 is done. Write `docs/evidence/PRD-14.md` with proof for every AC.
 - The tracker is updated only after human review.

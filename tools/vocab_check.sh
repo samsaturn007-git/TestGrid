@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 CONTRACTS=docs/API_AND_DATA_CONTRACTS.md
-DOCS=$(ls MASTER_PRD.md AGENTS.md docs/*.md prds/*.md)
+DOCS=$(ls MASTER_PRD.md docs/*.md prds/*.md)
 fail=0
 
 # 1. Every enum value declared in contracts §2.1 (the backticked lists in the table).

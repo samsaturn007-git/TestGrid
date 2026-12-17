@@ -30,13 +30,11 @@ Full setup (macOS, Linux, Windows WSL2), fixture modes and troubleshooting: `doc
 
 ## Where to begin
 
-1. Read `MASTER_PRD.md`: the why, what, scope, milestones and success criteria.
-2. Read `AGENTS.md`: the rules Codex must follow every time.
-3. Read `docs/API_AND_DATA_CONTRACTS.md` (the **vocabulary source of truth**), `docs/ARCHITECTURE.md` and `docs/SECURITY_AND_TEST_STRATEGY.md`.
-4. Skim `docs/SYSTEM_TEST_MATRIX.md`. Every acceptance criterion points to a test ID there.
-5. Open `prds/PRD-00-governance.md`. **Give Codex one PRD at a time**, plus the context files above.
-6. Follow `CODEX_PLAYBOOK.md` for copy-paste prompts, and use `CODEX_FIRST_PROMPT.md` to start.
-7. Track work with `python3 tools/progress.py status`.
+1. Read [the master plan](../MASTER_PRD.md) and [contribution guidelines](../CONTRIBUTING.md).
+2. Review [the contracts](API_AND_DATA_CONTRACTS.md), [architecture](ARCHITECTURE.md) and [security strategy](SECURITY_AND_TEST_STRATEGY.md).
+3. Match acceptance criteria to test IDs in the [system test matrix](SYSTEM_TEST_MATRIX.md).
+4. Follow the [numbered PRDs](../prds/) in dependency order, starting with [governance](../prds/PRD-00-governance.md).
+5. Track work with `python3 tools/progress.py status`.
 
 ## Package map
 
@@ -44,8 +42,6 @@ Full setup (macOS, Linux, Windows WSL2), fixture modes and troubleshooting: `doc
 |---|---|
 | `MASTER_PRD.md` | Product vision, non-goals, scope, decisions, gates, effort |
 | `prds/PRD-00 … PRD-15` | 14 sequential core PRDs (00–13) and 2 optional PRDs (14–15) |
-| `AGENTS.md` | Standing agent instructions to copy into the code repository |
-| `CODEX_PLAYBOOK.md` / `CODEX_FIRST_PROMPT.md` | Prompts to start, implement, review, close and resume |
 | `docs/API_AND_DATA_CONTRACTS.md` | Status enums, tables, endpoints, events, problem types, AMQP, manifest, CLI |
 | `docs/ARCHITECTURE.md` | Components, stages, dispatch ownership, lease protocol, invariants I1–I9, sharding, observability |
 | `docs/SECURITY_AND_TEST_STRATEGY.md` | Threat model, fixture ground truth, test pyramid, CI gates by PRD |

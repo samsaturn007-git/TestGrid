@@ -146,7 +146,7 @@ def report(data):
     if active:
         lines.append('Continue ' + ', '.join(f'[{k}]({e["filename"]}) ({e["status"]})' for k, e in active) + '; complete unfinished checkboxes and add genuine evidence.')
     elif ready:
-        lines.append('Start ' + ', '.join(f'[{k}]({e["filename"]})' for k, e in ready) + ' and open `CODEX_PLAYBOOK.md`.')
+        lines.append('Start ' + ', '.join(f'[{k}]({e["filename"]})' for k, e in ready) + ' and review the acceptance criteria in the linked PRD.')
     else:
         optional = eligible(data, True)
         lines.append('All eligible core PRDs are finished or blocked.' + (' Optional: ' + ', '.join(k for k, _ in optional) + '.' if optional else ''))

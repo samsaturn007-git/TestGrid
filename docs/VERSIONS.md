@@ -1,6 +1,6 @@
 # Pinned versions and resource budget
 
-**Checked on:** 2026-11-19 (UTC), against the official sources linked in each row. Re-check before the PRD that first installs a component; update this file and the commit in the same PR (AGENTS.md: "never pin a library or image version from memory").
+**Checked on:** 2026-11-19 (UTC), against the official sources linked in each row. Re-check before the PRD that first installs a component; update this file and the commit in the same PR.
 
 ## 1. Versions to pin
 

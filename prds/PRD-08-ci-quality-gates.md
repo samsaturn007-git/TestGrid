@@ -73,7 +73,7 @@ Open a PR with the defect fixture: red check with a summary table. Quarantine th
 A GitHub App, Checks API annotations beyond the job summary, marketplace publishing, paid hosting.
 
 ## Handoff and definition of done
-- Implement **PRD-08 only**. Follow AGENTS.md: inspect the repository, list the files to change, implement T1–T7 with tests, then write `docs/evidence/PRD-08.md` with proof for every AC.
+- Implement **PRD-08 only**. Inspect the repository, list the files to change, implement T1–T7 with tests, then write `docs/evidence/PRD-08.md` with proof for every AC.
 - The PRD is done only when:
   - every task is implemented, not simulated;
   - every AC has been checked against observable output;
