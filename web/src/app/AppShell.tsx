@@ -1,8 +1,13 @@
-import { lazy, Suspense, useEffect, useRef } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router';
+import { IconLayoutSidebar, IconMenu2, IconSearch, IconX } from '@tabler/icons-react';
+import * as Tooltip from '@radix-ui/react-tooltip';
+import { LayoutGroup, LazyMotion, m, MotionConfig } from 'motion/react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useCapabilities, useCurrentProject } from '../api/queries.ts';
+import { iconButton } from '../components/buttons.ts';
 import { NewRunButton } from '../runs/NewRunButton.tsx';
 import { NewRunProvider } from '../runs/NewRunProvider.tsx';
+import { isTypingTarget, navGroups, type NavEntry } from './nav.ts';
 import { ThemeToggle } from './ThemeToggle.tsx';
 import { isDemo } from '../demo/mode.ts';
 
@@ -12,49 +17,111 @@ const DemoBanner =
     ? lazy(() => import('../demo/DemoBanner.tsx').then((m) => ({ default: m.DemoBanner })))
     : null;
 
-const NAV_ICONS = {
-  overview: 'M2.5 2.5h4.5v4.5H2.5zM9 2.5h4.5v4.5H9zM2.5 9h4.5v4.5H2.5zM9 9h4.5v4.5H9z',
-  runs: 'M3 4h10M3 8h10M3 12h6',
-  suites: 'M8 2.5l5.5 3L8 8.5 2.5 5.5zM2.5 8.5L8 11.5l5.5-3M2.5 11L8 14l5.5-3',
-  workers: 'M3 3h10v4H3zM3 9h10v4H3zM5.5 5h.01M5.5 11h.01',
-  failures: 'M8 2.5l6 11H2zM8 6.5v3.5M8 12h.01',
-  policy: 'M8 2l5 2v4c0 3-2.2 5.2-5 6-2.8-.8-5-3-5-6V4zM5.8 8l1.6 1.6L10.4 6.6',
-  quarantines: 'M8 2.5a5.5 5.5 0 1 1 0 11a5.5 5.5 0 1 1 0-11zM4.2 4.2l7.6 7.6',
-  chaos: 'M9 1.5L3.5 9H8l-1 5.5L12.5 7H8z',
-  benchmarks: 'M2.5 13.5h11M4.5 11V7M8 11V3.5M11.5 11V8.5',
-  visual: 'M2 3.5h5v9H2zM9 3.5h5v9H9zM7 8h2',
-  explainer: 'M3 3h10v7H8l-3 3v-3H3zM6 6.5h4',
-};
+// cmdk stays out of the first-load bundle; it is fetched shortly after the page settles, so
+// the first ⌘K opens instantly and keys typed straight away are not lost.
+const loadCommandPalette = () => import('./CommandPalette.tsx');
+const CommandPalette = lazy(() =>
+  loadCommandPalette().then((m) => ({ default: m.CommandPalette })),
+);
 
-function NavItem({ to, icon, label }: { to: string; icon: string; label: string }) {
-  return (
+const loadMotionFeatures = () => import('./motionFeatures.ts').then((mod) => mod.default);
+
+const SIDEBAR_KEY = 'testgrid.sidebar';
+const MOBILE_QUERY = '(max-width: 767px)';
+
+function readCollapsed(): boolean {
+  try {
+    return localStorage.getItem(SIDEBAR_KEY) === 'collapsed';
+  } catch {
+    return false;
+  }
+}
+
+function useMediaQuery(query: string): boolean {
+  const [matches, setMatches] = useState(() => window.matchMedia?.(query).matches ?? false);
+  useEffect(() => {
+    const mql = window.matchMedia?.(query);
+    if (!mql) return;
+    const onChange = () => setMatches(mql.matches);
+    onChange();
+    mql.addEventListener('change', onChange);
+    return () => mql.removeEventListener('change', onChange);
+  }, [query]);
+  return matches;
+}
+
+function NavItem({
+  item,
+  collapsed,
+  onNavigate,
+}: {
+  item: NavEntry;
+  collapsed: boolean;
+  onNavigate: () => void;
+}) {
+  const link = (
     <NavLink
-      to={to}
-      end={to === '/'}
+      to={item.to}
+      onClick={onNavigate}
+      end={item.to === '/'}
       className={({ isActive }) =>
         [
-          'flex h-[34px] items-center gap-2.5 rounded-chip px-2.5 text-body no-underline',
-          isActive
-            ? 'bg-raised font-medium text-text'
-            : 'text-text-secondary hover:bg-raised hover:text-text',
+          'group relative flex h-[34px] items-center gap-2.5 rounded-chip text-body no-underline outline-offset-0',
+          'transition-colors duration-150',
+          collapsed ? 'justify-center px-0' : 'px-2.5',
+          isActive ? 'font-medium text-text' : 'text-text-secondary hover:text-text',
         ].join(' ')
       }
     >
-      <svg
-        width="16"
-        height="16"
-        viewBox="0 0 16 16"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <path d={icon} />
-      </svg>
-      {label}
+      {({ isActive }) => (
+        <>
+          {isActive ? (
+            <m.span
+              layoutId="nav-active"
+              aria-hidden="true"
+              className="absolute inset-0 rounded-chip border border-hairline bg-raised shadow-card"
+              transition={{ type: 'spring', stiffness: 520, damping: 40 }}
+            >
+              <span className="absolute inset-y-2 -left-px w-[2px] rounded-full bg-info" />
+            </m.span>
+          ) : (
+            <span
+              aria-hidden="true"
+              className="absolute inset-0 rounded-chip opacity-0 transition-opacity duration-150 group-hover:bg-raised group-hover:opacity-60"
+            />
+          )}
+          <item.icon
+            size={18}
+            stroke={isActive ? 2 : 1.6}
+            aria-hidden="true"
+            className={`relative shrink-0 ${isActive ? 'text-info' : ''}`}
+          />
+          <span className={collapsed ? 'sr-only' : 'relative truncate'}>{item.label}</span>
+        </>
+      )}
     </NavLink>
+  );
+
+  if (!collapsed) return link;
+  return (
+    <Tooltip.Root>
+      <Tooltip.Trigger asChild>{link}</Tooltip.Trigger>
+      <Tooltip.Portal>
+        <Tooltip.Content
+          side="right"
+          sideOffset={10}
+          className="z-50 flex items-center gap-2 rounded-chip border border-hairline-strong bg-overlay px-2.5 py-1.5 text-body-sm text-text shadow-popover animate-[tg-pop_140ms_var(--tg-ease-spring)]"
+        >
+          {item.label}
+          {item.shortcut ? (
+            <span className="flex gap-0.5" aria-hidden="true">
+              <kbd className="tg-kbd">G</kbd>
+              <kbd className="tg-kbd">{item.shortcut.toUpperCase()}</kbd>
+            </span>
+          ) : null}
+        </Tooltip.Content>
+      </Tooltip.Portal>
+    </Tooltip.Root>
   );
 }
 
@@ -76,8 +143,38 @@ export function AppShell() {
   const { project } = useCurrentProject();
   const capabilities = useCapabilities();
   const location = useLocation();
+  const navigate = useNavigate();
   const mainRef = useRef<HTMLElement>(null);
   const firstRender = useRef(true);
+  const isMobile = useMediaQuery(MOBILE_QUERY);
+  const [collapsedPref, setCollapsedPref] = useState(readCollapsed);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  // The mobile drawer always shows labels; collapsing is a desktop preference.
+  const collapsed = collapsedPref && !isMobile;
+  const demo = isDemo();
+
+  const groups = useMemo(
+    () => navGroups({ projectId: project?.id, demo, chaos: capabilities.data?.chaos === true }),
+    [project?.id, demo, capabilities.data?.chaos],
+  );
+
+  const toggleSidebar = useCallback(() => {
+    setCollapsedPref((was) => {
+      const next = !was;
+      try {
+        localStorage.setItem(SIDEBAR_KEY, next ? 'collapsed' : 'expanded');
+      } catch {
+        // Storage disabled: the choice lasts for this page only.
+      }
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => void loadCommandPalette(), 1500);
+    return () => clearTimeout(timer);
+  }, []);
 
   // A route change moves focus to the new page's content, so screen-reader and keyboard users
   // start at the top of what changed rather than at the link they just pressed.
@@ -89,86 +186,236 @@ export function AppShell() {
     mainRef.current?.focus();
   }, [location.pathname]);
 
+  // ⌘K / Ctrl+K opens the palette anywhere; `[` toggles the sidebar and `g` then a letter jumps
+  // to a page, both only outside text fields so they never steal typing.
+  useEffect(() => {
+    let pendingG = 0;
+    function onKey(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((open) => !open);
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey || isTypingTarget(e.target)) return;
+      if (document.querySelector('dialog[open], [role="dialog"]')) return;
+      if (e.key === '[') {
+        toggleSidebar();
+        return;
+      }
+      const key = e.key.toLowerCase();
+      if (key === 'g') {
+        pendingG = Date.now();
+        return;
+      }
+      if (pendingG && Date.now() - pendingG < 1200) {
+        pendingG = 0;
+        const target = groups.flatMap((g) => g.items).find((i) => i.shortcut === key);
+        if (target) {
+          e.preventDefault();
+          void navigate(target.to);
+        }
+      }
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [groups, navigate, toggleSidebar]);
+
+  const navHidden = isMobile && !drawerOpen;
+  const closeDrawerRef = useRef<HTMLButtonElement>(null);
+  const openDrawerRef = useRef<HTMLButtonElement>(null);
+
+  // The drawer behaves like a modal sheet: focus moves in, Escape closes it and returns focus.
+  useEffect(() => {
+    if (!isMobile || !drawerOpen) return;
+    closeDrawerRef.current?.focus();
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        setDrawerOpen(false);
+        openDrawerRef.current?.focus();
+      }
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isMobile, drawerOpen]);
+
   return (
-    <NewRunProvider>
-      <div className="flex min-h-screen bg-canvas text-text">
-        <a
-          href="#main"
-          className="fixed left-3 top-3 z-50 -translate-y-20 rounded-chip bg-primary-bg px-3 py-2 font-semibold text-primary-fg no-underline focus:translate-y-0"
-        >
-          Skip to content
-        </a>
+    <LazyMotion features={loadMotionFeatures} strict>
+      <MotionConfig reducedMotion="user">
+        <Tooltip.Provider delayDuration={250} skipDelayDuration={100}>
+          <NewRunProvider>
+            <div className="flex min-h-[100dvh] text-text">
+              <a
+                href="#main"
+                className="fixed left-3 top-3 z-50 -translate-y-20 rounded-chip bg-primary-bg px-3 py-2 font-semibold text-primary-fg no-underline focus:translate-y-0"
+              >
+                Skip to content
+              </a>
 
-        <nav
-          aria-label="Primary"
-          className="sticky top-0 flex h-screen w-[220px] shrink-0 flex-col gap-5 border-r border-hairline-soft px-3 py-4"
-        >
-          <div className="flex items-center gap-2.5 px-2 py-1">
-            <Logo />
-            <span className="text-[15px] font-bold tracking-[-0.01em]">TestGrid</span>
-          </div>
-          <div className="flex flex-col gap-0.5">
-            <NavItem to="/" icon={NAV_ICONS.overview} label="Overview" />
-            <NavItem to="/runs" icon={NAV_ICONS.runs} label="Runs" />
-            <NavItem
-              to={project ? `/projects/${project.id}/suites` : '/suites'}
-              icon={NAV_ICONS.suites}
-              label="Suites"
-            />
-            <NavItem to="/failures" icon={NAV_ICONS.failures} label="Failures" />
-            <NavItem to="/visual" icon={NAV_ICONS.visual} label="Visual review" />
-            <NavItem
-              to={project ? `/projects/${project.id}/policy` : '/policy'}
-              icon={NAV_ICONS.policy}
-              label="Quality policy"
-            />
-            <NavItem to="/quarantines" icon={NAV_ICONS.quarantines} label="Quarantines" />
-            {/* PRD-15: the static demo has no backend to explain with. */}
-            {isDemo() ? null : (
-              <NavItem
-                to={project ? `/projects/${project.id}/explainer` : '/explainer'}
-                icon={NAV_ICONS.explainer}
-                label="AI explainer"
-              />
-            )}
-            <NavItem to="/workers" icon={NAV_ICONS.workers} label="Workers" />
-            <NavItem to="/benchmarks" icon={NAV_ICONS.benchmarks} label="Benchmarks" />
-            {/* PRD-10: only where the chaos reports are served (local profile, chaos enabled). */}
-            {capabilities.data?.chaos ? (
-              <NavItem to="/chaos" icon={NAV_ICONS.chaos} label="Chaos" />
-            ) : null}
-          </div>
-        </nav>
+              {isMobile && drawerOpen ? (
+                <div
+                  aria-hidden="true"
+                  className="fixed inset-0 z-30 bg-scrim backdrop-blur-[2px] animate-[tg-enter_160ms_ease-out]"
+                  onClick={() => setDrawerOpen(false)}
+                />
+              ) : null}
 
-        <div className="flex min-w-0 flex-1 flex-col">
-          {DemoBanner && isDemo() ? (
-            <Suspense fallback={null}>
-              <DemoBanner />
-            </Suspense>
-          ) : null}
-          <header className="flex min-h-14 flex-wrap items-center gap-3 border-b border-hairline-soft px-6 py-2">
-            {project ? (
-              <span className="flex items-center gap-2 text-body">
-                <span className="text-text-muted">Project</span>
-                <span className="font-semibold">{project.name}</span>
-              </span>
-            ) : null}
-            <div className="ml-auto flex items-center gap-3">
-              <ThemeToggle />
-              {project ? <NewRunButton /> : null}
+              <nav
+                aria-label="Primary"
+                inert={navHidden}
+                className={[
+                  'flex h-[100dvh] shrink-0 flex-col border-r border-hairline-soft',
+                  'transition-[width,transform] duration-300 ease-spring',
+                  isMobile
+                    ? `fixed inset-y-0 left-0 z-40 w-[260px] bg-surface shadow-dialog ${drawerOpen ? 'translate-x-0' : '-translate-x-full'}`
+                    : `sticky top-0 bg-[color-mix(in_srgb,var(--tg-surface)_45%,transparent)] ${collapsed ? 'w-[64px]' : 'w-[232px]'}`,
+                ].join(' ')}
+              >
+                <div
+                  className={`flex h-14 shrink-0 items-center gap-2.5 ${collapsed ? 'justify-center px-0' : 'px-4'}`}
+                >
+                  <Logo />
+                  {collapsed ? null : (
+                    <span className="whitespace-nowrap text-[15px] font-bold tracking-[-0.01em]">
+                      TestGrid
+                    </span>
+                  )}
+                  {isMobile ? (
+                    <button
+                      ref={closeDrawerRef}
+                      type="button"
+                      aria-label="Close navigation"
+                      className={`${iconButton} ml-auto`}
+                      onClick={() => setDrawerOpen(false)}
+                    >
+                      <IconX size={18} stroke={1.75} />
+                    </button>
+                  ) : null}
+                </div>
+
+                <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-3 pb-4 pt-2">
+                  <LayoutGroup id="primary-nav">
+                    {groups.map((group) => (
+                      <div key={group.label} className="flex flex-col gap-0.5">
+                        {collapsed ? (
+                          <span
+                            aria-hidden="true"
+                            className="mx-auto mb-1.5 h-px w-6 bg-hairline"
+                          />
+                        ) : (
+                          <span className="px-2.5 pb-1.5 text-label uppercase text-text-muted">
+                            {group.label}
+                          </span>
+                        )}
+                        {group.items.map((item) => (
+                          <NavItem
+                            key={item.key}
+                            item={item}
+                            collapsed={collapsed}
+                            onNavigate={() => setDrawerOpen(false)}
+                          />
+                        ))}
+                      </div>
+                    ))}
+                  </LayoutGroup>
+                </div>
+
+                {isMobile ? null : (
+                  <div
+                    className={`flex shrink-0 border-t border-hairline-soft p-3 ${collapsed ? 'justify-center' : 'justify-between'}`}
+                  >
+                    {collapsed ? null : (
+                      <span className="flex items-center gap-1.5 self-center whitespace-nowrap px-1 text-body-sm text-text-muted">
+                        <kbd className="tg-kbd">[</kbd> to collapse
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                      aria-pressed={collapsed}
+                      className={iconButton}
+                      onClick={toggleSidebar}
+                    >
+                      <IconLayoutSidebar size={18} stroke={1.75} />
+                    </button>
+                  </div>
+                )}
+              </nav>
+
+              <div className="flex min-w-0 flex-1 flex-col">
+                {DemoBanner && demo ? (
+                  <Suspense fallback={null}>
+                    <DemoBanner />
+                  </Suspense>
+                ) : null}
+                <header className="tg-glass sticky top-0 z-20 flex min-h-14 flex-wrap items-center gap-3 border-b border-hairline-soft px-4 py-2 md:px-6">
+                  {isMobile ? (
+                    <button
+                      ref={openDrawerRef}
+                      type="button"
+                      aria-label="Open navigation"
+                      aria-expanded={drawerOpen}
+                      className={iconButton}
+                      onClick={() => setDrawerOpen(true)}
+                    >
+                      <IconMenu2 size={20} stroke={1.75} />
+                    </button>
+                  ) : null}
+                  {project ? (
+                    <span className="flex min-w-0 items-center gap-2 text-body">
+                      <span className="text-text-muted">Project</span>
+                      <span
+                        aria-hidden="true"
+                        className="grid size-6 shrink-0 place-items-center rounded-tag border border-hairline bg-raised font-mono text-[11px] font-semibold uppercase"
+                      >
+                        {project.name.slice(0, 1)}
+                      </span>
+                      <span className="truncate font-semibold">{project.name}</span>
+                    </span>
+                  ) : null}
+                  <div className="ml-auto flex items-center gap-2">
+                    <button
+                      type="button"
+                      aria-label="Search and commands"
+                      aria-haspopup="dialog"
+                      onClick={() => setPaletteOpen(true)}
+                      className="inline-flex h-[34px] items-center gap-2 rounded-chip border border-hairline bg-surface px-2.5 text-body text-text-muted shadow-card transition-colors duration-150 hover:border-hairline-strong hover:text-text sm:w-56"
+                    >
+                      <IconSearch size={16} stroke={1.75} aria-hidden="true" />
+                      <span className="hidden flex-1 text-left sm:inline">Search…</span>
+                      <span className="hidden gap-0.5 sm:flex" aria-hidden="true">
+                        <kbd className="tg-kbd">⌘</kbd>
+                        <kbd className="tg-kbd">K</kbd>
+                      </span>
+                    </button>
+                    <ThemeToggle />
+                    {project ? <NewRunButton /> : null}
+                  </div>
+                </header>
+
+                <main
+                  id="main"
+                  ref={mainRef}
+                  tabIndex={-1}
+                  className="tg-enter mx-auto flex scroll-mt-16 w-full max-w-[1360px] flex-col gap-7 px-4 pb-12 pt-7 outline-none md:px-8"
+                >
+                  <Outlet />
+                </main>
+              </div>
             </div>
-          </header>
-
-          <main
-            id="main"
-            ref={mainRef}
-            tabIndex={-1}
-            className="flex w-full max-w-[1320px] flex-col gap-7 px-8 pb-10 pt-7 outline-none"
-          >
-            <Outlet />
-          </main>
-        </div>
-      </div>
-    </NewRunProvider>
+            {paletteOpen ? (
+              <Suspense fallback={null}>
+                <CommandPalette
+                  open={paletteOpen}
+                  onOpenChange={setPaletteOpen}
+                  groups={groups}
+                  canStartRun={Boolean(project) && !demo}
+                  onToggleSidebar={toggleSidebar}
+                />
+              </Suspense>
+            ) : null}
+          </NewRunProvider>
+        </Tooltip.Provider>
+      </MotionConfig>
+    </LazyMotion>
   );
 }
