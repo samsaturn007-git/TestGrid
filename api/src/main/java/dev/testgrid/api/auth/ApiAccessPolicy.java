@@ -27,6 +27,10 @@ public final class ApiAccessPolicy {
       Pattern.compile("/api/v1/failure-groups/[^/]+/override");
   private static final Pattern VISUAL_REVIEW =
       Pattern.compile("/api/v1/visual/comparisons/[^/]+/(approve|reject)");
+  private static final Pattern EXPLAIN =
+      Pattern.compile("/api/v1/failure-groups/[^/]+/explanations");
+  private static final Pattern EXPLANATION_FEEDBACK =
+      Pattern.compile("/api/v1/explanations/[^/]+/feedback");
   private static final Pattern TOKENS = Pattern.compile("/api/v1/tokens(/[^/]+)?");
 
   private ApiAccessPolicy() {}
@@ -58,11 +62,19 @@ public final class ApiAccessPolicy {
         if (VISUAL_REVIEW.matcher(path).matches()) {
           return Optional.of(ApiScope.BASELINE_WRITE);
         }
+        // PRD-15: an explanation is a write that may spend the project's provider budget. It
+        // changes no label, run or gate, so it needs no more than starting a run does.
+        if (EXPLAIN.matcher(path).matches()) {
+          return Optional.of(ApiScope.RUNS_WRITE);
+        }
       }
       case "PUT" -> {
         // An override changes how a failure is judged, which can change the gate's input.
         if (POLICY_PUT.matcher(path).matches() || OVERRIDE_PUT.matcher(path).matches()) {
           return Optional.of(ApiScope.POLICY_WRITE);
+        }
+        if (EXPLANATION_FEEDBACK.matcher(path).matches()) {
+          return Optional.of(ApiScope.RUNS_WRITE);
         }
       }
       case "DELETE" -> {
@@ -72,7 +84,8 @@ public final class ApiAccessPolicy {
       }
       default -> {}
     }
-    // PUT /scheduler, POST/DELETE /tokens and anything not listed above.
+    // PUT /scheduler, PUT /projects/{id}/explainer (consent to send data out, PRD-15 FR-1),
+    // POST/DELETE /tokens and anything not listed above.
     return Optional.of(ApiScope.ADMIN);
   }
 }

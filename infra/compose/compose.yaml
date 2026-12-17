@@ -135,6 +135,13 @@ services:
       # Budget guard (CONFLICT_REGISTER N45): sessions per run (1..3) and per UTC day (0..500).
       BROWSERSTACK_MAX_SESSIONS_PER_RUN: ${BROWSERSTACK_MAX_SESSIONS_PER_RUN:-2}
       BROWSERSTACK_MAX_SESSIONS_PER_DAY: ${BROWSERSTACK_MAX_SESSIONS_PER_DAY:-4}
+      # PRD-15 (ADR-009): the explainer. Off per project until an admin enables it; the anthropic
+      # provider without a key is unavailable and changes nothing else.
+      TESTGRID_EXPLAINER_PROVIDER: ${TESTGRID_EXPLAINER_PROVIDER:-mock}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      TESTGRID_EXPLAINER_MODEL: ${TESTGRID_EXPLAINER_MODEL:-claude-opus-5-5}
+      TESTGRID_EXPLAINER_DAILY_REQUESTS: ${TESTGRID_EXPLAINER_DAILY_REQUESTS:-20}
+      TESTGRID_EXPLAINER_DAILY_COST_USD: ${TESTGRID_EXPLAINER_DAILY_COST_USD:-1.00}
       # PRD-12 FR-5: the OpenTelemetry Java agent is in the image but off unless `make up
       # PROFILE=obs` sets TESTGRID_OBS=true. Spring scheduling, JDBC and RabbitMQ auto-spans are
       # off: the dispatch loops would flood Jaeger with root spans, and the outbox hop is traced
