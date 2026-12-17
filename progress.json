@@ -1,7 +1,7 @@
 {
   "project": "TestGrid",
   "version": 2,
-  "updated_at": "2026-12-17T08:57:58+00:00",
+  "updated_at": "2026-12-17T09:10:29+00:00",
   "prds": {
     "PRD-00": {
       "title": "Product definition, ADRs and delivery governance",
@@ -636,7 +636,7 @@
     "PRD-15": {
       "title": "OPTIONAL: evidence-grounded failure explainer",
       "filename": "prds/PRD-15-ai-assistance-optional.md",
-      "status": "not_started",
+      "status": "in_progress",
       "deps": [
         "PRD-13"
       ],
