@@ -1,10 +1,10 @@
 # Evidence — PRD-13
 
 **PRD:** `prds/PRD-13-portfolio-and-release.md`
-**Branch / commits:** `prd-13/release`, cut from `prd-12/security-obs` at `29722b0`, which includes PR #17's three PRD-12 CI fixes, still open. Commits: `a578401` (T2), `506fa84` (T5), `34636e0` (T2, T4), `c571160` (T6), `2791cf6` (T1), `b0ec31c` (T3), `dd68360` (fix), `f24f647` (T3, T7), `22129c9` (T1), `b3ebb92` (tracker), `9627a12` and `e9734dc` (fixes), `c88c1b8` (media), `c9143e7` (evidence), `2d6f9a2` (link check).
-**Reviewer:** the developer (repository owner). Not yet reviewed.
-**Date:** 2026-12-11 (UTC)
-**Outcome:** pending. Every task is implemented except the `v1.0.0` tag and GitHub Release (T7), which publish and so wait for the developer's go-ahead; the assets for them are built and checksummed. AC-1, AC-2 (local links), AC-3 and AC-4 are checked below. Still open: the developer's own timed 10-minute dry run, and the online link check once the release exists.
+**Branch / commits:** `prd-13/release`, cut from `prd-12/security-obs` at `29722b0`, which includes PR #17's three PRD-12 CI fixes, still open. Commits: `a578401` (T2), `506fa84` (T5), `34636e0` (T2, T4), `c571160` (T6), `2791cf6` (T1), `b0ec31c` (T3), `dd68360` (fix), `f24f647` (T3, T7), `22129c9` (T1), `b3ebb92` (tracker), `9627a12` and `e9734dc` (fixes), `c88c1b8` (media), `c9143e7` (evidence), `2d6f9a2` (link check). Close-out: PR #19 (`3af28d9` CodeQL upload and test-deadlock fixes, `443ed6b` dated Trivy exception for CVE-2026-91094), merged as `32f6b66`, which is tagged `v1.0.0`.
+**Reviewer:** the developer (repository owner): confirmed in chat on 2026-12-16 that the evidence was reviewed, and approved the tag and release.
+**Date:** 2026-12-11 (UTC); closed 2026-12-16
+**Outcome:** pass. All seven tasks are done: `v1.0.0` is tagged on `32f6b66` and published as a GitHub Release with the SBOMs, the walkthrough and `SHA256SUMS` (T7). AC-1 to AC-4 are checked below. Still open, and the developer's own: the timed 10-minute dry run.
 
 **Environment and test types.**
 - Reference machine: Apple M4 (10 cores), 16 GiB, macOS 27.2.1, OrbStack (Docker 29.8.2, VM with 10 CPUs and 7.8 GiB), Node 26.13.1.
@@ -30,7 +30,7 @@
 | T4 | `34636e0` | The raw data was already committed by PRD-07, PRD-10, PRD-11 and PRD-12. T4 links every CSV, scoreboard, plot, JSON and CI run from the index. |
 | T5 | `506fa84` | `docs/api/index.html` (Redoc, self-contained, no external scripts; `make api-docs`), `docs/OPERATIONS.md` §5 troubleshooting, `docs/ACCESSIBILITY.md`. |
 | T6 | `c571160` | `docs/FEATURE_MATRIX.md`, `docs/interview/ONE_PAGER.md`, `QA.md` (all 16 questions, each linked to code and evidence), `RESUME.md` (4 + 1 bullets with sources). |
-| T7 | `f24f647`, this file | REL-001 from a clean clone (AC-1). `make link-check`. `scripts/release-assets.sh` (SBOMs and `SHA256SUMS`) and `docs/release/v1.0.0.md`. **Not done:** the tag and GitHub Release, which need the developer's go-ahead. |
+| T7 | `f24f647`, `3af28d9`, `443ed6b`, this file | REL-001 from a clean clone (AC-1). `make link-check`. `scripts/release-assets.sh` (SBOMs and `SHA256SUMS`) and `docs/release/v1.0.0.md`. **Tag and release (2026-12-16):** PR #19 first made main's CI pass (CodeQL database upload, a test `TRUNCATE` deadlock with the metrics poller, the new dpkg CVE). Then `v1.0.0` (annotated) on the merge commit `32f6b66`, and the [GitHub Release](https://github.com/samsaturn007-git/TestGrid/releases/tag/v1.0.0) with the assets rebuilt from that commit; a download of every asset checks against `SHA256SUMS`. |
 
 ## Changed files
 
@@ -71,6 +71,16 @@ $ make link-check                         # offline, the gate
 🔍 425 Total 🔗 241 Unique ✅ 275 OK 🚫 0 Errors 👻 150 Excluded
 $ make link-check ONLINE=1                # external links too
 🔍 425 Total 🔗 241 Unique ✅ 397 OK 🚫 1 Error 👻 27 Excluded
+$ make link-check ONLINE=1                # 2026-12-16, on 32f6b66 after the release, from a clean worktree
+🔍 432 Total 🔗 244 Unique ✅ 404 OK 🚫 1 Error 👻 27 Excluded
+[ERROR] docs/evidence/raw/prd-09-live (EVIDENCE_INDEX.md:36): the four PRD-09 attempt logs end in .log, which
+        .gitignore excludes, so a clean clone lacks them (the release page now resolves)
+
+$ git tag -a v1.0.0 32f6b66 && git push origin v1.0.0
+$ bash scripts/release-assets.sh v1.0.0  # in a worktree of 32f6b66, images built from it
+$ gh release create v1.0.0 --verify-tag --notes-file <docs/release/v1.0.0.md, links made absolute> <7 assets>
+https://github.com/samsaturn007-git/TestGrid/releases/tag/v1.0.0
+$ gh release download v1.0.0 && shasum -a 256 -c SHA256SUMS      6 × OK, identical to the local SHA256SUMS
 [404] https://github.com/samsaturn007-git/TestGrid/releases/tag/v1.0.0   (exists once the release is published)
   (the first online run also failed 16 #artboard anchors on the private claude.ai design canvas, which
    renders client-side behind sign-in; link-check.sh now skips that URL and says why)
@@ -110,10 +120,9 @@ $ bash scripts/workflow-audit.sh          workflow-audit OK
 
 ## Skipped or mocked tests
 
-- **The `v1.0.0` tag and GitHub Release:** not created. Publishing needs the developer's go-ahead. The assets are built (below).
 - **A separate machine:** not available. REL-001 ran from a clean clone with a fresh Compose project on the reference machine, and CI's compose job is the clean-machine build.
 - **Narration:** the walkthrough is silent with captions; recording a voice-over is up to the developer.
-- **The online link check** passes except for the release page, which can't exist before the release.
+- **The online link check** has one error: `docs/evidence/raw/prd-09-live/`, whose `.log` files `.gitignore` keeps out of the repository (PRD-09). Whether to publish those logs, with the username removed, is the developer's decision.
 
 ## Screenshots / demo / raw data links
 
@@ -125,7 +134,7 @@ $ bash scripts/workflow-audit.sh          workflow-audit OK
 ## Known limitations and deferred improvements
 
 - No LICENSE file yet, so there is no licence badge, and reuse terms are unstated. Choosing a licence is the developer's decision.
-- `main`'s CI is red at `84207b8` until PR #17 merges, so the README's CI badge shows failing until then.
+- `main`'s CI on `32f6b66` is not green yet. The Ubuntu security mirror (`Mirror sync in progress`, 404s) and Maven Central (Spring Boot parent POM unresolvable) failed several jobs on 2026-12-16; they passed on PR #19's re-run. CodeQL, which completes on `main` since PR #19, blocks on four results in code from earlier PRDs that pull-request scans (changed lines only) never showed: two `java/tainted-arithmetic` (`limit + 1` on a value validated to 1–100), `js/regex-injection` in a developer screenshot script, and `js/clear-text-logging` of the demo shop's host and port. None is exploitable; they need a fix or a dated exception in a follow-up.
 - Media are from one machine in dark mode, at 1280 px wide.
 - The walkthrough shows `make demo`'s worker kill rather than a live D7 freeze, plus D7's row on the scoreboard. The playbook asks for a live freeze; running D7 takes about 75 s and needs the chaos runner.
 
