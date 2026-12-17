@@ -16,6 +16,14 @@ In this run, the first Chromium worker stopped sending heartbeats. Once its leas
 
 A retry can execute the same test twice. The database accepts only one terminal result for the target. The [recovery design](#architecture) explains how the API rejects a late result from the first worker.
 
+### Read the retry from three angles
+
+| Question | Evidence |
+| --- | --- |
+| Why could a second worker start? | The [lease protocol](docs/ARCHITECTURE.md) describes how the reaper handles a missed heartbeat. |
+| What if the original worker returns late? | The [dispatch decision](docs/decisions/ADR-004-dispatch-ownership.md) explains how the database checks the lease generation. |
+| What should a reviewer see? | Compare the [attempt timeline](docs/media/worker-kill-timeline.png) with the [chaos scoreboard](docs/media/chaos-scoreboard.png). One shows the history of a target. The other summarizes recovery across fault scenarios. |
+
 ## What this demonstrates
 
 | Area | What is built | Proof |
