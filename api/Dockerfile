@@ -9,38 +9,31 @@
 FROM maven:3.9.16-eclipse-temurin-21-noble AS build
 WORKDIR /src/api
 COPY api/pom.xml ./
-# Dependencies: first from the seed (the `m2seed` build context: CI's cached ~/.m2/repository,
-# an empty folder locally), offline; only what's missing comes from Maven Central. Central
-# throttles busy GitHub runners with 429 (PR #16), so the network path tries four times, 30, 60
-# and 90 s apart. Maven verifies checksums when it downloads; a seeded artifact was verified when
-# CI's own Maven downloaded it, and the agent jar is checked against its pinned sha256 below.
-# The seed's origin records (_remote.repositories) and failed-download markers are removed:
-# otherwise Maven calls a seeded artifact "present, but unavailable" when the repository id it
-# recorded differs, and goes back to the network (PR #16).
+COPY packages/contracts/schema /src/packages/contracts/schema
+COPY api/src src
+# Use the same goal as ci-seed-maven.sh. dependency:go-offline also resolves
+# unrelated lifecycle plugins, which can hit Central even with a complete package seed.
+# Remove Maven origin and failed-download markers when importing the runner cache.
 RUN --mount=type=bind,from=m2seed,target=/m2seed \
     --mount=type=cache,target=/root/.m2 \
     mkdir -p /root/.m2/repository && cp -a /m2seed/. /root/.m2/repository/ \
  && find /root/.m2/repository \( -name _remote.repositories -o -name '*.lastUpdated' \) -delete \
- && if mvn -o -B -q dependency:go-offline >/dev/null 2>&1; then echo "dependencies resolved offline (seed or build cache)"; \
+ && if mvn -o -B -q -DskipTests package; then echo "API packaged offline"; \
     else for i in 1 2 3 4; do \
-      mvn -B -q dependency:go-offline && break; \
+      mvn -B -q -DskipTests package && break; \
       [ "$i" = 4 ] && exit 1; \
       echo "Maven Central unavailable (attempt $i of 4), retrying in $((i * 30)) s"; sleep $((i * 30)); \
     done; fi
-COPY packages/contracts/schema /src/packages/contracts/schema
-COPY api/src src
-# Tests and Spotless run in `make test` / CI; the image build only packages the jar.
-RUN --mount=type=cache,target=/root/.m2 mvn -B -q -DskipTests package
-# PRD-12 FR-5: the OpenTelemetry Java agent 2.34.0, through Maven like every other dependency (its
-# resolver retries and checks Maven Central's sha1), then pinned by sha256: on GitHub runners a
-# plain HTTP download of the jar returned other bytes (PR #16), and the pin refused them.
+# Use the seeded agent directly when present. Both paths must pass the pinned SHA-256.
 RUN --mount=type=cache,target=/root/.m2 \
-    for i in 1 2 3 4; do \
+    agent=/root/.m2/repository/io/opentelemetry/javaagent/opentelemetry-javaagent/2.34.0/opentelemetry-javaagent-2.34.0.jar \
+ && if [ -f "$agent" ]; then mkdir -p /otel && cp "$agent" /otel/opentelemetry-javaagent.jar; \
+    else for i in 1 2 3 4; do \
       mvn -B -q dependency:copy -Dartifact=io.opentelemetry.javaagent:opentelemetry-javaagent:2.34.0 \
         -DoutputDirectory=/otel -Dmdep.stripVersion=true && break; \
       [ "$i" = 4 ] && exit 1; \
       echo "Maven Central unavailable (attempt $i of 4), retrying in $((i * 30)) s"; sleep $((i * 30)); \
-    done \
+    done; fi \
  && echo "da44154cea128257779c8a782b9651fd7c0c6aa177cd3810f9a867ac8509555d  /otel/opentelemetry-javaagent.jar" \
     | sha256sum -c -
 
